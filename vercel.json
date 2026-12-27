@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npx -y pnpm@12.29.0 install --frozen-lockfile",
+  "buildCommand": "npx -y pnpm@12.29.0 --filter web run build",
+  "outputDirectory": "apps/web/dist",
+  "trailingSlash": true
+}

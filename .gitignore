@@ -7,3 +7,6 @@ data/cache/
 
 # Secrets locaux
 .env
+
+# Vercel (lien local au projet)
+.vercel
