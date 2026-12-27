@@ -7,7 +7,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -28,7 +28,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -70,7 +70,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -133,7 +133,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -280,7 +280,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "AUTO is not so easy to sell: $160k traded per day, and the deposits are worth 75 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 20.156999141284132
     },
     "crashLoss": {
@@ -322,7 +322,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -343,7 +343,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $257.3M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 98.35840778410642
     },
     "crashLoss": {
@@ -364,7 +364,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -406,7 +406,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -427,7 +427,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -469,7 +469,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "ETH+ is not so easy to sell: $95k traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 49.13269819315962
     },
     "crashLoss": {
@@ -490,7 +490,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "PRIME is not so easy to sell: $2.3M traded per day, and the deposits are worth 52 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 42.63434533459598
     },
     "crashLoss": {
@@ -553,7 +553,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -574,7 +574,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -616,7 +616,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -637,7 +637,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "SPYon is easy to sell: $1.2M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 66.99369966575094
     },
     "crashLoss": {
@@ -658,7 +658,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -679,7 +679,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -700,7 +700,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -742,7 +742,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -763,7 +763,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -805,7 +805,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $257.3M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 98.35840778410642
     },
     "crashLoss": {
@@ -847,7 +847,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -868,7 +868,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "PRIME is not so easy to sell: $2.3M traded per day, and the deposits are worth 52 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 42.63434533459598
     },
     "crashLoss": {
@@ -910,7 +910,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -931,7 +931,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -952,7 +952,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -1036,7 +1036,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $257.3M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 98.35840778410642
     },
     "crashLoss": {
@@ -1057,7 +1057,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "LBTC is easy to sell: $13.5M traded per day, and the deposits are worth 0.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 82.61871591325067
     },
     "crashLoss": {
@@ -1162,7 +1162,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -1183,7 +1183,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -1204,7 +1204,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -1225,7 +1225,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -1246,7 +1246,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -1309,7 +1309,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -1330,7 +1330,7 @@
    "checks": {
     "asset": {
      "quality": "low",
-     "reason": "OETH would be hard to sell: $32k traded per day, and the deposits are worth 159 days of trading.",
+     "reason": "Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses.",
      "value": 10.13673920559488
     },
     "crashLoss": {
@@ -1372,7 +1372,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -1414,7 +1414,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "LBTC is easy to sell: $13.5M traded per day, and the deposits are worth 0.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 82.61871591325067
     },
     "crashLoss": {
@@ -1435,7 +1435,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -1477,7 +1477,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -1561,7 +1561,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -1582,7 +1582,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "SolvBTC is not so easy to sell: $871 traded per day, and the deposits are worth 11 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 33.10313394856286
     },
     "crashLoss": {
@@ -1603,7 +1603,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "QQQon is easy to sell: $1.4M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 69.10938736400314
     },
     "crashLoss": {
@@ -1750,7 +1750,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "tBTC is easy to sell: $6.2M traded per day, and the deposits are worth 0.1 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 77.56380637373914
     },
     "crashLoss": {
@@ -1771,7 +1771,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -1834,7 +1834,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "TSLAon is easy to sell: $2.9M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 74.22720586462967
     },
     "crashLoss": {
@@ -1876,7 +1876,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -1939,7 +1939,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "rETH is easy to sell: $2.7M traded per day, and the deposits are worth 2.8 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 64.46216351865756
     },
     "crashLoss": {
@@ -1981,7 +1981,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "LBTC is easy to sell: $13.5M traded per day, and the deposits are worth 0.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 82.61871591325067
     },
     "crashLoss": {
@@ -2002,7 +2002,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "kBTC is not so easy to sell: $5.2M traded per day, and the deposits are worth 54 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.32635865733653
     },
     "crashLoss": {
@@ -2149,7 +2149,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -2191,7 +2191,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "UNI is easy to sell: $173.6M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 99.85410700769513
     },
     "crashLoss": {
@@ -2212,7 +2212,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "SYRUP is easy to sell: $4.2M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 75.76431892577008
     },
     "crashLoss": {
@@ -2296,7 +2296,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -2338,7 +2338,7 @@
    "checks": {
     "asset": {
      "quality": "low",
-     "reason": "FXRP would be hard to sell: $8k traded per day, and the deposits are worth 2,347 days of trading.",
+     "reason": "Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses.",
      "value": 0.10875854288213758
     },
     "crashLoss": {
@@ -2443,7 +2443,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "ETH+ is not so easy to sell: $95k traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 49.13269819315962
     },
     "crashLoss": {
@@ -2506,7 +2506,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "EIGEN is easy to sell: $15.9M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 86.62614088112517
     },
     "crashLoss": {
@@ -2527,7 +2527,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "MORPHO is easy to sell: $15.6M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 84.9120538777517
     },
     "crashLoss": {
@@ -2590,7 +2590,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -2611,7 +2611,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "SPYon is easy to sell: $1.2M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 66.99369966575094
     },
     "crashLoss": {
@@ -2632,7 +2632,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "ONDO is easy to sell: $51.9M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 94.80605757364361
     },
     "crashLoss": {
@@ -2695,7 +2695,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -2716,7 +2716,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "tETH is not so easy to sell: $643 traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 49.6713835040936
     },
     "crashLoss": {
@@ -2737,7 +2737,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -2842,7 +2842,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "COMP is easy to sell: $12.3M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 84.7898427181289
     },
     "crashLoss": {
@@ -2926,7 +2926,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -2947,7 +2947,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -2968,7 +2968,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "LBTC is easy to sell: $13.5M traded per day, and the deposits are worth 0.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 82.61871591325067
     },
     "crashLoss": {
@@ -3073,7 +3073,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "jrUSDe is not so easy to sell: $1 traded per day, and the deposits are worth 0.9 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 44.40663774307429
     },
     "crashLoss": {
@@ -3115,7 +3115,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "QQQon is easy to sell: $1.4M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 69.10938736400314
     },
     "crashLoss": {
@@ -3199,7 +3199,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -3262,7 +3262,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "ENA is easy to sell: $381.5M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 99.91753963654922
     },
     "crashLoss": {
@@ -3283,7 +3283,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $257.3M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 98.35840778410642
     },
     "crashLoss": {
@@ -3367,7 +3367,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -3451,7 +3451,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "STRCon is easy to sell: $544k traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 62.24558217289882
     },
     "crashLoss": {
@@ -3493,7 +3493,7 @@
    "checks": {
     "asset": {
      "quality": "low",
-     "reason": "LsETH would be hard to sell: $7k traded per day, and the deposits are worth 61 days of trading.",
+     "reason": "Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses.",
      "value": 18.555909262617686
     },
     "crashLoss": {
@@ -3598,7 +3598,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -3703,7 +3703,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -3787,7 +3787,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "PRIME is not so easy to sell: $2.3M traded per day, and the deposits are worth 52 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 42.63434533459598
     },
     "crashLoss": {
@@ -3808,7 +3808,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "MSTRon is easy to sell: $888k traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 65.80222607270252
     },
     "crashLoss": {
@@ -3913,7 +3913,7 @@
    "checks": {
     "asset": {
      "quality": "low",
-     "reason": "LsETH would be hard to sell: $7k traded per day, and the deposits are worth 61 days of trading.",
+     "reason": "Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses.",
      "value": 18.555909262617686
     },
     "crashLoss": {
@@ -3976,7 +3976,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -3997,7 +3997,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -4060,7 +4060,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -4123,7 +4123,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -4144,7 +4144,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -4165,7 +4165,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -4270,7 +4270,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -4312,7 +4312,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -4333,7 +4333,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $257.3M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 98.35840778410642
     },
     "crashLoss": {
@@ -4459,7 +4459,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -4480,7 +4480,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "PRIME is not so easy to sell: $2.3M traded per day, and the deposits are worth 52 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 42.63434533459598
     },
     "crashLoss": {
@@ -4564,7 +4564,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "ONyc is easy to sell: $3M traded per day, and the deposits are worth 6 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 61.16509423476095
     },
     "crashLoss": {
@@ -4606,7 +4606,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "PRIME is not so easy to sell: $2.3M traded per day, and the deposits are worth 52 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 42.63434533459598
     },
     "crashLoss": {
@@ -4627,7 +4627,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -4648,7 +4648,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -4669,7 +4669,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $257.3M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 98.35840778410642
     },
     "crashLoss": {
@@ -4690,7 +4690,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "AUTO is not so easy to sell: $160k traded per day, and the deposits are worth 75 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 20.156999141284132
     },
     "crashLoss": {
@@ -4711,7 +4711,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $257.3M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 98.35840778410642
     },
     "crashLoss": {
@@ -4732,7 +4732,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "LBTC is easy to sell: $13.5M traded per day, and the deposits are worth 0.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 82.61871591325067
     },
     "crashLoss": {
@@ -4795,7 +4795,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -4837,7 +4837,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -4879,7 +4879,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -4963,7 +4963,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -4984,7 +4984,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -5026,7 +5026,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -5047,7 +5047,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "YFI is easy to sell: $6.5M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 80.1950937748916
     },
     "crashLoss": {
@@ -5110,7 +5110,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $257.3M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 98.35840778410642
     },
     "crashLoss": {
@@ -5152,7 +5152,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -5173,7 +5173,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -5236,7 +5236,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $257.3M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 98.35840778410642
     },
     "crashLoss": {
@@ -5278,7 +5278,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -5299,7 +5299,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -5362,7 +5362,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -5425,7 +5425,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -5467,7 +5467,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -5488,7 +5488,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -5509,7 +5509,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -5530,7 +5530,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -5572,7 +5572,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "LBTC is easy to sell: $13.5M traded per day, and the deposits are worth 0.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 82.61871591325067
     },
     "crashLoss": {
@@ -5656,7 +5656,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -5740,7 +5740,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "kBTC is not so easy to sell: $5.2M traded per day, and the deposits are worth 54 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.32635865733653
     },
     "crashLoss": {
@@ -5803,7 +5803,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -5887,7 +5887,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -5908,7 +5908,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "PRIME is not so easy to sell: $2.3M traded per day, and the deposits are worth 52 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 42.63434533459598
     },
     "crashLoss": {
@@ -5971,7 +5971,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -5992,7 +5992,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WBTC is easy to sell: $204.6M traded per day, and the deposits are worth 1.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 93.0366605830701
     },
     "crashLoss": {
@@ -6055,7 +6055,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "wstETH is easy to sell: $14M traded per day, and the deposits are worth 32 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 60.21744328271517
     },
     "crashLoss": {
@@ -6139,7 +6139,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -6181,7 +6181,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -6307,7 +6307,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "rETH is easy to sell: $2.7M traded per day, and the deposits are worth 2.8 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 64.46216351865756
     },
     "crashLoss": {
@@ -6328,7 +6328,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "JitoSOL is easy to sell: $9.6M traded per day, and the deposits are worth 1.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 76.53383301978107
     },
     "crashLoss": {
@@ -6370,7 +6370,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "YFI is easy to sell: $6.5M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 80.1950937748916
     },
     "crashLoss": {
@@ -6391,7 +6391,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbETH is easy to sell: $3.9M traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 59.80685125494648
     },
     "crashLoss": {
@@ -6412,7 +6412,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "wstETH is not so easy to sell: $785k traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.09387706152498
     },
     "crashLoss": {
@@ -6433,7 +6433,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -6454,7 +6454,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "wstETH is not so easy to sell: $785k traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.09387706152498
     },
     "crashLoss": {
@@ -6538,7 +6538,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbETH is easy to sell: $3.9M traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 59.80685125494648
     },
     "crashLoss": {
@@ -6559,7 +6559,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "AERO is easy to sell: $32.9M traded per day, and the deposits are worth 0.1 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 89.89255569810398
     },
     "crashLoss": {
@@ -6601,7 +6601,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "VIRTUAL is easy to sell: $13.2M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 85.32110662619056
     },
     "crashLoss": {
@@ -6643,7 +6643,7 @@
    "checks": {
     "asset": {
      "quality": "low",
-     "reason": "uniBTC would be hard to sell: $1k traded per day, and the deposits are worth 636 days of trading.",
+     "reason": "Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses.",
      "value": 2.0535232777060166
     },
     "crashLoss": {
@@ -6685,7 +6685,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "JitoSOL is easy to sell: $9.6M traded per day, and the deposits are worth 1.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 76.53383301978107
     },
     "crashLoss": {
@@ -6706,7 +6706,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "wstETH is not so easy to sell: $785k traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.09387706152498
     },
     "crashLoss": {
@@ -6748,7 +6748,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbXRP is easy to sell: $4.2M traded per day, and the deposits are worth 25 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 53.73072451052684
     },
     "crashLoss": {
@@ -6769,7 +6769,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbZEC is easy to sell: $1.4M traded per day, and the deposits are worth 6 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 55.900639901936515
     },
     "crashLoss": {
@@ -6832,7 +6832,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "deSPXA is easy to sell: $442k traded per day, and the deposits are worth 0.1 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 58.70189520738258
     },
     "crashLoss": {
@@ -6853,7 +6853,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "METAc is easy to sell: $17M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.10015878769104
     },
     "crashLoss": {
@@ -6916,7 +6916,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "LBTC is easy to sell: $13.5M traded per day, and the deposits are worth 0.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 82.61871591325067
     },
     "crashLoss": {
@@ -6937,7 +6937,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $440.8M traded per day, and the deposits are worth 0.3 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 96.61208818629862
     },
     "crashLoss": {
@@ -6958,7 +6958,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "MSFTc is easy to sell: $2.7M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 73.9400537534971
     },
     "crashLoss": {
@@ -6979,7 +6979,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "LBTC is easy to sell: $13.5M traded per day, and the deposits are worth 0.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 82.61871591325067
     },
     "crashLoss": {
@@ -7042,7 +7042,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbETH is easy to sell: $3.9M traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 59.80685125494648
     },
     "crashLoss": {
@@ -7063,7 +7063,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -7126,7 +7126,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbETH is easy to sell: $3.9M traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 59.80685125494648
     },
     "crashLoss": {
@@ -7147,7 +7147,7 @@
    "checks": {
     "asset": {
      "quality": "low",
-     "reason": "superOETHb would be hard to sell: $13k traded per day, and the deposits are worth 65 days of trading.",
+     "reason": "Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses.",
      "value": 18.011396376868287
     },
     "crashLoss": {
@@ -7168,7 +7168,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -7189,7 +7189,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -7210,7 +7210,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "wstETH is not so easy to sell: $785k traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.09387706152498
     },
     "crashLoss": {
@@ -7231,7 +7231,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "VVV is easy to sell: $38.4M traded per day, and the deposits are worth 0.5 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 88.9989581116823
     },
     "crashLoss": {
@@ -7273,7 +7273,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbHYPE is easy to sell: $2.8M traded per day, and the deposits are worth 1.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 67.66575825802009
     },
     "crashLoss": {
@@ -7294,7 +7294,7 @@
    "checks": {
     "asset": {
      "quality": "low",
-     "reason": "cbDOGE would be hard to sell: $25k traded per day, and the deposits are worth 180 days of trading.",
+     "reason": "Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses.",
      "value": 9.167683638715095
     },
     "crashLoss": {
@@ -7315,7 +7315,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -7336,7 +7336,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "VVV is easy to sell: $38.4M traded per day, and the deposits are worth 0.5 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 88.9989581116823
     },
     "crashLoss": {
@@ -7357,7 +7357,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "SOL is easy to sell: $12.5M traded per day, and the deposits are worth 1.1 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 78.78193401565744
     },
     "crashLoss": {
@@ -7378,7 +7378,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbETH is easy to sell: $3.9M traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 59.80685125494648
     },
     "crashLoss": {
@@ -7399,7 +7399,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbETH is easy to sell: $3.9M traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 59.80685125494648
     },
     "crashLoss": {
@@ -7441,7 +7441,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "cbLTC is not so easy to sell: $271k traded per day, and the deposits are worth 5.9 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 43.971700494411884
     },
     "crashLoss": {
@@ -7462,7 +7462,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $440.8M traded per day, and the deposits are worth 0.3 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 96.61208818629862
     },
     "crashLoss": {
@@ -7504,7 +7504,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbXRP is easy to sell: $4.2M traded per day, and the deposits are worth 25 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 53.73072451052684
     },
     "crashLoss": {
@@ -7525,7 +7525,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "wstETH is not so easy to sell: $785k traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.09387706152498
     },
     "crashLoss": {
@@ -7546,7 +7546,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -7567,7 +7567,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "GOOGLc is easy to sell: $10.2M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 83.29620309763754
     },
     "crashLoss": {
@@ -7588,7 +7588,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "VVV is easy to sell: $38.4M traded per day, and the deposits are worth 0.5 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 88.9989581116823
     },
     "crashLoss": {
@@ -7609,7 +7609,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "WETH is easy to sell: $440.8M traded per day, and the deposits are worth 0.3 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 96.61208818629862
     },
     "crashLoss": {
@@ -7630,7 +7630,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "AAPLc is easy to sell: $3.8M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 76.06722685443071
     },
     "crashLoss": {
@@ -7651,7 +7651,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "PRIME is not so easy to sell: $2.3M traded per day, and the deposits are worth 52 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 42.63434533459598
     },
     "crashLoss": {
@@ -7693,7 +7693,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbETH is easy to sell: $3.9M traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 59.80685125494648
     },
     "crashLoss": {
@@ -7714,7 +7714,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "NVDAc is easy to sell: $37.5M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 92.84419792863372
     },
     "crashLoss": {
@@ -7735,7 +7735,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbHYPE is easy to sell: $2.8M traded per day, and the deposits are worth 1.2 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 67.66575825802009
     },
     "crashLoss": {
@@ -7756,7 +7756,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "AMZNc is easy to sell: $12.8M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 85.0293328066818
     },
     "crashLoss": {
@@ -7777,7 +7777,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "SPCXc is easy to sell: $7.2M traded per day, and the deposits are worth less than 0.1 day of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 80.41991044036355
     },
     "crashLoss": {
@@ -7798,7 +7798,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -7840,7 +7840,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbBTC is easy to sell: $413.8M traded per day, and the deposits are worth 5.4 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 87.21112241592077
     },
     "crashLoss": {
@@ -7861,7 +7861,7 @@
    "checks": {
     "asset": {
      "quality": "low",
-     "reason": "cbADA would be hard to sell: $32k traded per day, and the deposits are worth 206 days of trading.",
+     "reason": "Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses.",
      "value": 8.13639464449714
     },
     "crashLoss": {
@@ -7882,7 +7882,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbXRP is easy to sell: $4.2M traded per day, and the deposits are worth 25 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 53.73072451052684
     },
     "crashLoss": {
@@ -7903,7 +7903,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbETH is easy to sell: $3.9M traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 59.80685125494648
     },
     "crashLoss": {
@@ -7924,7 +7924,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "rETH is easy to sell: $2.7M traded per day, and the deposits are worth 2.8 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 64.46216351865756
     },
     "crashLoss": {
@@ -7966,7 +7966,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbZEC is easy to sell: $1.4M traded per day, and the deposits are worth 6 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 55.900639901936515
     },
     "crashLoss": {
@@ -7987,7 +7987,7 @@
    "checks": {
     "asset": {
      "quality": "low",
-     "reason": "cbADA would be hard to sell: $32k traded per day, and the deposits are worth 206 days of trading.",
+     "reason": "Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses.",
      "value": 8.13639464449714
     },
     "crashLoss": {
@@ -8008,7 +8008,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "wstETH is not so easy to sell: $785k traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.09387706152498
     },
     "crashLoss": {
@@ -8029,7 +8029,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "weETH is not so easy to sell: $3.1M traded per day, and the deposits are worth 33 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.95404649406219
     },
     "crashLoss": {
@@ -8050,7 +8050,7 @@
    "checks": {
     "asset": {
      "quality": "high",
-     "reason": "cbXRP is easy to sell: $4.2M traded per day, and the deposits are worth 25 days of trading.",
+     "reason": "Market liquidity appears sufficient to support liquidations under normal conditions.",
      "value": 53.73072451052684
     },
     "crashLoss": {
@@ -8071,7 +8071,7 @@
    "checks": {
     "asset": {
      "quality": "middle",
-     "reason": "wstETH is not so easy to sell: $785k traded per day, and the deposits are worth 10 days of trading.",
+     "reason": "Market liquidity is limited. Large liquidations may be delayed or executed at a discount.",
      "value": 48.09387706152498
     },
     "crashLoss": {

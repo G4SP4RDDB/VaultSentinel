@@ -57,7 +57,7 @@ const vaults = d.vaults.map((v) => {
   <dl class="facts">
     {r.parts && <div><dt>Market depth, {fmtNum(D.highMin.value)} needed for high and {fmtNum(D.middleMin.value)} for middle</dt><dd>{fmtNum(r.parts.depth, 1)} of 100</dd></div>}
     {!r.parts && <div><dt>Deposited as collateral</dt><dd>{r.depositedUsd !== null ? fmtUsd(r.depositedUsd) : <ND />}</dd></div>}
-    {!r.parts && r.volume?.usd24h && <div><dt>Traded in 24 h</dt><dd>{fmtUsd(r.volume.usd24h)}</dd></div>}
+    {r.volume?.usd24h && <div><dt>Traded in 24 h</dt><dd>{fmtUsd(r.volume.usd24h)}</dd></div>}
     {maturity && <div><dt>Matures on</dt><dd>{fmtDate(maturity)}</dd></div>}
     {volUrl && <div><dt>Trading data</dt><dd><a href={volUrl} rel="noopener noreferrer">{r.volume!.source === 'coingecko' ? 'CoinGecko' : 'DexScreener'}</a></dd></div>}
   </dl>

@@ -60,7 +60,7 @@ Poids proposés (collatéral/curateur/oracle) : 60/25/15. Lettres qui changeraie
 | PT-reUSD-20MAY2027/USDC | $22.2M | 9 | Withdrawals or redemptions of PT-reUSD-20MAY2027 are suspended. |
 | savUSD/USDC | $15.7M | 2 | savUSD is a stablecoin with stability grade D. |
 | USD3/USDC | $12.9M | 4 | Withdrawals or redemptions of USD3 are suspended. |
-| FXRP/RLUSD | $11.9M | 1 | FXRP would be hard to sell: $8k traded per day, and the deposits are worth 2,347 days of trading. |
+| FXRP/RLUSD | $11.9M | 1 | Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses. |
 | reUSD/USDC | $11.5M | 13 | Withdrawals or redemptions of reUSD are suspended. |
 | USD3/USDT | $10.3M | 2 | Withdrawals or redemptions of USD3 are suspended. |
 | yoUSD/USDC | $8.7M | 2 | yoUSD is a stablecoin with stability grade D. |
@@ -68,9 +68,9 @@ Poids proposés (collatéral/curateur/oracle) : 60/25/15. Lettres qui changeraie
 | Fonds inactifs en wARS | $5.6M | 1 | wARS is trading below its peg (6.1% below at the worst point). |
 | strUSD/USDC | $5.2M | 2 | strUSD is a stablecoin with stability grade D. |
 | AA_FalconXUSDC/USDC | $3.3M | 9 | AA_FalconXUSDC is a stablecoin with stability grade D. |
-| OETH/USDC | $3.1M | 3 | OETH would be hard to sell: $32k traded per day, and the deposits are worth 159 days of trading. |
+| OETH/USDC | $3.1M | 3 | Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses. |
 | PT-apxUSD-11FEB2027/apxUSD | $2.9M | 1 | apxUSD is trading below its peg (18% below at the worst point). |
-| cbADA/USDC | $2.6M | 6 | cbADA would be hard to sell: $32k traded per day, and the deposits are worth 206 days of trading. |
+| cbADA/USDC | $2.6M | 6 | Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses. |
 | PT-fxSAVE-29APR2027/USDC | $2.5M | 2 | Morpho does not recognize PT-fxSAVE-29APR2027 as a collateral asset. |
 
 ## Ce qui met de l’argent en ungraded (les 15 premiers sur 95)

@@ -3,7 +3,7 @@
 import type { AssetData, Check, MarketData, MarketRating, Quality } from '../types.js';
 import { activeDownDepeg, asset, normGrade, samePeg, type Ctx } from './context.js';
 import { cleanHistory, ratioSeries, worstFall } from './history.js';
-import { dateEn, num, pct, sum, usd } from './math.js';
+import { dateEn, pct, sum } from './math.js';
 import { isPendlePT } from './pt.js';
 import { combine, marketDepth } from './quality.js';
 
@@ -52,9 +52,13 @@ function depthCheck(ctx: Ctx, a: AssetData): Check {
   const days = a.collateralTotalUsd! / vol;
   const { depth } = marketDepth(ctx.cfg, vol, days);
   const q: Quality = depth >= D.highMin.value ? 'high' : depth >= D.middleMin.value ? 'middle' : 'low';
-  const how = { high: 'is easy to sell', middle: 'is not so easy to sell', low: 'would be hard to sell' }[q];
-  const backlog = days < 0.1 ? 'less than 0.1 day' : `${num(days, days >= 10 ? 0 : 1)} days`;
-  return check(q, `${a.symbol} ${how}: ${usd(vol)} traded per day, and the deposits are worth ${backlog} of trading.`, depth);
+  // Texte prudent : le volume est un indice de la liquidité, pas une mesure de ce qui serait vendable en crise.
+  const reason = {
+    high: 'Market liquidity appears sufficient to support liquidations under normal conditions.',
+    middle: 'Market liquidity is limited. Large liquidations may be delayed or executed at a discount.',
+    low: 'Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses.',
+  }[q];
+  return check(q, reason, depth);
 }
 
 /** Vérification 1 : l'actif en collatéral de ce marché. */
