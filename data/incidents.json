@@ -1,0 +1,257 @@
+[
+  {
+    "id": "2025-11-stream-xusd-elixir-deusd",
+    "date": "2025-11-04",
+    "title": "Collapse of Stream Finance (xUSD) and contagion to Elixir's deUSD",
+    "summary": "Stream Finance, the issuer of xUSD, suspended withdrawals after announcing a loss of about $93 million attributed to an external fund manager; xUSD depegged sharply. Elixir, the issuer of deUSD, had lent about $68 million to Stream, notably through a loan on Morpho, disabled withdrawals and then wound down deUSD, announcing a redemption in USDC. According to the Yields and More analysts quoted in the press, about $285 million of Stream-related debt was spread across Euler, Silo, Morpho and Gearbox. Curated vaults on Morpho suffered losses (haircuts); other curators named were exposed through Euler or Silo.",
+    "curators": [
+      {
+        "id": "mev-capital",
+        "name": "MEV Capital",
+        "impact": "loss",
+        "role": "Curator of Morpho vaults. According to Protos, depositors in the USDC vaults managed by MEV Capital on Morpho suffered haircuts of 3.5% (Ethereum) and 12% (Arbitrum), as these vaults were exposed to sdeUSD and xUSD; according to Protos, MEV Capital reported about $34 million of assets hit by Stream's default. According to TechFlow (relayed by KuCoin), removing the sdeUSD/USDC market from the Ethereum USDC vault led to bad debt of about 3.6% of its TVL. According to the Arbitrum forum (Entropy), about $700,000 of bad debt on Morpho concerned a MEV Capital vault. Tiger Research states that a large part of its position was in the xUSD/USDC market.",
+        "sources": [
+          "https://protos.com/high-yields-to-haircuts-has-defi-learned-anything-from-yield-vault-collapse/",
+          "https://protos.com/stream-finance-meltdown-winners-and-losers-in-defi-risk-curator-reckoning/",
+          "https://www.kucoin.com/news/flash/mev-capital-ethereum-morpho-usdc-vault-no-longer-holds-elixir-assets",
+          "https://forum.arbitrum.foundation/t/update-stream-finance-xusd-situation-and-impact-assessment/30206",
+          "https://reports.tiger-research.com/p/collapse-of-the-defi-jenga-the-stream-eng",
+          "https://www.theblock.co/news/defi/2025-11-04-analysts-map-285m-in-potential-exposure-across-defi-after-stream-finances-93m-loss-377491"
+        ]
+      },
+      {
+        "id": "re7-labs",
+        "name": "Re7 Labs",
+        "impact": "loss",
+        "role": "Vault curator (notably on Morpho and Euler). According to Protos, Re7 Labs reported $14.65 million of exposure to an isolated xUSD/USDT0 setup on Plasma and $12.75 million of exposure to defaulted sdeUSD and deUSD collateral across four Euler and Morpho markets. A second Protos article states that a Re7 Labs message of November 8 listed $14 million of exposure to deUSD and $13 million to USDX (Stables Labs), and mentions the recovery of a $200,000 Morpho position on Worldchain. Named by The Block and Cointelegraph among the counterparties identified by Yields and More.",
+        "sources": [
+          "https://protos.com/stream-finance-meltdown-winners-and-losers-in-defi-risk-curator-reckoning/",
+          "https://www.theblock.co/news/defi/2025-11-04-analysts-map-285m-in-potential-exposure-across-defi-after-stream-finances-93m-loss-377491",
+          "https://cointelegraph.com/news/defi-sleuths-trace-284m-stream-finance-exposure",
+          "https://protos.com/high-yields-to-haircuts-has-defi-learned-anything-from-yield-vault-collapse/"
+        ]
+      },
+      {
+        "id": "telosc",
+        "name": "TelosC (Telos Consilium)",
+        "impact": "loss",
+        "role": "Curator of Euler vaults (not listed as a Morpho curator). According to Cointelegraph and The Block, quoting Yields and More, TelosC was the creditor most exposed to Stream, with about $123 million of exposure. According to Protos, Telos Consilium listed four vaults and three lending markets affected. Trading Strategy describes a “TelosC Surge USDC” Euler vault as probably illiquid because of its xUSD exposure. The sources consulted mention no Morpho vault for TelosC.",
+        "sources": [
+          "https://cointelegraph.com/news/defi-sleuths-trace-284m-stream-finance-exposure",
+          "https://www.theblock.co/news/defi/2025-11-04-analysts-map-285m-in-potential-exposure-across-defi-after-stream-finances-93m-loss-377491",
+          "https://protos.com/stream-finance-meltdown-winners-and-losers-in-defi-risk-curator-reckoning/",
+          "https://tradingstrategy.ai/vaults/telosc-surge-usdc"
+        ]
+      },
+      {
+        "id": "varlamore",
+        "name": "Varlamore",
+        "impact": "loss",
+        "role": "Curator of vaults on Silo (not listed as a Morpho curator). According to Protos, quoting Silo's transparency report, Varlamore's exposure exceeded $19 million across five xUSD vaults. According to Entropy on the Arbitrum forum, the Silo Varlamore USDC vault carried about $14 million of unrecoverable xUSD debt. The sources consulted mention no Morpho vault for Varlamore.",
+        "sources": [
+          "https://protos.com/stream-finance-meltdown-winners-and-losers-in-defi-risk-curator-reckoning/",
+          "https://forum.arbitrum.foundation/t/update-stream-finance-xusd-situation-and-impact-assessment/30206",
+          "https://www.theblock.co/news/defi/2025-11-04-analysts-map-285m-in-potential-exposure-across-defi-after-stream-finances-93m-loss-377491"
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "key": "1:0xe2fc85bfb48c4cf147921fbe110cf92ef9f26f94",
+        "symbol": "xUSD",
+        "defaulted": true,
+        "sources": [
+          "https://protos.com/stream-finance-meltdown-winners-and-losers-in-defi-risk-curator-reckoning/",
+          "https://decrypt.co/347285"
+        ]
+      },
+      {
+        "key": "1:0x15700b564ca08d9439c58ca5053166e8317aa138",
+        "symbol": "deUSD",
+        "defaulted": true,
+        "sources": [
+          "https://cointelegraph.com/news/elixir-sunsets-stablecoin-amid-stream-finance-saga",
+          "https://www.theblock.co/post/377961/elixir-sunsets-deusd-synthetic-stablecoin-following-stream-finance-unwinding-aims-for-full-redemptions",
+          "https://www.kucoin.com/news/flash/mev-capital-ethereum-morpho-usdc-vault-no-longer-holds-elixir-assets"
+        ]
+      },
+      {
+        "key": "1:0x5c5b196abe0d54485975d1ec29617d42d9198326",
+        "symbol": "sdeUSD",
+        "defaulted": true,
+        "sources": [
+          "https://www.kucoin.com/news/flash/mev-capital-ethereum-morpho-usdc-vault-no-longer-holds-elixir-assets",
+          "https://protos.com/high-yields-to-haircuts-has-defi-learned-anything-from-yield-vault-collapse/"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://protos.com/stream-finance-meltdown-winners-and-losers-in-defi-risk-curator-reckoning/",
+        "publisher": "Protos",
+        "quote": "$12.75 million of exposure to bad sdeUSD and deUSD collateral across four Euler and Morpho markets."
+      },
+      {
+        "url": "https://protos.com/high-yields-to-haircuts-has-defi-learned-anything-from-yield-vault-collapse/",
+        "publisher": "Protos",
+        "quote": "Depositors into the MEV Capital-managed USDC vaults on Morpho were left with haircuts of 3.5%"
+      },
+      {
+        "url": "https://www.theblock.co/news/defi/2025-11-04-analysts-map-285m-in-potential-exposure-across-defi-after-stream-finances-93m-loss-377491",
+        "publisher": "The Block",
+        "quote": "involve numerous counterparties, including Elixir, MEV Capital, Varlamore, TelosC, and Re7 Labs."
+      },
+      {
+        "url": "https://cointelegraph.com/news/defi-sleuths-trace-284m-stream-finance-exposure",
+        "publisher": "Cointelegraph",
+        "quote": "The post showed that TelosC has about $123 million in material exposure, while Elixir lent $68 million to Stream"
+      },
+      {
+        "url": "https://decrypt.co/347285",
+        "publisher": "Decrypt",
+        "quote": "with curators TelosC, Elixir, MEV Capital, and Varlamore among the most exposed creditors."
+      },
+      {
+        "url": "https://forum.arbitrum.foundation/t/update-stream-finance-xusd-situation-and-impact-assessment/30206",
+        "publisher": "Arbitrum DAO Forum (Entropy)",
+        "quote": "Silo Varlamore USDC: ~$14M"
+      },
+      {
+        "url": "https://www.kucoin.com/news/flash/mev-capital-ethereum-morpho-usdc-vault-no-longer-holds-elixir-assets",
+        "publisher": "KuCoin News (citant TechFlow)",
+        "quote": "resulting in bad debt equivalent to approximately 3.6% of the vault's total value locked (TVL) at the time."
+      },
+      {
+        "url": "https://reports.tiger-research.com/p/collapse-of-the-defi-jenga-the-stream-eng",
+        "publisher": "Tiger Research",
+        "quote": "MEV Capital managed USDC from its users, and a key part of its position was in the xUSD/USDC market."
+      },
+      {
+        "url": "https://tradingstrategy.ai/vaults/telosc-surge-usdc",
+        "publisher": "Trading Strategy",
+        "quote": "Blacklisted Vault likely illiquid due to Stream xUSD exposure issues."
+      },
+      {
+        "url": "https://cointelegraph.com/news/elixir-sunsets-stablecoin-amid-stream-finance-saga",
+        "publisher": "Cointelegraph",
+        "quote": "Elixir decided to disable withdrawals in part to “remove any risk of Stream liquidating deUSD before repaying their loan.”"
+      },
+      {
+        "url": "https://www.theblock.co/post/377961/elixir-sunsets-deusd-synthetic-stablecoin-following-stream-finance-unwinding-aims-for-full-redemptions",
+        "publisher": "The Block",
+        "quote": "Elixir holds a similar proportion of its remaining backing as a Morpho loan to Stream"
+      }
+    ]
+  },
+  {
+    "id": "2026-03-resolv-usr-exploit",
+    "date": "2026-03-22",
+    "title": "Resolv exploit: unbacked USR minted and Morpho vaults exposed",
+    "summary": "An attacker minted about 80 million unbacked USR through Resolv's minting mechanism, causing a sharp depeg of the stablecoin. Resolv paused protocol functions, including minting and redemption, while stating that its collateral pool remained intact. Lending markets that valued wstUSR with a fixed-price oracle allowed USDC to be borrowed against devalued collateral. According to Morpho co-founder Paul Frambot, about 15 Morpho vaults had significant exposure; Morpho states that its contracts were not vulnerable.",
+    "curators": [
+      {
+        "id": "gauntlet",
+        "name": "Gauntlet",
+        "impact": "exposed",
+        "role": "Curator of Morpho vaults. According to The Block, D2 Finance reported that Morpho vaults curated by Gauntlet were among the affected vaults; according to DL News, Gauntlet was among the Morpho curators with vaults exposed to USR. Gauntlet stated, according to The Defiant (relayed by KuCoin), that the exposure of a few high-yield vaults was limited; D2 Finance disputed this. According to Protos, Omer Goldberg (Chaos Labs) names Gauntlet among the curators whose public allocator kept supplying the affected markets.",
+        "sources": [
+          "https://www.theblock.co/post/394582/resolvs-usr-stablecoin-depegs-after-attacker-mints-80-million-unbacked-tokens-extracts-roughly-25-million",
+          "https://dlnews.com/articles/defi/resolve-labs-stablecoin-falls-80-per-cent-as-millions-tokens-minted/",
+          "https://protos.com/resolv-hack-shows-defi-learned-nothing-from-last-contagion/",
+          "https://www.kucoin.com/news/flash/defi-hardcoded-oracle-vulnerability-repeats-for-fourth-time-in-14-months"
+        ]
+      },
+      {
+        "id": "re7-labs",
+        "name": "Re7 Labs",
+        "impact": "exposed",
+        "role": "Curator of Morpho vaults. According to DL News, Re7 Labs was among the Morpho curators with vaults exposed to USR; according to Protos, Omer Goldberg (Chaos Labs) names re7 among the curators whose public allocator reallocated funds to the affected markets. No loss amount is given in these sources.",
+        "sources": [
+          "https://dlnews.com/articles/defi/resolve-labs-stablecoin-falls-80-per-cent-as-millions-tokens-minted/",
+          "https://protos.com/resolv-hack-shows-defi-learned-nothing-from-last-contagion/"
+        ]
+      },
+      {
+        "id": "kpk",
+        "name": "kpk",
+        "impact": "no_loss",
+        "role": "Curator of Morpho vaults. According to DL News, some kpk yield vaults on Morpho had “limited exposure” to Resolv's RLP token, and kpk states that it caused no losses to its depositors. Protos names kpk among the curators mentioned by Omer Goldberg (Chaos Labs) regarding the public allocator.",
+        "sources": [
+          "https://www.dlnews.com/articles/defi/kpk-declares-zero-loss-to-depositors-after-resolv-stablecoin-collapse/",
+          "https://dlnews.com/articles/defi/resolve-labs-stablecoin-falls-80-per-cent-as-millions-tokens-minted/",
+          "https://protos.com/resolv-hack-shows-defi-learned-nothing-from-last-contagion/"
+        ]
+      },
+      {
+        "id": "9summits",
+        "name": "9Summits",
+        "impact": "exposed",
+        "role": "Curator of Morpho vaults. According to DL News, 9summits was among the Morpho curators with vaults exposed to USR; according to Protos, Omer Goldberg (Chaos Labs) names 9summits among the curators whose public allocator reallocated funds to the affected markets. No loss amount is given in these sources.",
+        "sources": [
+          "https://dlnews.com/articles/defi/resolve-labs-stablecoin-falls-80-per-cent-as-millions-tokens-minted/",
+          "https://protos.com/resolv-hack-shows-defi-learned-nothing-from-last-contagion/"
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "key": "1:0x66a1e37c9b0eaddca17d3662d6c05f4decf3e110",
+        "symbol": "USR",
+        "defaulted": true,
+        "sources": [
+          "https://dlnews.com/articles/defi/resolve-labs-stablecoin-falls-80-per-cent-as-millions-tokens-minted/",
+          "https://cointelegraph.com/news/resolv-says-no-assets-lost-as-defi-partners-respond-to-usr-depeg"
+        ]
+      },
+      {
+        "key": "1:0x1202f5c7b4b9e47a1a484e8b270be34dbbc75055",
+        "symbol": "wstUSR",
+        "defaulted": false,
+        "sources": [
+          "https://www.kucoin.com/news/flash/defi-hardcoded-oracle-vulnerability-repeats-for-fourth-time-in-14-months",
+          "https://www.theblock.co/post/394582/resolvs-usr-stablecoin-depegs-after-attacker-mints-80-million-unbacked-tokens-extracts-roughly-25-million"
+        ]
+      },
+      {
+        "key": "1:0x4956b52ae2ff65d74ca2d61207523288e4528f96",
+        "symbol": "RLP",
+        "defaulted": false,
+        "sources": [
+          "https://www.dlnews.com/articles/defi/kpk-declares-zero-loss-to-depositors-after-resolv-stablecoin-collapse/"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://dlnews.com/articles/defi/resolve-labs-stablecoin-falls-80-per-cent-as-millions-tokens-minted/",
+        "publisher": "DL News",
+        "quote": "Gauntlet, Re7 Labs, kpk, and 9summits were Morpho curators that had created customised pools — called vaults — with exposure to USR."
+      },
+      {
+        "url": "https://www.theblock.co/post/394582/resolvs-usr-stablecoin-depegs-after-attacker-mints-80-million-unbacked-tokens-extracts-roughly-25-million",
+        "publisher": "The Block",
+        "quote": "D2 Finance flagged that Gauntlet-curated vaults on Morpho were among those affected."
+      },
+      {
+        "url": "https://protos.com/resolv-hack-shows-defi-learned-nothing-from-last-contagion/",
+        "publisher": "Protos",
+        "quote": "allowed curators “including Gauntlet, re7, kpk, and 9summits” to autoallocate millions of dollars worth of assets into markets"
+      },
+      {
+        "url": "https://www.dlnews.com/articles/defi/kpk-declares-zero-loss-to-depositors-after-resolv-stablecoin-collapse/",
+        "publisher": "DL News",
+        "quote": "Some kpk yield vaults on Morpho had “limited exposure” to the RLP token"
+      },
+      {
+        "url": "https://cointelegraph.com/news/resolv-says-no-assets-lost-as-defi-partners-respond-to-usr-depeg",
+        "publisher": "Cointelegraph",
+        "quote": "prompted Resolv to pause protocol functions as it assessed the damage."
+      },
+      {
+        "url": "https://www.kucoin.com/news/flash/defi-hardcoded-oracle-vulnerability-repeats-for-fourth-time-in-14-months",
+        "publisher": "KuCoin News (citant The Defiant)",
+        "quote": "At Morpho, co-founder Paul Frambot stated that approximately 15 vaults had significant exposure"
+      }
+    ]
+  }
+]

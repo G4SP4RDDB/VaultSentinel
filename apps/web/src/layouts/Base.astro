@@ -1,0 +1,85 @@
+---
+import '../styles/global.css';
+import { loadData } from '../lib/data.ts';
+import { fmtDateTime } from '../lib/format.ts';
+import { href } from '../lib/links.ts';
+interface Props { title: string; description?: string; current?: 'vaults' | 'curators' | 'collateral' | 'methodology' | 'dependencies' | null }
+const { title, description = 'A+ to F risk grades for Morpho vaults on Ethereum and Base, with every point taken off explained.', current = null } = Astro.props;
+const d = loadData();
+const nav = [
+  { id: 'vaults', label: 'Vaults', path: '' },
+  { id: 'curators', label: 'Curators', path: 'curators/' },
+  { id: 'collateral', label: 'Collateral', path: 'collateral/' },
+  { id: 'dependencies', label: 'Dependencies', path: 'dependencies/' },
+  { id: 'methodology', label: 'Methodology', path: 'methodology/' },
+] as const;
+const pageTitle = title === 'MorphoWatcher' ? title : `${title} · MorphoWatcher`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content={description} />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{pageTitle}</title>
+    <link rel="icon" href={href('favicon.svg')} type="image/svg+xml" />
+    <script is:inline>
+      try { var t = localStorage.getItem('mw-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; localStorage.removeItem('mw-position'); } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site">
+      <div class="wrap site-row">
+        <a class="brand" href={href('')}><span class="brand-mark" aria-hidden="true">MW</span>MorphoWatcher</a>
+        <nav aria-label="Main navigation">
+          <ul>
+            {nav.map((n) => <li><a href={href(n.path)} aria-current={current === n.id ? 'page' : undefined}>{n.label}</a></li>)}
+          </ul>
+        </nav>
+        <button type="button" class="theme-btn" id="theme-btn" aria-label="Switch theme (light or dark)" hidden>
+          <span class="theme-ico" aria-hidden="true"></span><span class="theme-txt">Theme</span>
+        </button>
+      </div>
+      <div class="wrap asof">
+        Data as of <time datetime={d.snapshot.dataAsOf}>{fmtDateTime(d.snapshot.dataAsOf)}</time>
+        <span class="sep" aria-hidden="true">·</span> collected <time datetime={d.snapshot.generatedAt}>{fmtDateTime(d.snapshot.generatedAt)}</time>
+        <span class="sep" aria-hidden="true">·</span> config {d.scores.configVersion}
+        <span class="sep" aria-hidden="true">·</span> Ethereum and Base
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <slot />
+    </main>
+    <footer class="site">
+      <div class="wrap">
+        <p><strong>This is not financial advice.</strong> The grades summarize measurable risks at a given date; they guarantee nothing. Independent project, not affiliated with Morpho.</p>
+        <p>Stablecoin stability grades: external source, credited in the project README; we do not audit them. Market data: Morpho API. Trading volumes: <a href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a> and <a href="https://dexscreener.com" rel="noopener noreferrer">DexScreener</a>. Slippage (information only, not scored): KyberSwap.</p>
+        <p>Data as of {fmtDateTime(d.snapshot.dataAsOf)} (oldest state response used), collected {fmtDateTime(d.snapshot.generatedAt)}. <a href={href('methodology/')}>Methodology, sources and limits</a>.</p>
+      </div>
+    </footer>
+    <script>
+      const btn = document.getElementById('theme-btn');
+      if (btn) {
+        const root = document.documentElement;
+        const current = () => root.dataset['theme'] ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        const sync = () => {
+          const t = current();
+          btn.setAttribute('aria-pressed', String(t === 'dark'));
+          const txt = btn.querySelector('.theme-txt');
+          if (txt) txt.textContent = t === 'dark' ? 'Dark' : 'Light';
+        };
+        btn.hidden = false;
+        sync();
+        btn.addEventListener('click', () => {
+          const next = current() === 'dark' ? 'light' : 'dark';
+          root.dataset['theme'] = next;
+          try { localStorage.setItem('mw-theme', next); } catch { /* storage unavailable */ }
+          sync();
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+---
+// Grade letter. Color is never alone: the letter is written and a 5-step gauge
+// (A = 5 … F = 1) repeats the information for readers who can't tell the hues apart.
+import { gradeFamily } from '../lib/data.ts';
+interface Props { grade: string | null; size?: 'sm' | 'lg'; score?: number | null }
+const { grade, size = 'sm', score = null } = Astro.props;
+const fam = gradeFamily(grade);
+const level = { a: 5, b: 4, c: 3, d: 2, f: 1, na: 0 }[fam] ?? 0;
+---
+<span class:list={['grade', `g-${fam}`, `grade-${size}`]} title={score !== null ? `Grade ${grade ?? 'n/a'}, ${score.toFixed(1)}/100` : undefined}>
+  <span class="grade-l">{grade ?? 'n/a'}</span>
+  <span class="grade-m" aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <i class:list={{ on: i <= level }} />)}</span>
+</span>

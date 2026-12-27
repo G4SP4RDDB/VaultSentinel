@@ -1,0 +1,17 @@
+---
+// 24 h trading volume of a collateral asset, with a validated link to its source.
+import type { AssetData } from '@morphowatcher/core/types.ts';
+import ND from './ND.astro';
+import { volumeSourceUrl } from '../lib/collateral.ts';
+import { fmtUsd } from '../lib/format.ts';
+interface Props { volume: AssetData['volume'] | null; chainId: number }
+const { volume, chainId } = Astro.props;
+const url = volumeSourceUrl(volume, chainId);
+const srcLabel = { coingecko: 'CoinGecko', dexscreener: 'DexScreener' } as const;
+const src = volume?.source ? srcLabel[volume.source] : null;
+---
+{!volume ? <ND short />
+  : volume.status === 'none' ? <span title="no volume found on CoinGecko or DexScreener">none</span>
+  : volume.usd24h === null ? <ND short reason={volume.status === 'unavailable' ? 'source unavailable' : null} />
+  : <>{fmtUsd(volume.usd24h)}{volume.status === 'stale' && <span class="small muted"> (stale)</span>}</>}
+{src && <span class="mkt-ref">{url ? <a href={url} rel="noopener noreferrer">{src}</a> : src}</span>}

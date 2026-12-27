@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Un PT est-il un bon collatéral ?</title>
+<meta name="claude:search" content="Note de recherche en français sur la sécurité des principal tokens (PT) de Pendle utilisés comme collatéral sur Morpho. Elle classe les chutes de prix passées, les compare à la marge de liquidation, montre ce qui est vendable aujourd'hui et donne une grille de vérification et propose une méthode de score testée sur les PT suivis. Page de lecture avec un graphique en barres et des tableaux.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Plan : une colonne de lecture, le graphique et les tableaux peuvent s'élargir */
+:root{--bg:#f4f6f8;--panel:#fff;--ink:#17202b;--soft:#536071;--line:#d3dae2;--accent:#0b5c74;--rate:#2a78d6;--under:#eb6834;--track:#e8ecf1;
+--display:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161c;--panel:#1a2028;--ink:#e8edf2;--soft:#a3b0be;--line:#333e4a;--accent:#74c3da;--rate:#3987e5;--under:#d95926;--track:#252d37;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11161c;--panel:#1a2028;--ink:#e8edf2;--soft:#a3b0be;--line:#333e4a;--accent:#74c3da;--rate:#3987e5;--under:#d95926;--track:#252d37;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 var(--body)}
+main{max-width:60rem;margin:0 auto;padding:3rem 1.25rem 4rem;display:grid;gap:3rem}
+section,header{display:grid;gap:1rem}
+p,ul,ol{margin:0;max-width:42rem}
+ul,ol{padding-left:1.2rem;display:grid;gap:.45rem}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,5.5vw,3rem);font-weight:700}
+h2{font-size:1.65rem;font-weight:700;border-top:2px solid var(--ink);padding-top:.8rem}
+h3{font-size:1.25rem;font-weight:600}
+a{color:var(--accent);text-underline-offset:.15em}
+a:focus-visible,.bar:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.lead{font-size:1.25rem;line-height:1.5}
+.small{font-size:.9rem;color:var(--soft);line-height:1.5}
+.panel{background:var(--panel);border:1px solid var(--line);padding:1.25rem;min-width:0}
+.scroll{overflow-x:auto;background:var(--panel);border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:.95rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:.6rem .8rem;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+thead th{font-size:.84rem;color:var(--soft);font-weight:600}
+.n{text-align:right;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;font-size:.9rem}
+.legend span{display:flex;align-items:center;gap:.5rem}
+.key{width:.85rem;height:.85rem;border-radius:2px;flex:none}
+.rate{background:var(--rate)}.under{background:var(--under)}
+.chart{display:grid;gap:.75rem;margin-top:1.1rem}
+.row{display:grid;grid-template-columns:15rem 1fr 4.2rem;gap:.9rem;align-items:center}
+.row b{font-weight:600;display:block;line-height:1.3}
+.row i{font-style:normal;font-size:.84rem;color:var(--soft)}
+.track{position:relative;height:1.35rem;background:var(--track)}
+.bar{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;min-width:3px}
+.mark{position:absolute;top:-.4rem;bottom:-.4rem;width:2px;background:var(--ink)}
+.head .track{height:1.2rem;background:none}
+.head .mark{width:auto;background:none;top:0;bottom:auto;transform:translateX(-50%);font-weight:600;font-size:.9rem}
+.val{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.case{display:grid;gap:.6rem;border-top:1px solid var(--line);padding-top:1.2rem}
+.case dl{display:grid;grid-template-columns:8.5rem 1fr;gap:.3rem 1rem;margin:0;max-width:46rem}
+dt{color:var(--soft);font-size:.92rem}dd{margin:0}
+.eq{font-weight:600}
+.formula{display:grid;gap:.5rem;border-left:4px solid var(--accent)}
+.formula .eq{font-size:1.15rem}
+section h3{margin-top:1rem}.case h3{margin-top:0}
+@media (max-width:640px){main{padding-top:2rem}.row{grid-template-columns:1fr 4.2rem;gap:.25rem .8rem}.row>div:first-child{grid-column:1/-1}.head>div:first-child{display:none}.case dl{grid-template-columns:1fr;gap:.05rem}dd{margin-bottom:.5rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Un PT est-il un bon collatéral ?</h1>
+<p class="lead">Un PT est, au mieux, aussi sûr que l'actif qu'il rembourse. Il y ajoute deux risques propres : une revente difficile avant l'échéance et un prix d'oracle parfois facile à faire bouger.</p>
+<p>Dans les cas étudiés ici, les chutes de plus de 5&nbsp;% viennent toutes du sous-jacent. Le seul taux de Pendle n'a pas fait perdre plus de 4,2&nbsp;% en sept jours, sur 179 PT. Une baisse de 3&nbsp;% a pourtant suffi à liquider 36&nbsp;M$ d'emprunteurs, sans perte signalée pour les prêteurs.</p>
+<p><strong>En ce moment :</strong> les retraits instantanés de reUSD et d'USD3 sont suspendus, d'après Webacy. Ces deux jetons servent de sous-jacent à des PT acceptés sur Morpho.</p>
+<p class="small">Données du 16 et du 17 décembre 2026. PT : principal token de Pendle.</p>
+</header>
+
+<section>
+<h2>Les chutes passées face à la marge du prêteur</h2>
+<p>Le prêteur est protégé tant que la vente du collatéral couvre la dette et la prime du liquidateur. Les lignes A et B montrent la baisse brutale qu'un emprunt déjà à la limite peut encaisser avant de créer une perte.</p>
+<div class="panel">
+<div class="legend">
+<span><i class="key rate"></i>Hausse du taux sur Pendle</span>
+<span><i class="key under"></i>Baisse du sous-jacent</span>
+<span><b>A</b> marge de 6,1&nbsp;% (LLTV 91,5&nbsp;%)</span>
+<span><b>B</b> marge de 10,2&nbsp;% (LLTV 86&nbsp;%)</span>
+</div>
+<div class="chart" id="chart">
+<div class="row head"><div></div><div class="track"><span class="mark" style="left:6.78%">A</span><span class="mark" style="left:11.33%">B</span></div><div></div></div>
+<div class="row"><div><b>PT-reUSD déc. 2026</b><i>25 août 2026, en quelques minutes</i></div><div class="track"><div class="bar rate" style="width:3.33%"></div><span class="mark" style="left:6.78%"></span><span class="mark" style="left:11.33%"></span></div><div class="val">−3,0&nbsp;%</div></div>
+<div class="row"><div><b>PT-USD0++ mars 2025</b><i>9 au 10 janvier 2025</i></div><div class="track"><div class="bar under" style="width:11.22%"></div><span class="mark" style="left:6.78%"></span><span class="mark" style="left:11.33%"></span></div><div class="val">−10,1&nbsp;%</div></div>
+<div class="row"><div><b>PT-USD0++ juin 2025</b><i>9 au 10 janvier 2025</i></div><div class="track"><div class="bar under" style="width:13.67%"></div><span class="mark" style="left:6.78%"></span><span class="mark" style="left:11.33%"></span></div><div class="val">−12,3&nbsp;%</div></div>
+<div class="row"><div><b>PT-sUSDat janv. 2027</b><i>1er au 5 décembre 2026</i></div><div class="track"><div class="bar under" style="width:14.78%"></div><span class="mark" style="left:6.78%"></span><span class="mark" style="left:11.33%"></span></div><div class="val">−13,3&nbsp;%</div></div>
+<div class="row"><div><b>PT-apyUSD févr. 2027</b><i>1er au 6 décembre 2026</i></div><div class="track"><div class="bar under" style="width:19.89%"></div><span class="mark" style="left:6.78%"></span><span class="mark" style="left:11.33%"></span></div><div class="val">−17,9&nbsp;%</div></div>
+<div class="row"><div><b>PT-apyUSD nov. 2026</b><i>22 au 26 juin 2026</i></div><div class="track"><div class="bar under" style="width:27%"></div><span class="mark" style="left:6.78%"></span><span class="mark" style="left:11.33%"></span></div><div class="val">−24,3&nbsp;%</div></div>
+<div class="row"><div><b>PT-YU déc. 2025, attaque</b><i>12 au 14 septembre 2025</i></div><div class="track"><div class="bar under" style="width:32.89%"></div><span class="mark" style="left:6.78%"></span><span class="mark" style="left:11.33%"></span></div><div class="val">−29,6&nbsp;%</div></div>
+<div class="row"><div><b>PT-YU déc. 2025, effondrement</b><i>13 au 18 novembre 2025</i></div><div class="track"><div class="bar under" style="width:98.22%"></div><span class="mark" style="left:6.78%"></span><span class="mark" style="left:11.33%"></span></div><div class="val">−88,4&nbsp;%</div></div>
+</div>
+</div>
+<p class="small">Échelle de 0 à 90&nbsp;%. Prix en dollars de l'API Pendle. PT-reUSD : clôture horaire jusqu'au plus bas de l'épisode. USD0++ et apyUSD : clôtures horaires. sUSDat et YU : relevés quotidiens. Marge = 1 − LLTV × prime de liquidation Morpho.</p>
+<p>Dépasser la ligne ne crée pas toujours une perte. Si la baisse est progressive, ou si l'emprunteur a gardé de la marge, la liquidation arrive à temps.</p>
+</section>
+
+<section>
+<h2>Ce que le PT promet vraiment</h2>
+<p class="eq">À l'échéance, 1 PT donne 1 unité de l'actif comptable, payée en jeton sous-jacent. Il ne garantit pas 1 dollar.</p>
+<ul>
+<li><strong>Si le sous-jacent décroche,</strong> le PT décroche avec lui. Le détenir jusqu'à l'échéance ne répare rien.</li>
+<li><strong>Si le jeton de rendement subit une perte,</strong> son taux de change passe sous son plus haut historique. <a href="https://docs.pendle.finance/pendle-v2/ProtocolMechanics/NegativeYield">La documentation de Pendle</a> précise que le PT rembourse alors moins que prévu.</li>
+<li><strong>Si seul le taux monte,</strong> la baisse est temporaire : le prix remonte vers sa valeur de remboursement à l'approche de l'échéance. Le danger concerne surtout l'emprunteur, qui peut être liquidé entre-temps.</li>
+</ul>
+</section>
+
+<section>
+<h2>Les incidents</h2>
+
+<article class="case">
+<h3>PT-reUSD, août 2026 : 320&nbsp;000&nbsp;$ suffisent à liquider 36&nbsp;M$</h3>
+<dl>
+<dt>Cause</dt><dd>Un trader achète massivement le jeton de rendement (YT) en neuf minutes. Le taux passe d'environ 11&nbsp;% à plus de 20&nbsp;% et le PT perd environ 3&nbsp;%. L'oracle suivait une moyenne de marché sur 15 minutes.</dd>
+<dt>Résultat</dt><dd>33 liquidations. Les emprunteurs avec un levier supérieur à environ 8,9 sont touchés.</dd>
+<dt>Prêteurs</dt><dd>Aucun bad debt, selon le curator Steakhouse.</dd>
+<dt>Leçon</dt><dd>Le marché Morpho portait 52,2&nbsp;M$ de dette, pour un pool Pendle de 8,97&nbsp;M$.</dd>
+</dl>
+<p class="small">Sources : <a href="https://gogol.substack.com/p/leverage-and-liquidation-risk-in">K. Gogol</a>, <a href="https://startupfortune.com/a-320000-trade-on-pendle-triggered-36-million-in-morpho-liquidations/">Startup Fortune</a>, <a href="https://www.spotedcrypto.com/pt-reusd-morpho-liquidation-explained/">Spoted Crypto</a>.</p>
+</article>
+
+<article class="case">
+<h3>PT-USD0++, janvier 2025 : l'émetteur change la règle de remboursement</h3>
+<dl>
+<dt>Cause</dt><dd>Usual fixe un prix plancher de sortie à 0,87&nbsp;$ pour USD0++, que beaucoup traitaient comme valant 1&nbsp;$.</dd>
+<dt>Résultat</dt><dd>Les deux PT perdent 10 et 12&nbsp;% en un peu plus d'une journée, avec des liquidations sur Morpho.</dd>
+<dt>Prêteurs</dt><dd>Le pire est évité, notamment parce qu'Usual a soutenu les liquidations. Ce sauvetage n'était pas garanti.</dd>
+<dt>Leçon</dt><dd>Un oracle fixé à 1&nbsp;$ protège les emprunteurs, mais cache la perte aux prêteurs.</dd>
+</dl>
+<p class="small">Sources : <a href="https://substack.com/home/post/p-154696108">Leviathan News</a>, <a href="https://governance.aave.com/t/arfc-pendle-principal-token-risk-oracle/20962">forum Aave</a>, où LlamaRisk cite ce PT comme cas problématique.</p>
+</article>
+
+<article class="case">
+<h3>PT-YU, 2025 : la perte n'est pas revenue à l'échéance</h3>
+<dl>
+<dt>Cause</dt><dd>YU, le stablecoin de Yala, décroche après une attaque le 14 septembre. Il remonte, puis s'effondre à la mi-novembre.</dd>
+<dt>Résultat</dt><dd>La veille de l'échéance, le PT vaut 0,27&nbsp;$, comme son sous-jacent.</dd>
+<dt>Prêteurs</dt><dd>Aucun marché Morpho avec ce PT n'a été trouvé. Le pool Pendle était petit : moins de 1&nbsp;M$ en novembre.</dd>
+<dt>Leçon</dt><dd>Attendre l'échéance protège d'une hausse de taux, pas d'un sous-jacent défaillant.</dd>
+</dl>
+<p class="small">Source : <a href="https://cointelegraph.com/news/yala-yu-stablecoin-depegs-after-attack">Cointelegraph</a> pour l'attaque ; prix de l'API Pendle pour la suite.</p>
+</article>
+
+<article class="case">
+<h3>PT-apyUSD, juin et décembre 2026 : trois chutes en six mois</h3>
+<dl>
+<dt>Cause</dt><dd>En juin, apxUSD décroche avec l'action STRC de Strategy, son principal actif de garantie. Pour la chute de fin juin et celle de décembre, aucune explication publique n'a été trouvée.</dd>
+<dt>Résultat</dt><dd>Les PT-apyUSD perdent 20&nbsp;% début juin, 24&nbsp;% fin juin et 18&nbsp;% début décembre. PT-sUSDat perd 13&nbsp;% au même moment en décembre.</dd>
+<dt>Prêteurs</dt><dd>Steakhouse indique que l'épisode de début juin n'a causé aucun bad debt. Les données Morpho montrent environ 4&nbsp;400&nbsp;$ réalisés sur un marché PT-apxUSD de Base.</dd>
+<dt>Leçon</dt><dd>Un PT « en dollars » peut porter le risque d'une action cotée.</dd>
+</dl>
+<p class="small">Sources : <a href="https://kitchen.steakhouse.financial/p/defi-markets-update-2026-06-10">Steakhouse</a> pour début juin ; prix de l'API Pendle, en clôtures horaires.</p>
+</article>
+
+<article class="case">
+<h3>reUSD et USD3, décembre 2026 : le rachat se bloque sans que le prix bouge</h3>
+<dl>
+<dt>Cause</dt><dd>Du 6 au 15 décembre, les détenteurs retirent 48&nbsp;% de l'offre de reUSD. Les émetteurs de reUSD et d'USD3 arrêtent ensuite les retraits instantanés.</dd>
+<dt>Résultat</dt><dd>Le prix de reUSD ne s'est jamais écarté de plus de 0,13&nbsp;% de sa référence. Les émetteurs disent que leurs jetons restent entièrement garantis.</dd>
+<dt>Prêteurs</dt><dd>Aucun bad debt constaté à ce jour. Environ 20,8&nbsp;M$ restent empruntés contre PT-reUSD mai 2027.</dd>
+<dt>Leçon</dt><dd>Le prix seul ne prévient pas. À l'échéance, un PT peut rendre un jeton qu'on ne peut pas encaisser tout de suite.</dd>
+</dl>
+<p class="small">Source : <a href="https://www.webacy.com/blog/reusd-redemption-run-webacy-alerts">Webacy</a>, qui vend un service d'alerte et a donc un intérêt commercial.</p>
+</article>
+
+<article class="case">
+<h3>Stream et Resolv : des PT épargnés par le calendrier</h3>
+<p>Le seul PT-xUSD trouvé a expiré le 25 septembre 2025, avant la chute de Stream en novembre. Les PT liés à USR étaient tous échus quand Resolv a été piraté, le 22 mars 2026. Avec des échéances plus longues, leurs détenteurs auraient été exposés.</p>
+</article>
+</section>
+
+<section>
+<h2>À quelle fréquence cela arrive-t-il ?</h2>
+<p>Sur 173 marchés PT d'Ethereum, surtout des stablecoins, la pire baisse sur un jour est de 0,3&nbsp;% pour le PT médian. Cinq ont perdu plus de 5&nbsp;% depuis un plus haut, dont quatre plus de 10&nbsp;%. Pour ces cinq, le sous-jacent explique presque toute la chute.</p>
+<p class="small">Marchés d'au moins 1&nbsp;M$ avec 14 jours de données ou plus. L'échantillon est incomplet et n'inclut pas les PT-USD0++ du graphique. Des relevés quotidiens ne montrent pas une chute de quelques minutes, comme celle de PT-reUSD.</p>
+</section>
+
+<section>
+<h2>Peut-on revendre le collatéral ?</h2>
+<p>Pour 1&nbsp;M$, trois PT sur sept se revendent en dollars avec une faible perte. Pour les autres, le problème vient surtout du sous-jacent : on sort du PT sans mal, puis on ne trouve pas d'acheteur pour le jeton reçu.</p>
+<div class="scroll"><table>
+<thead><tr><th>PT</th><th class="n">Déposé</th><th class="n">1&nbsp;M$, vers le sous-jacent</th><th class="n">1&nbsp;M$, jusqu'en USDC</th><th>Tout le dépôt</th></tr></thead>
+<tbody>
+<tr><td>PT-siUSD, 7 janv. 2027</td><td class="n">5,8&nbsp;M$</td><td class="n">−0,14&nbsp;%</td><td class="n">−0,03&nbsp;%</td><td>Possible, environ −2&nbsp;%</td></tr>
+<tr><td>PT-reUSD, 20 mai 2027</td><td class="n">24,6&nbsp;M$</td><td class="n">−0,17&nbsp;%</td><td class="n">−0,2&nbsp;%</td><td>Impossible</td></tr>
+<tr><td>PT-fxSAVE, 29 avr. 2027</td><td class="n">2,7&nbsp;M$</td><td class="n">−0,18&nbsp;%</td><td class="n">−1,2&nbsp;%</td><td>Impossible</td></tr>
+<tr><td>PT-USDat, 14 janv. 2027</td><td class="n">2,7&nbsp;M$</td><td class="n">−0,07&nbsp;%</td><td class="n"><strong>−14&nbsp;%</strong></td><td>Impossible</td></tr>
+<tr><td>PT-apyUSD, 11 févr. 2027</td><td class="n">5,5&nbsp;M$</td><td class="n">−0,70&nbsp;%</td><td class="n"><strong>−35&nbsp;%</strong></td><td>Impossible</td></tr>
+<tr><td>PT-sUSDat, 14 janv. 2027</td><td class="n">1,7&nbsp;M$</td><td class="n">−0,71&nbsp;%</td><td class="n"><strong>−40&nbsp;%</strong></td><td>Impossible</td></tr>
+<tr><td>PT-apxUSD, 11 févr. 2027</td><td class="n">4,6&nbsp;M$</td><td class="n">Impossible</td><td class="n">Impossible</td><td>Impossible</td></tr>
+</tbody></table></div>
+<p>Pour 100&nbsp;000&nbsp;$, la perte jusqu'en USDC reste entre 0 et 1,1&nbsp;% sur ces sept PT. Le carnet d'ordres de Pendle compte beaucoup : sans lui, seuls PT-siUSD et PT-reUSD absorbent 1&nbsp;M$. Ses ordres peuvent être annulés à tout moment.</p>
+<p class="small">Devis Pendle du 17 décembre 2026, carnet d'ordres compris, un seul jour calme. Un rachat direct auprès de l'émetteur peut coûter moins cher, mais il prend du temps et peut être suspendu. «&nbsp;Impossible&nbsp;» : Pendle répond que la liquidité ne suffit pas.</p>
+<p><strong>À surveiller :</strong> PT-reUSD mai 2027 porte environ 20,8&nbsp;M$ de dette sur Morpho pour un pool de 3,6&nbsp;M$, soit 5,9 fois. Le rapport était de 5,8 avant l'incident d'août.</p>
+</section>
+
+<section>
+<h2>Quand accepter un PT</h2>
+<p>Cette grille est une lecture des cas ci-dessus, pas une norme du secteur.</p>
+<div class="scroll"><table>
+<thead><tr><th>À vérifier</th><th>Rassurant</th><th>Inquiétant</th></tr></thead>
+<tbody>
+<tr><td><strong>Sous-jacent</strong></td><td>Solide et remboursable rapidement</td><td>Adossé à des actifs volatils, ou règle de sortie modifiable</td></tr>
+<tr><td><strong>Échéance</strong></td><td>Quelques semaines</td><td>Plusieurs mois : le prix réagit plus au taux</td></tr>
+<tr><td><strong>Dette / pool Pendle</strong></td><td>Inférieure à la taille du pool</td><td>Plusieurs fois la taille du pool</td></tr>
+<tr><td><strong>Oracle</strong></td><td>Résiste à une manipulation courte et suit le sous-jacent</td><td>Moyenne très courte sur un petit pool, ou prix fixé à 1&nbsp;$</td></tr>
+<tr><td><strong>LLTV</strong></td><td>Marge supérieure aux chutes passées du sous-jacent</td><td>91,5&nbsp;% ou plus sur un sous-jacent qui a déjà décroché</td></tr>
+</tbody></table></div>
+<p>Au 16 décembre, 24 vaults suivis par MorphoWatcher prêtent contre des PT, pour environ 54&nbsp;M$.</p>
+</section>
+
+<section>
+<h2>Une méthode de score proposée</h2>
+<p>Le sous-jacent fixe la note maximale. Les risques propres au PT ne peuvent que la réduire, de moitié au plus, car ils ont coûté bien moins cher que les sous-jacents dans les cas étudiés.</p>
+<div class="panel formula">
+<p class="eq">Score du PT = note du sous-jacent × (0,5 + 0,5 × qualité du PT)</p>
+<p>Qualité du PT = 50&nbsp;% sortie + 30&nbsp;% marge de prix + 20&nbsp;% solidité du pool</p>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Élément</th><th>Calcul</th><th>Ce qu'il mesure</th></tr></thead>
+<tbody>
+<tr><td><strong>Sous-jacent</strong></td><td>Note de stabilité externe du jeton reçu à l'échéance. Pour un sous-jacent volatil : volatilité et liquidité.</td><td>Le risque principal</td></tr>
+<tr><td><strong>Sortie</strong></td><td>La meilleure des deux voies :<br>vendre : part du dépôt vendable avec moins de 2&nbsp;% de perte, le carnet d'ordres comptant pour moitié ;<br>attendre : 100 × 0,5<sup>jours restants / 30</sup></td><td>Le temps et le coût pour récupérer l'argent</td></tr>
+<tr><td><strong>Marge de prix</strong></td><td>100 × (1 − baisse du PT si le taux monte de 10 points / marge du LLTV)</td><td>Le risque d'un choc de taux</td></tr>
+<tr><td><strong>Solidité du pool</strong></td><td>100 × taille du pool Pendle / dette Morpho, 100 au maximum</td><td>La facilité à manipuler le prix</td></tr>
+</tbody></table></div>
+<p><strong>Exemple, PT-USDat :</strong> qualité = 0,5 × 53 + 0,3 × 89 + 0,2 × 17 = 57. Score = 68 × (0,5 + 0,5 × 0,57) = <strong>53 sur 100</strong>.</p>
+
+<h3>Résultat sur les PT suivis</h3>
+<div class="scroll"><table>
+<thead><tr><th>PT</th><th class="n">Sous-jacent</th><th class="n">Sortie</th><th class="n">Marge de prix</th><th class="n">Pool</th><th class="n">Score du PT</th></tr></thead>
+<tbody>
+<tr><td>PT-USDat, 14 janv. 2027</td><td class="n">68</td><td class="n">53</td><td class="n">89</td><td class="n">17</td><td class="n"><strong>53</strong></td></tr>
+<tr><td>PT-siUSD, 7 janv. 2027</td><td class="n">46</td><td class="n">100</td><td class="n">95</td><td class="n">100</td><td class="n"><strong>46</strong></td></tr>
+<tr><td>PT-fxSAVE, 29 avr. 2027</td><td class="n">57</td><td class="n">43</td><td class="n">47</td><td class="n">55</td><td class="n"><strong>42</strong></td></tr>
+<tr><td>PT-sUSDat, 14 janv. 2027</td><td class="n">47</td><td class="n">53</td><td class="n">89</td><td class="n">84</td><td class="n"><strong>40</strong></td></tr>
+<tr><td>PT-trUSD, 25 févr. 2027</td><td class="n">52</td><td class="n">20</td><td class="n">59</td><td class="n">90</td><td class="n"><strong>38</strong></td></tr>
+<tr><td>PT-apxUSD, 11 févr. 2027</td><td class="n">22</td><td class="n">28</td><td class="n">67</td><td class="n">15</td><td class="n"><strong>15</strong></td></tr>
+<tr><td>PT-apyUSD, 11 févr. 2027</td><td class="n">12</td><td class="n">28</td><td class="n">80</td><td class="n">72</td><td class="n"><strong>9</strong></td></tr>
+<tr><td>PT-reUSD, 20 mai 2027</td><td class="n">Non noté</td><td class="n">8</td><td class="n">41</td><td class="n">17</td><td class="n">Pas de score</td></tr>
+</tbody></table></div>
+<p class="small">Calcul du 17 décembre 2026. La part vendable s'arrête à la plus grande taille testée avec succès : elle est donc plutôt sous-estimée. Compter la vente jusqu'en USDC ne change aucun de ces scores, car les PT concernés s'appuient sur l'attente de l'échéance. Mais le jeton reçu à l'échéance doit lui aussi être revendu : la sortie de PT-USDat, PT-sUSDat, PT-apyUSD et PT-apxUSD est donc surestimée.</p>
+
+<h3>Pourquoi multiplier plutôt que faire une moyenne</h3>
+<div class="scroll"><table>
+<thead><tr><th>Méthode</th><th>Ce qu'elle donne</th><th>Avis</th></tr></thead>
+<tbody>
+<tr><td><strong>Multiplication</strong></td><td>PT-siUSD : 46, comme son sous-jacent</td><td>Recommandée : le PT ne dépasse jamais son sous-jacent</td></tr>
+<tr><td><strong>Moyenne</strong> sous-jacent et sortie</td><td>PT-siUSD : 73, avec un sous-jacent à 46</td><td>Écartée : une bonne liquidité masque un mauvais actif</td></tr>
+<tr><td><strong>Minimum</strong> des deux</td><td>PT-trUSD : 20, avec un sous-jacent à 52</td><td>Prudente, mais la sortie décide de tout et les autres risques sont ignorés</td></tr>
+</tbody></table></div>
+
+<h3>Règles particulières</h3>
+<ul>
+<li><strong>PT échu :</strong> il prend la note du sous-jacent, si le remboursement fonctionne.</li>
+<li><strong>Sous-jacent non noté :</strong> aucun score inventé. La règle actuelle des stablecoins non notés s'applique.</li>
+<li><strong>Rachat du sous-jacent suspendu :</strong> attendre l'échéance ne compte plus comme une sortie. Cette information n'est pas encore lue automatiquement.</li>
+<li><strong>Sous-jacent défaillant ou décroché :</strong> les plafonds existants restent en place.</li>
+</ul>
+<p><strong>Ce que le test ne prouve pas :</strong> les poids, les 30 jours et le choc de 10 points sont des choix à valider avec un expert. Pour PT-reUSD en août, ce choc donne une baisse de 2,5&nbsp;%, contre 3&nbsp;% observés. La formule n'a pas été testée sur les notes passées des sous-jacents. La note de YU ou d'USD0++ avant leur chute reste donc à vérifier.</p>
+</section>
+
+<section>
+<h2>Ce qui reste incertain</h2>
+<ul>
+<li>Un marché Morpho abandonné, PT-slvlUSD / lvlUSD, affiche environ 1,8&nbsp;M$ de bad debt non réalisé. Ce n'est pas une perte de cette taille : la dette était d'environ 10&nbsp;000 lvlUSD en novembre 2025, et les intérêts ont fait le reste.</li>
+<li>Sur les 502 marchés Morpho avec un PT en collatéral, le bad debt réalisé est d'environ 6&nbsp;700&nbsp;$. Les marchés sans prix en dollars ne sont pas comptés.</li>
+<li>L'absence de bad debt sur PT-reUSD vient du curator et d'articles de presse, pas d'un contrôle indépendant.</li>
+<li>En juin 2025, LlamaRisk estimait qu'une baisse de 0,12&nbsp;$ des PT pouvait coûter <a href="https://www.llamarisk.com/research/llamarisk-insights-aaves-pt-token-exposure-risk-outlook">jusqu'à 7&nbsp;M$ à Aave</a>, et une baisse de 0,21&nbsp;$ jusqu'à 70&nbsp;M$. C'était un scénario, pas une perte constatée.</li>
+<li>Cette recherche n'est pas exhaustive : d'autres incidents ont pu lui échapper, surtout hors d'Ethereum.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

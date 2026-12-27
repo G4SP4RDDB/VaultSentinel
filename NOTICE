@@ -1,0 +1,44 @@
+MorphoWatcher
+=============
+
+This project uses data from the following third-party sources. Their data is
+provided by them, not by this project, and remains subject to their terms.
+
+Pharos (https://pharos.watch, https://github.com/TokenBrice/pharos-watch)
+  Stablecoin safety grades, scores, DEWS, depeg history and per-chain contract
+  addresses (shared/data/stablecoins/coins/*.json from the repository).
+  Licensed under the MIT License:
+
+    MIT License
+
+    Copyright (c) 2026 Pharos contributors
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+Morpho (https://morpho.org, https://api.morpho.org)
+  Vault, market, position, oracle, token and curator data (Read API and GraphQL API).
+
+CoinGecko (https://www.coingecko.com)
+  24 h trading volume of collateral assets. Data provided by CoinGecko.
+
+DexScreener (https://dexscreener.com)
+  24 h DEX volume, as a fallback for assets absent from CoinGecko.
+
+KyberSwap (https://kyberswap.com)
+  Aggregator route quotes, used to display DEX exit slippage.

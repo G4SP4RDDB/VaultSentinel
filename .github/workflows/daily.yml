@@ -1,0 +1,119 @@
+# Mise à jour quotidienne : tests, collecte, notation, build, publication sur GitHub Pages,
+# puis versionnement de l'historique (data/history/prices et data/history/volumes) pour qu'il continue de s'allonger.
+# Une étape qui échoue (fetch compris) arrête tout : le site publié reste le précédent.
+name: Mise à jour quotidienne
+
+on:
+  schedule:
+    - cron: '23 5 * * *' # 05:23 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # Mesuré le 2026-12-16 : fetch MW_FRESH=1 en 3 212 s (53,5 min ; 3 270 requêtes Morpho au rythme
+    # de 650/10 min, KyberSwap en parallèle). Sans cache d'actions (métadonnées statiques à refaire,
+    # ~450 requêtes Morpho de plus) : ~61 min. Avec install, tests et build : ~70 min. Marge : x1,7.
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      # Sous-chemin GitHub Pages : /<dépôt>/ par défaut ; variable de dépôt MW_BASE pour un domaine propre (« / »).
+      MW_BASE: ${{ vars.MW_BASE || format('/{0}/', github.event.repository.name) }}
+      MW_SITE: ${{ vars.MW_SITE }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Restaurer le cache HTTP (data/cache)
+        uses: actions/cache@v6.1.0
+        with:
+          path: data/cache
+          key: data-cache-${{ github.run_id }}
+          restore-keys: data-cache-
+
+      - run: pnpm run test
+      # « pnpm run fetch », jamais « pnpm fetch » : commande native de pnpm qui ne fait rien et sort en succès.
+      # MW_FRESH=1 : toutes les réponses d'état, listes, historiques, GraphQL, volumes et quotes sont refaites
+      # (seules les métadonnées statiques restent en cache) ; le journal de débit persistant reste appliqué.
+      # PHAROS_API_KEY : secret facultatif, envoyé uniquement à api.pharos.watch (x-api-key) ; absent = accès public.
+      - run: pnpm run fetch
+        env:
+          MW_FRESH: '1'
+          PHAROS_API_KEY: ${{ secrets.PHAROS_API_KEY }}
+      - run: pnpm run score
+      - name: Vérifier les sorties
+        run: |
+          test -s data/snapshot.json || { echo "data/snapshot.json absent ou vide"; exit 1; }
+          test -s data/scores.json || { echo "data/scores.json absent ou vide"; exit 1; }
+      - run: pnpm run build
+
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: apps/web/dist
+      - name: Transmettre l'historique (prix et volumes) au job de commit
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: price-history
+          path: |
+            data/history/prices
+            data/history/volumes
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1
+
+  commit-history:
+    # Seul job autorisé à écrire dans le dépôt ; il n'exécute aucune dépendance npm.
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: price-history
+          path: data/history
+      - name: Committer data/history (prix et volumes)
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A data/history
+          if git diff --cached --quiet; then
+            echo "Historique inchangé."
+            exit 0
+          fi
+          git commit -m "data: historique de prix et de volumes du $(date -u +%F)"
+          for i in 1 2 3; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep 10
+          done
+          exit 1

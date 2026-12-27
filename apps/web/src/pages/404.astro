@@ -1,0 +1,9 @@
+---
+import Base from '../layouts/Base.astro';
+import { href } from '../lib/links.ts';
+---
+<Base title="Page not found">
+  <h1>Page not found</h1>
+  <p>This page does not exist, or no longer does: a vault may have dropped out of the Morpho API since the last update.</p>
+  <p><a href={href('')}>Back to the vault list</a></p>
+</Base>

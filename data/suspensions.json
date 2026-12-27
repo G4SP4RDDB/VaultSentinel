@@ -1,0 +1,43 @@
+[
+  {
+    "id": "re-protocol-reusd-2026-12",
+    "status": "suspended",
+    "since": "2026-12-14",
+    "checkedAt": "2026-12-17",
+    "summary": "Instant redemptions of reUSD (Re Protocol) are not available: the on-chain instant-redemption buffer is empty. The last instant redemption on Ethereum was executed on 14 December 2026 at 13:38 UTC; since then the Daily Instant Redemption Vault holds about 1.4 sUSDe on Ethereum and 0.07 sUSDe on Base, while about 139.5 million reUSD remain outstanding. Re says it will reopen instant redemptions as capital from its reinsurance contracts is released, without a date. This is a suspension of instant withdrawals, not a loss: Re says reUSD remains fully backed, but its backing is mostly reinsurance capital that cannot be turned into cash the same day. Pendle principal tokens on reUSD redeem into reUSD and are exposed to the same delay.",
+    "assets": [
+      { "chainId": 1, "address": "0x5086bf358635b81d8c47c66d1c8b9e567db70c72", "symbol": "reUSD", "relation": "direct" },
+      { "chainId": 8453, "address": "0x7d214438d0f27afccc23b3d1e1a53906ace5cfea", "symbol": "reUSD", "relation": "direct" },
+      { "chainId": 1, "address": "0x5fa2b8e778eefc416811cd13322fac6eb36f29e0", "symbol": "PT-reUSD-20MAY2027", "relation": "pt" },
+      { "chainId": 1, "address": "0xecfafdc7741323a945a163ed068b5a3c43483957", "symbol": "PT-reUSD-10DEC2026", "relation": "pt" }
+    ],
+    "sources": [
+      { "title": "Re Protocol docs: smart contract addresses (reUSD on Ethereum and Base, InstantRedemption, Daily Instant Redemption Vault)", "url": "https://docs.re.xyz/protocol/smart-contract-addresses", "date": "2026-12-17" },
+      { "title": "Re Protocol docs: redemption process and liquidity (instant buffer, caps, queue below 1% of supply)", "url": "https://docs.re.xyz/protocol/redemption-process-and-liquidity", "date": "2026-12-17" },
+      { "title": "On-chain: last instant reUSD redemption on Ethereum (InstantRedemption 0xa31deebb…2a40), 14 Dec 2026 13:38 UTC", "url": "https://etherscan.io/tx/0xa419bed2b92f7dfb0e80cfa99e7ca75583f06b5662a4f4b297957112ebeffb55", "date": "2026-12-14" },
+      { "title": "On-chain: Daily Instant Redemption Vault on Ethereum, about 1.4 sUSDe left", "url": "https://etherscan.io/address/0x5C454f5526e41fBE917b63475CD8CA7E4631B147", "date": "2026-12-17" },
+      { "title": "The Defiant: Re announces higher reUSD spread and possible exit queue", "url": "https://thedefiant.io/news/defi/re-announces-higher-reusd-spread-and-possible-exit-queue", "date": "2026-12-13" },
+      { "title": "The Defiant: Re plans to restore instant reUSD exits instead of queue", "url": "https://thedefiant.io/news/defi/re-plans-to-restore-instant-reusd-exits-instead-of-queue", "date": "2026-12-15" },
+      { "title": "Webacy: reUSD redemption run (alerting vendor; covers reUSD and USD3)", "url": "https://www.webacy.com/blog/reusd-redemption-run-webacy-alerts", "date": "2026-12-17" }
+    ]
+  },
+  {
+    "id": "3jane-usd3-2026-12",
+    "status": "suspended",
+    "since": "2026-12-15",
+    "checkedAt": "2026-12-17",
+    "summary": "Instant withdrawals from USD3 (3Jane) are not available: on 17 December 2026 the USD3 vault reports a withdrawal limit of zero, and maxRedeem is zero for its largest holders (the Pendle SY, the USD3l vault and the Curve USD3/frxUSD pool). The vault holds about 25,000 USDC in cash for about 111 million USDC of assets, most of it lent out as credit lines; liquidity returns as borrowers repay. This is a suspension of instant withdrawals, not a loss: the issuer is reported to say USD3 remains fully backed. Tokens that wrap USD3 (USD3l, the Stake DAO USD3/frxUSD LP, about 92% USD3 by pool balance) and the Pendle principal token on USD3 are exposed to the same delay.",
+    "assets": [
+      { "chainId": 1, "address": "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc", "symbol": "USD3", "relation": "direct" },
+      { "chainId": 1, "address": "0xdf697c55f0d696ca9e3e624cd52d8186c6745904", "symbol": "USD3l", "relation": "wrapper" },
+      { "chainId": 1, "address": "0x3009e8e60ee13eccc3234406571e33664c2ecad7", "symbol": "stakedao-USD3frxUSD", "relation": "wrapper" },
+      { "chainId": 1, "address": "0x7f47c3e6b2c00fc4eb4d5ae50d0ab0ab6888eb4d", "symbol": "PT-USD3-17DEC2026", "relation": "pt" }
+    ],
+    "sources": [
+      { "title": "On-chain: USD3 vault (availableWithdrawLimit 0, maxRedeem 0 for the largest holders, 25,000 USDC idle)", "url": "https://etherscan.io/address/0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc", "date": "2026-12-17" },
+      { "title": "3Jane docs: suppliers (USD3 redeemable up to the tranche ratio)", "url": "https://docs.3jane.xyz/architecture/core-money-market/suppliers", "date": "2026-12-17" },
+      { "title": "GlobalEye24: Stablecoin protocols Re and 3Jane limit redemptions after run", "url": "https://globaleye24.com/news/stablecoin-protocols-re-and-3jane-limit-redemptions-after-run-5570", "date": "2026-12-15" },
+      { "title": "Webacy: reUSD redemption run (alerting vendor; covers reUSD and USD3)", "url": "https://www.webacy.com/blog/reusd-redemption-run-webacy-alerts", "date": "2026-12-17" }
+    ]
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "name": "@morphowatcher/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "fetch": "tsx src/cli/fetch.ts",
+    "score": "tsx src/cli/score.ts",
+    "calibrate": "tsx src/cli/calibrate.ts",
+    "record-fixtures": "tsx src/cli/record-fixtures.ts",
+    "gen:types": "openapi-typescript src/sources/generated/morpho-openapi.json -o src/sources/generated/morpho-rest.d.ts && graphql-codegen --config codegen.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@graphql-codegen/cli": "^8.0.0",
+    "@graphql-codegen/typescript": "^7.0.2",
+    "@types/node": "^26.6.12",
+    "graphql": "^17.1.0",
+    "openapi-typescript": "^7.13.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

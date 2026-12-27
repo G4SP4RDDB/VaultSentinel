@@ -1,0 +1,78 @@
+---
+// Recursive rendering of a scoring config node (curve, parameter, table, list or group).
+import { GROUP_TITLES, curvePath, displayPath, fmtUnit, isCurve, isGroup, isList, isNumList, isParam, isTable } from '../lib/methodology.ts';
+import { fmtNum } from '../lib/format.ts';
+interface Props { node: unknown; name: string; depth?: number; path?: string }
+const { node, name, depth = 0, path = name } = Astro.props;
+const H = depth <= 1 ? 'h3' : 'h4';
+const shown = displayPath(path);
+const curve = isCurve(node) ? node : null;
+const plot = curve ? curvePath(curve.points) : null;
+// `active: false` marks a rule that is switched off (R6): the Methodology page skips it.
+const off = (x: unknown) => typeof x === 'object' && x !== null && (x as { active?: unknown }).active === false;
+const entries = isGroup(node) ? Object.entries(node).filter(([k, x]) => k !== 'label' && k !== 'description' && k !== 'active' && !off(x)) : [];
+const groupLabel = isGroup(node) ? (typeof node['label'] === 'string' ? node['label'] : GROUP_TITLES[name] ?? name) : null;
+const groupDesc = isGroup(node) && typeof node['description'] === 'string' ? node['description'] : null;
+---
+{off(node) ? null : curve && plot ? (
+  <div class="curve" id={`cfg-${shown}`}>
+    <div>
+      <h4>{curve.label}</h4>
+      <p>{curve.description}</p>
+      <table class="pts">
+        <tbody>
+          <tr><th scope="row">Value</th>{curve.points.map(([x]) => <td class="num">{fmtUnit(x, curve.unit)}</td>)}</tr>
+          <tr><th scope="row">Penalty</th>{curve.points.map(([, y]) => <td class="num">{fmtNum(y, 2)}</td>)}</tr>
+        </tbody>
+      </table>
+      <p class="small muted">Linear interpolation between points, constant beyond both ends. <code>{shown}</code></p>
+    </div>
+    <svg viewBox="0 0 220 90" role="img" aria-label={`Curve ${curve.label}: ${curve.points.map(([x, y]) => `${fmtUnit(x, curve.unit)} gives ${fmtNum(y, 2)} points`).join(', ')}`}>
+      <line class="ax" x1="26" y1="74" x2="212" y2="74" />
+      <line class="ax" x1="26" y1="8" x2="26" y2="74" />
+      <text x="22" y="12" text-anchor="end">{fmtNum(plot.maxY, 0)}</text>
+      <text x="22" y="76" text-anchor="end">0</text>
+      <path class="ln" d={plot.d} />
+      {plot.dots.map((p) => <circle class="pt" cx={p.x} cy={p.y} r="2.6" />)}
+      <text x="26" y="87">{fmtUnit(curve.points[0]?.[0] ?? 0, curve.unit)}</text>
+      <text x="212" y="87" text-anchor="end">{fmtUnit(curve.points[curve.points.length - 1]?.[0] ?? 0, curve.unit)}</text>
+    </svg>
+  </div>
+) : isParam(node) ? (
+  <div class="param" id={`cfg-${shown}`}>
+    <div><h4>{node.label}</h4><p>{node.description}</p></div>
+    <div class="v">{fmtUnit(node.value, node.unit)}</div>
+  </div>
+) : isTable(node) ? (
+  <div class="param" id={`cfg-${shown}`}>
+    <div>
+      <h4>{node.label}</h4><p>{node.description}</p>
+      <table class="pts">
+        <tbody>
+          <tr><th scope="row">Key</th>{Object.keys(node.values).map((k) => <td><code>{k}</code></td>)}</tr>
+          <tr><th scope="row">Value</th>{Object.values(node.values).map((v) => <td class="num">{fmtUnit(v, node.unit)}</td>)}</tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+) : isNumList(node) ? (
+  <div class="param" id={`cfg-${shown}`}>
+    <div><h4>{node.label}</h4><p>{node.description}</p></div>
+    <div class="v">{node.values.map((v) => fmtUnit(v, node.unit)).join(' · ')}</div>
+  </div>
+) : isList(node) ? (
+  <div class="param" id={`cfg-${shown}`}>
+    <div><h4>{node.label}</h4><p>{node.description}</p></div>
+    {node.values.some((v) => String(v).length > 24)
+      ? <ul class="v v-list">{node.values.map((v) => <li>{v}</li>)}</ul>
+      : <div class="v">{node.values.map((v, i) => <>{i > 0 && ', '}<code>{v}</code></>)}</div>}
+  </div>
+) : isGroup(node) ? (
+  <section id={`cfg-${shown}`}>
+    {depth > 0 && <H class="grp-h">{groupLabel}</H>}
+    {depth > 0 && groupDesc && <p>{groupDesc}</p>}
+    {entries.map(([k, v]) => <Astro.self node={v} name={k} depth={depth + 1} path={`${path}.${k}`} />)}
+  </section>
+) : (
+  <div class="param"><div><h4>{name}</h4></div><div class="v"><code>{JSON.stringify(node)}</code></div></div>
+)}

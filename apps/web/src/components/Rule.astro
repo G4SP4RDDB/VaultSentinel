@@ -1,0 +1,15 @@
+---
+// A scoring rule: anchored title, short explanation (slot), formula, curves from the config.
+import ConfigNode from './ConfigNode.astro';
+interface Props { id: string; title: string; nodes?: { node: unknown; path: string }[] }
+const { id, title, nodes = [] } = Astro.props;
+---
+<section class="rule" id={id} aria-labelledby={`${id}-h`}>
+  <h3 id={`${id}-h`}><a class="anchor" href={`#${id}`} aria-hidden="true">#</a>{title}</h3>
+  <div class="rule-body"><slot /></div>
+  {nodes.length > 0 && (
+    <div class="rule-params">
+      {nodes.map((n) => <ConfigNode node={n.node} name={n.path.split('.').pop() ?? n.path} depth={2} path={n.path} />)}
+    </div>
+  )}
+</section>

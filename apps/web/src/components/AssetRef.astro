@@ -1,0 +1,24 @@
+---
+// An asset is identified by address + chain; the symbol is only a label.
+import type { Key } from '@morphowatcher/core/types.ts';
+import { loadData } from '../lib/data.ts';
+import { chainName, explorerToken, href, splitKey } from '../lib/links.ts';
+import { collateralPath, collateralRowsCached } from '../lib/collateral.ts';
+import { shortAddr } from '../lib/format.ts';
+// page: link the symbol to the collateral's own page (R10), when it has one. rowLink: it is the row's link.
+interface Props { assetKey: Key | null; showChain?: boolean; compact?: boolean; fallbackSymbol?: string; page?: boolean; rowLink?: boolean }
+const { assetKey, showChain = false, compact = false, fallbackSymbol, page = false, rowLink = false } = Astro.props;
+const d = loadData();
+const a = d.asset(assetKey);
+const k = assetKey ? splitKey(assetKey) : null;
+const url = k ? explorerToken(k.chainId, k.address) : null;
+const label = a?.symbol ?? fallbackSymbol ?? (k ? shortAddr(k.address) : 'idle');
+const pageUrl = page && assetKey && collateralRowsCached(d).some((r) => r.key === assetKey) ? href(collateralPath(assetKey)) : null;
+---
+{k ? (
+  <span class="asset">
+    {pageUrl ? <a class:list={['asset-sym', { 'row-link': rowLink }]} href={pageUrl} title={`Collateral page of ${label} on ${chainName(k.chainId)}`}>{label}</a> : <span class="asset-sym">{label}</span>}
+    {!compact && (url ? <a class="addr" href={url} rel="noopener noreferrer" target="_blank" title={`${a?.name ?? ''} ${k.address} on ${chainName(k.chainId)}`}>{shortAddr(k.address)}</a> : <span class="addr">{shortAddr(k.address)}</span>)}
+    {showChain && <span class="chain">{chainName(k.chainId)}</span>}
+  </span>
+) : <span class="asset muted">none</span>}

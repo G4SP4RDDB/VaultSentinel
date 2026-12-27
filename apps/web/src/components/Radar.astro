@@ -1,0 +1,67 @@
+---
+// Radar profile of the scored axes (three while liquidity is not scored, R6): static SVG, 100 at the edge
+// (further from the center = safer). The vault is a filled shape with a solid outline; the comparison
+// median a dashed outline with no fill, drawn on top so that it stays visible.
+import { config } from '@morphowatcher/core/config.ts';
+import type { Axis } from '@morphowatcher/core/types.ts';
+import { fmtNum } from '../lib/format.ts';
+import { AXES } from '../lib/vault.ts';
+interface Props {
+  scores: Partial<Record<Axis, number>>;
+  median: Partial<Record<Axis, number>>;
+  medianLabel: string;
+  name: string;
+}
+const { scores, median, medianLabel, name } = Astro.props;
+const axes = AXES;
+const cx = 190, cy = 150, R = 108;
+// First axis at the top, then clockwise.
+const angle = (i: number) => -Math.PI / 2 + (2 * Math.PI * i) / axes.length;
+const unit = (a: Axis): [number, number] => { const t = angle(axes.indexOf(a)); return [Math.cos(t), Math.sin(t)]; };
+const val = (x: number | undefined) => (x !== undefined && Number.isFinite(x) ? x : 0);
+const pt = (a: Axis, v: number) => { const r = (Math.max(0, Math.min(100, v)) / 100) * R; const [ux, uy] = unit(a); return [cx + ux * r, cy + uy * r] as const; };
+const poly = (vals: Partial<Record<Axis, number>>) => axes.map((a) => pt(a, val(vals[a])).map((x) => x.toFixed(1)).join(',')).join(' ');
+const rings = [25, 50, 75, 100];
+const label = (a: Axis) => config.axes[a].label;
+const lab = (a: Axis) => {
+  const [ux, uy] = unit(a);
+  const x = cx + ux * (R + 12);
+  const y = cy + uy * (R + 12);
+  const anchor = Math.abs(ux) < 0.2 ? 'middle' : ux > 0 ? 'start' : 'end';
+  // Above the top point; level with or below the others.
+  return { x, y: uy < -0.5 ? y - 18 : uy > 0.5 ? y + 8 : y - 4, anchor };
+};
+// Maximum gap between the vault and the median, in axis points: below it, the two shapes overlap.
+const CLOSE_PTS = 3;
+const close = axes.every((a) => Math.abs(val(scores[a]) - val(median[a])) < CLOSE_PTS);
+const desc = `Axis scores out of 100 (further from the center = safer). ${axes.map((a) => `${label(a)} ${fmtNum(val(scores[a]), 0)}, median ${fmtNum(val(median[a]), 0)}`).join('; ')}. Median: ${medianLabel}.`;
+// Ring labels along the bisector between the first two axes.
+const mid = (angle(0) + angle(1)) / 2;
+---
+<figure class="radar">
+  <svg viewBox="0 0 380 300" role="img" aria-labelledby="radar-t radar-d">
+    <title id="radar-t">Risk profile of {name} on the {axes.length} scored axes</title>
+    <desc id="radar-d">{desc}</desc>
+    {rings.map((r) => <polygon class:list={['ring', { outer: r === 100 }]} points={axes.map((a) => pt(a, r).map((x) => x.toFixed(1)).join(',')).join(' ')} />)}
+    {axes.map((a) => { const [x, y] = pt(a, 100); return <line class="spoke" x1={cx} y1={cy} x2={x} y2={y} />; })}
+    {[25, 50, 75].map((r) => <text class="ring-l" x={(cx + Math.cos(mid) * (r / 100) * R * Math.cos(Math.PI / axes.length) + 3).toFixed(1)} y={(cy + Math.sin(mid) * (r / 100) * R * Math.cos(Math.PI / axes.length) + 3).toFixed(1)}>{r}</text>)}
+    <polygon class="vault" points={poly(scores)} />
+    <polygon class="med" points={poly(median)} />
+    {axes.map((a) => { const [x, y] = pt(a, val(scores[a])); return <circle class="vpt" cx={x} cy={y} r="4"><title>{label(a)}: {fmtNum(val(scores[a]), 1)}/100 (median {fmtNum(val(median[a]), 1)})</title></circle>; })}
+    {axes.map((a) => { const l = lab(a); return (
+      <a href={`#ax-${a}`}>
+        <text class="ax-l" x={l.x.toFixed(1)} y={l.y.toFixed(1)} text-anchor={l.anchor}>
+          <tspan class="ax-n">{label(a)}</tspan>
+          <tspan class="ax-v" x={l.x.toFixed(1)} dy="15">{fmtNum(val(scores[a]), 0)}</tspan>
+        </text>
+      </a>
+    ); })}
+  </svg>
+  <figcaption>
+    <ul class="radar-legend">
+      <li><span class="sw-vault" aria-hidden="true"></span>This vault</li>
+      <li><span class="sw-med" aria-hidden="true"></span><span>{medianLabel}{close && <span class="muted">: very close to this vault, the two outlines overlap</span>}</span></li>
+    </ul>
+    <p class="small muted">100 at the edge: the larger the shape, the safer the vault on that axis.</p>
+  </figcaption>
+</figure>

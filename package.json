@@ -1,0 +1,16 @@
+{
+  "name": "morphowatcher",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "fetch": "pnpm --filter @morphowatcher/core run fetch",
+    "score": "pnpm --filter @morphowatcher/core run score",
+    "calibrate": "pnpm --filter @morphowatcher/core run calibrate",
+    "record-fixtures": "pnpm --filter @morphowatcher/core run record-fixtures",
+    "build": "pnpm --filter web run build",
+    "test": "pnpm -r run test",
+    "typecheck": "pnpm -r run typecheck"
+  }
+}
