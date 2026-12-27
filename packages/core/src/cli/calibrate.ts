@@ -42,8 +42,11 @@ export function calibrate(snap: Snapshot, out: ScoreOutput, rescore: (cfg: Confi
 
   const W = config.axes;
   const w3 = (c: Config['axes']) => [c.collateral, c.curator, c.oracle].map((a) => Math.round(a.weight.value * 100)).join('/');
-  const limited = out.vaults.filter((v) => v.letter !== v.letterBeforeLimit);
+  const lowered = out.vaults.filter((v) => v.loweredByCurator);
+  // La règle du curateur retire exactement un cran : on le rend avant de comparer.
+  const limited = out.vaults.filter((v) => v.letter !== null && LETTERS[LETTERS.indexOf(v.letter) - (v.loweredByCurator ? 1 : 0)] !== v.letterBeforeLimit);
   L.push(`Lettre abaissée par la règle « jamais meilleure que le collatéral ou l’oracle » : ${limited.length} vault(s).`, '');
+  L.push(`Lettre abaissée d’un cran par un curateur faible (score de ${config.curator.weakMax.value} ou moins) : ${lowered.length} vault(s).`, '');
   L.push(`Poids proposés (collatéral/curateur/oracle) : ${w3(W)}. Lettres qui changeraient avec d’autres poids :`, '');
   for (const [a, b, c] of OTHER_WEIGHTS) {
     const cfg = structuredClone(config);

@@ -26,9 +26,9 @@ const k = (x: number | null) => (isNum(x) ? String(x) : '');
 ---
 <Base title="MorphoWatcher" current="vaults">
   <h1>Morpho vault risk ratings</h1>
-  <p>A is the safest rating, E the riskiest.</p>
+  <p>Ratings range from A (lowest risk) to E (highest risk).</p>
   <div data-list-root>
-    <form class="filters" role="search" aria-label="Filter the vaults" hidden>
+    <form class="filters" role="search" aria-label="Vault filters" hidden>
       <label class="wide">Search<input type="search" name="q" autocomplete="off" spellcheck="false" /></label>
       <Filter name="letter" label="Rating" options={letters.map((l) => ({ value: letterText(l), label: letterText(l) }))} />
       <Filter name="chain" label="Chain" options={chains} />
@@ -87,7 +87,7 @@ const k = (x: number | null) => (isNum(x) ? String(x) : '');
         </tbody>
       </table>
     </div>
-    <p class="none" role="status" hidden>No vault matches these filters.</p>
+    <p class="none" role="status" hidden>No vault matches the selected filters.</p>
     <button type="button" class="show-all" data-what="vaults" hidden></button>
   </div>
 </Base>

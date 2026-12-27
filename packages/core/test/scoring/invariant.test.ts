@@ -117,6 +117,7 @@ describe('cohérence des notes', () => {
     expect(broken(() => {})).toBe(0);
     expect(broken((o) => { const v = o.vaults[graded]!; v.letter = v.letter === 'A' ? 'B' : 'A'; })).toBeGreaterThan(0);
     expect(broken((o) => { o.vaults[graded]!.letter = null; })).toBeGreaterThan(0);
+    expect(broken((o) => { const v = o.vaults[graded]!; v.loweredByCurator = !v.loweredByCurator; })).toBeGreaterThan(0);
     expect(broken((o) => { o.vaults[graded]!.overall! += 1; })).toBeGreaterThan(0);
     expect(broken((o) => { o.vaults[graded]!.axes.oracle.score! -= 20; })).toBeGreaterThan(0);
     expect(broken((o) => { const c = o.vaults[graded]!.axes.curator.checks.find((x) => x.points !== null)!; c.points = c.points === 0 ? 20 : 0; })).toBeGreaterThan(0);

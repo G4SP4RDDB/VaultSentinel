@@ -23,28 +23,28 @@ export function curatorAxis(ctx: Ctx, v: VaultData): CuratorAxis {
   const checks: CuratorCheck[] = [];
   const add = (id: CuratorCheck['id'], points: number | null, reason: string) => checks.push({ id, points, reason });
 
-  if (!c) add('verified', null, 'The curator is missing from the data.');
-  else add('verified', yes(c.verified), c.verified ? 'Verified by Morpho.' : c.known ? 'Not verified by Morpho.' : 'Not verified by Morpho: its address is not in Morpho’s registry.');
+  if (!c) add('verified', null, 'The curator is missing from the data. Its verification status cannot be assessed.');
+  else add('verified', yes(c.verified), c.verified ? 'The curator is verified by Morpho.' : c.known ? 'The curator is not verified by Morpho.' : 'The curator is not verified by Morpho. Its address is not listed in the Morpho registry.');
 
-  if (!c || c.oldestVaultAt === null) add('age', null, 'The age of the curator’s oldest vault is unknown.');
+  if (!c || c.oldestVaultAt === null) add('age', null, 'The age of the oldest tracked vault is unavailable. The track record cannot be assessed.');
   else {
     const age = Math.floor(Math.max(0, ctx.now - toSeconds(c.oldestVaultAt)) / DAY_SECONDS);
-    add('age', yes(age >= K.minAgeDays.value), `Its oldest tracked vault is ${days(age)} old (${K.minAgeDays.value} needed).`);
+    add('age', yes(age >= K.minAgeDays.value), `The oldest tracked vault is ${days(age)} old (minimum: ${K.minAgeDays.value} days).`);
   }
 
-  if (!c || typeof c.aumUsd !== 'number' || !Number.isFinite(c.aumUsd)) add('managed', null, 'The amount managed by the curator is unknown.');
-  else add('managed', yes(c.aumUsd >= K.minManagedUsd.value), `Manages ${usd(c.aumUsd)} in tracked vaults (${usd(K.minManagedUsd.value)} needed).`);
+  if (!c || typeof c.aumUsd !== 'number' || !Number.isFinite(c.aumUsd)) add('managed', null, 'The amount under management is unavailable. The scale of the curator cannot be assessed.');
+  else add('managed', yes(c.aumUsd >= K.minManagedUsd.value), `The curator manages ${usd(c.aumUsd)} in tracked vaults (minimum: ${usd(K.minManagedUsd.value)}).`);
 
   const impacts = ctx.incidents.flatMap((i) => i.curators.filter((x) => x.id === v.curatorId).map((x) => x.impact));
-  if (impacts.includes('loss')) add('incidents', 0, 'Our incident registry reports a loss involving this curator.');
-  else if (impacts.includes('exposed')) add('incidents', K.exposedPoints.value, 'Our incident registry says this curator was exposed to an incident, with no quantified loss.');
-  else add('incidents', full, 'No loss involving this curator in our incident registry.');
+  if (impacts.includes('loss')) add('incidents', 0, 'The incident registry records a loss involving this curator.');
+  else if (impacts.includes('exposed')) add('incidents', K.exposedPoints.value, 'The incident registry records the exposure of this curator to an incident, with no quantified loss.');
+  else add('incidents', full, 'The incident registry records no loss involving this curator.');
 
   const tl = shortestTimelock(ctx, v);
-  if (tl === null) add('timelock', null, 'The delays of this vault are missing from the data.');
-  else if (tl === 'none') add('timelock', full, 'The curator has given up the power to take more risk.');
-  else add('timelock', yes(tl >= K.minTimelockDays.value * DAY_SECONDS), tl === 0 ? `The curator can take more risk with no delay (${days(K.minTimelockDays.value)} needed).`
-    : `The curator must wait ${days(tl / DAY_SECONDS)} before taking more risk (${days(K.minTimelockDays.value)} needed).`);
+  if (tl === null) add('timelock', null, 'The timelock of this vault is missing from the data. The delay before a risk increase cannot be assessed.');
+  else if (tl === 'none') add('timelock', full, 'The curator has permanently renounced the powers that increase risk.');
+  else add('timelock', yes(tl >= K.minTimelockDays.value * DAY_SECONDS), tl === 0 ? `The curator can increase risk without delay (minimum: ${days(K.minTimelockDays.value)}).`
+    : `The curator must observe a delay of ${days(tl / DAY_SECONDS)} before increasing risk (minimum: ${days(K.minTimelockDays.value)}).`);
 
   const got = checks.filter((x) => x.points !== null);
   const score = checks.length - got.length > K.maxMissing.value ? null : (100 * sum(got.map((x) => x.points!))) / (full * got.length);

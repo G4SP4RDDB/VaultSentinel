@@ -10,6 +10,7 @@ import { loadData } from '../lib/data.ts';
 import { fmtNum, fmtPct, fmtScore, fmtShare } from '../lib/format.ts';
 import { href, vaultPath } from '../lib/links.ts';
 import { fmtUnit } from '../lib/methodology.ts';
+import { letterReason, limitedLetter } from '../lib/vault.ts';
 
 const d = loadData();
 const { axes: AX, letters: LT, shares: SH, curator: CU, asset: AS, crashLoss: CL, withdrawals: WD } = config;
@@ -18,21 +19,21 @@ const F = depthFormula();
 const range = (xs: readonly string[]) => (xs.length > 1 ? `${xs[0]} to ${xs[xs.length - 1]}` : xs[0]);
 const three = ['collateral', 'curator', 'oracle'] as const;
 // Worked example: the largest rated vault whose letter is lowered by the limit and that has some low quality money.
-const ex = [...d.vaults].filter(({ score: s }) => s.letter !== null && s.axes.curator.score !== null && s.axes.collateral.shares.low > SH.lowForC.value && s.letter !== scoreLetter(config, s.overall!))
+const ex = [...d.vaults].filter(({ score: s }) => s.letter !== null && s.axes.curator.score !== null && s.axes.collateral.shares.low > SH.lowForC.value && limitedLetter(s) !== scoreLetter(config, s.overall!))
   .sort((a, b) => (b.data.tvlUsd ?? 0) - (a.data.tvlUsd ?? 0))[0] ?? null;
 const SOURCE: Record<string, string> = { 'morpho-rest': 'Morpho', 'morpho-gql': 'Morpho warnings and oracle types', 'price-history': 'price history', pharos: 'stablecoin grades', kyberswap: 'KyberSwap', coingecko: 'CoinGecko', dexscreener: 'DexScreener' };
 const down = d.snapshot.sources.filter((s) => s.status === 'unavailable').map((s) => SOURCE[s.id] ?? s.id);
 ---
-<Base title="Methodology" current="methodology" description="How MorphoWatcher rates Morpho vaults: three checks per market, three axes, one letter from A to E.">
+<Base title="Methodology" current="methodology" description="How MorphoWatcher rates Morpho vaults: market quality checks, axis scores and final rating.">
   <h1>Methodology</h1>
   <div class="doc">
-    <h2 id="letter">The letter</h2>
+    <h2 id="letter">Rating</h2>
     <div>
-      <p>A vault gets three scores out of 100. Their weighted average gives the letter: {three.map((id, i) => `${i > 0 ? ', ' : ''}${AX[id].label.toLowerCase()} ${v(AX[id].weight)}`).join('')}. We chose these weights ourselves.</p>
-      <p>The letter can never be better than the letter of the collateral or of the oracles, so a good curator cannot hide bad collateral.</p>
+      <p>Each vault receives three scores out of 100. Their weighted average determines the rating: {three.map((id, i) => `${i > 0 ? ', ' : ''}${AX[id].label.toLowerCase()} ${v(AX[id].weight)}`).join('')}. These weights are a methodological choice.</p>
+      <p>The rating cannot exceed the letter of the collateral quality score or of the oracle score. A curator score of {fmtNum(CU.weakMax.value)} or less then lowers the rating by one letter. A rating of E remains E, and an ungraded curator score has no effect.</p>
       <div class="panel">
         <table>
-          <thead><tr><th scope="col">Letter</th><th scope="col">Average</th></tr></thead>
+          <thead><tr><th scope="col">Rating</th><th scope="col">Average</th></tr></thead>
           <tbody>{LETTERS.map((l) => <tr><td><Grade letter={l} /></td><td>{l === 'E' ? `below ${fmtNum(LT.D.value)}` : `${fmtNum(LT[l].value)} or more`}</td></tr>)}</tbody>
         </table>
       </div>
@@ -40,46 +41,46 @@ const down = d.snapshot.sources.filter((s) => s.status === 'unavailable').map((s
 
     <h2 id="checks">Market quality</h2>
     <div>
-      <p>Each market passes three checks, and takes the worst result. If a check cannot be made and no other is low, the market is ungraded.</p>
+      <p>Each market is subject to three checks and receives the lowest result. If a check cannot be performed and no other result is low, the market is ungraded.</p>
       <div class="panel">
         <table>
           <thead><tr><th scope="col">Check</th><th scope="col"><Quality quality="high" /></th><th scope="col"><Quality quality="middle" /></th><th scope="col"><Quality quality="low" /></th></tr></thead>
           <tbody>
             <tr><th scope="row">Stablecoin, by stability grade</th><td>{range(AS.stable.highGrades.values)}</td><td>{range(AS.stable.middleGrades.values)}</td><td>{AS.stable.lowGrades.values.join(', ')}, or below its peg</td></tr>
             <tr><th scope="row">Other asset, by market depth</th><td>{fmtNum(AS.depth.highMin.value)} or more</td><td>{fmtNum(AS.depth.middleMin.value)} or more</td><td>below {fmtNum(AS.depth.middleMin.value)}</td></tr>
-            <tr><th scope="row">Crash loss for lenders</th><td>below {v(CL.highBelow)}</td><td>below {v(CL.middleBelow)}</td><td>{v(CL.middleBelow)} or more</td></tr>
-            <tr><th scope="row">Oracle, which gives the price</th><td>standard</td><td>custom or unknown</td><td>flagged by Morpho</td></tr>
+            <tr><th scope="row">Stress resilience, by estimated loss</th><td>below {v(CL.highBelow)}</td><td>below {v(CL.middleBelow)}</td><td>{v(CL.middleBelow)} or more</td></tr>
+            <tr><th scope="row">Oracle, source of the collateral price</th><td>standard</td><td>custom or unidentified</td><td>flagged by Morpho</td></tr>
           </tbody>
         </table>
       </div>
-      <p>Any asset that has defaulted, whose withdrawals are suspended, or that Morpho does not recognize is low. We keep the lists of defaults and suspensions by hand.</p>
-      <p>The currency of the vault is checked too, and no market is rated better than it. A currency that is not a stablecoin is high unless it has defaulted or its withdrawals are suspended. Cash has the quality of the currency.</p>
+      <p>An asset is low quality if a default is recorded, if its redemption is reported as suspended or if Morpho flags it as unrecognized. The registries of defaults and suspensions are maintained manually.</p>
+      <p>The vault currency is also assessed, and the quality of a market cannot exceed that of the currency. A currency that is not a stablecoin is high quality unless a default or a suspension is recorded. Unallocated cash has the quality of the currency.</p>
     </div>
 
     <h2 id="depth">Market depth</h2>
     <div>
-      <p>Can the collateral be sold in time? The depth is out of 100: {F.depth}. V is the 24 h trading volume. R is the collateral deposited, divided by V.</p>
+      <p>Market depth estimates the capacity to sell the collateral during liquidations. It is measured out of 100: {F.depth}. V is the 24 h trading volume. R is the amount deposited as collateral, divided by V.</p>
       <p class="mono">volume part = {F.volume}</p>
-      <p class="mono">deposit / volume part = {F.ratio}</p>
+      <p class="mono">deposit to volume part = {F.ratio}</p>
     </div>
 
-    <h2 id="crash">Crash loss</h2>
+    <h2 id="crash">Stress resilience</h2>
     <div>
-      <p>We take the worst {fmtNum(CL.windowDays.value)}-day price fall of the past {v(CL.lookbackDays)} and apply it to today's borrowers, as if nobody were liquidated meanwhile. The loss is what the collateral no longer covers, or the debt already unpaid if that is larger. If both assets follow the same currency, only unpaid debt counts.</p>
+      <p>The worst {fmtNum(CL.windowDays.value)}-day price decline of the past {v(CL.lookbackDays)} is applied to current borrower positions, assuming that no liquidation takes place. The estimated loss is the debt no longer covered by collateral, or existing bad debt if larger. If both assets track the same currency, only existing bad debt is assessed.</p>
     </div>
 
     <h2 id="scores">Collateral and oracle scores</h2>
     <div>
-      <p>The first line that matches the vault's money gives the score. The oracle score uses the oracle check alone, on the money that is lent. The collateral score uses everything else.</p>
+      <p>The first applicable row determines the score. The oracle score is based on the oracle check alone, for funds that are lent. The collateral quality score is based on all other checks.</p>
       <div class="panel">
         <table>
-          <thead><tr><th scope="col">Money in the vault</th><th scope="col">Letter</th><th scope="col" class="num">Score</th></tr></thead>
+          <thead><tr><th scope="col">Funds in the vault</th><th scope="col">Letter</th><th scope="col" class="num">Score</th></tr></thead>
           <tbody>
             <tr><td>more than {v(SH.lowForE)} low</td><td>E</td><td class="num">{fmtNum(SH.points.E.value)}</td></tr>
             <tr><td>more than {v(SH.lowForD)} low</td><td>D</td><td class="num">{fmtNum(SH.points.D.value)}</td></tr>
             <tr><td>more than {v(SH.lowForC)} low or {v(SH.middleForC)} middle</td><td>C</td><td class="num">{fmtNum(SH.points.C.value)}</td></tr>
             <tr><td>more than {v(SH.middleForB)} middle</td><td>B</td><td class="num">{fmtNum(SH.points.B.value)}</td></tr>
-            <tr><td>anything else</td><td>A</td><td class="num">{fmtNum(SH.points.A.value)}</td></tr>
+            <tr><td>all other cases</td><td>A</td><td class="num">{fmtNum(SH.points.A.value)}</td></tr>
           </tbody>
         </table>
       </div>
@@ -87,50 +88,50 @@ const down = d.snapshot.sources.filter((s) => s.status === 'unavailable').map((s
 
     <h2 id="curator">Curator score</h2>
     <div>
-      <p>Each answer is worth {fmtNum(CU.pointsPerCheck.value)} points.</p>
+      <p>Each criterion met is worth {fmtNum(CU.pointsPerCheck.value)} points.</p>
       <ul>
-        <li>Verified by Morpho.</li>
-        <li>Oldest vault at least {v(CU.minAgeDays)} old.</li>
-        <li>At least {v(CU.minManagedUsd)} managed.</li>
-        <li>No loss in our list of incidents. Being exposed to one, without a known loss, keeps {fmtNum(CU.exposedPoints.value)} points.</li>
-        <li>At least {v(CU.minTimelockDays)} of delay before taking more risk.</li>
+        <li>The curator is verified by Morpho.</li>
+        <li>The oldest tracked vault is at least {v(CU.minAgeDays)} old.</li>
+        <li>The curator manages at least {v(CU.minManagedUsd)} in tracked vaults.</li>
+        <li>The incident registry records no loss. Exposure to an incident with no quantified loss is worth {fmtNum(CU.exposedPoints.value)} points.</li>
+        <li>The curator must observe a delay of at least {v(CU.minTimelockDays)} before increasing risk.</li>
       </ul>
     </div>
 
     <h2 id="ungraded">Ungraded</h2>
     <div>
-      <p>Ungraded means that data is missing, for example for a new asset or a Pendle PT. It says nothing about the risk. Above {v(SH.maxUngraded)} ungraded, a vault gets no letter. Below, the letter comes from the rest.</p>
-      <p>A curator question without data is left out. With more than {fmtNum(CU.maxMissing.value)} left out, the curator score is ungraded and the two other scores share its weight.</p>
+      <p>Ungraded indicates that required data or an assessment method is unavailable, for example for a recent asset or a Pendle principal token. It is not an indication of risk. A vault with more than {v(SH.maxUngraded)} ungraded receives no rating. Otherwise, the rating is based on the graded portion.</p>
+      <p>Curator criteria without data are excluded. If more than {fmtNum(CU.maxMissing.value)} are excluded, the curator score is ungraded and its weight is distributed between the two other scores.</p>
     </div>
 
     {ex && (
       <>
         <h2 id="example">Example</h2>
         <div>
-          <p><a href={href(vaultPath(ex.data.key))}>{ex.data.name}</a> has {fmtShare(ex.score.axes.collateral.shares.low)} of its graded money in low quality collateral and {fmtShare(ex.score.axes.collateral.shares.middle)} in middle, so its collateral score is {fmtScore(ex.score.axes.collateral.score!)}. Its oracles score {fmtScore(ex.score.axes.oracle.score!)} and its curator {fmtScore(ex.score.axes.curator.score!)}.</p>
+          <p><a href={href(vaultPath(ex.data.key))}>{ex.data.name}</a> holds {fmtShare(ex.score.axes.collateral.shares.low)} in low quality collateral and {fmtShare(ex.score.axes.collateral.shares.middle)} in middle quality collateral. Its collateral quality score is {fmtScore(ex.score.axes.collateral.score!)}, its curator score {fmtScore(ex.score.axes.curator.score!)} and its oracle score {fmtScore(ex.score.axes.oracle.score!)}.</p>
           <p class="mono">{three.map((id, i) => `${i > 0 ? ' + ' : ''}${fmtPct(AX[id].weight.value, 0)} × ${fmtScore(ex.score.axes[id].score!)}`).join('')} = {fmtScore(ex.score.overall!)}</p>
-          <p>That average gives {scoreLetter(config, ex.score.overall!)}. The limit brings the vault down to {ex.score.letter}.</p>
+          <p>{letterReason(config, ex.score)}</p>
         </div>
       </>
     )}
 
     <h2 id="limits">Limits</h2>
     <ul>
-      <li>A letter is not a probability of loss. An A can lose money.</li>
-      <li>The thresholds are judgment calls. They were not calibrated on past losses.</li>
-      <li>Two almost identical vaults can sit on either side of a threshold and get different letters.</li>
-      <li>The letter describes the vault today. The curator can lend elsewhere tomorrow.</li>
-      <li>Yield has no effect on the letter. Neither has the money available to withdraw: withdrawals are shown as blocked below {v(WD.blockedBelow)} of the vault.</li>
-      <li>Stability grades come from a third party that we do not audit. Trading volumes can be inflated.</li>
-      <li>Our lists of defaults, suspensions and incidents can be incomplete.</li>
-      <li>We do not look for flaws in smart contracts.</li>
-      <li>Morpho closes the service that gives oracle types on January 31, 2027. Without a replacement, every vault that lends becomes ungraded.</li>
+      <li>A rating is not a probability of loss. Losses may occur in a vault rated A.</li>
+      <li>The thresholds are based on judgment and have not been calibrated on historical losses.</li>
+      <li>Two similar vaults may receive different ratings if they fall on either side of a threshold.</li>
+      <li>The rating reflects the vault at the date of the data. The curator may change the allocation at any time.</li>
+      <li>Yield and available withdrawals have no effect on the rating. Withdrawals are reported as blocked when less than {v(WD.blockedBelow)} of the vault is available.</li>
+      <li>Stability grades are provided by a third party and are not audited. Reported trading volumes may be inflated.</li>
+      <li>The registries of defaults, suspensions and incidents may be incomplete.</li>
+      <li>Smart contract vulnerabilities are not assessed.</li>
+      <li>Morpho will discontinue the service that provides oracle types on January 31, 2027. Without a replacement, all vaults with outstanding loans will become ungraded.</li>
     </ul>
 
     <h2 id="sources">Sources</h2>
     <div>
-      <p>Vaults and markets come from Morpho, trading volumes from <a href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a> and <a href="https://dexscreener.com" rel="noopener noreferrer">DexScreener</a>. The source of the stability grades is named on the <a href={href('collateral/')}>collateral page</a>.</p>
-      {down.length > 0 && <p>Unavailable for this update: {down.join(', ')}.</p>}
+      <p>Vault and market data is provided by Morpho, and trading volumes by <a href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a> and <a href="https://dexscreener.com" rel="noopener noreferrer">DexScreener</a>. The source of the stability grades is named on the <a href={href('collateral/')}>collateral page</a>.</p>
+      {down.length > 0 && <p>Sources unavailable for this update: {down.join(', ')}.</p>}
     </div>
   </div>
 </Base>

@@ -13,7 +13,7 @@ const d = loadData();
 const shares = rows.some((r) => r.share !== undefined);
 ---
 <table class="rows vaults">
-  <thead><tr><th scope="col">Rating</th><th scope="col">Vault</th>{shares && <th scope="col" class="num">Share of the vault</th>}<th scope="col" class="num">{amount}</th></tr></thead>
+  <thead><tr><th scope="col">Rating</th><th scope="col">Vault</th>{shares && <th scope="col" class="num">Share of vault</th>}<th scope="col" class="num">{amount}</th></tr></thead>
   <tbody>
     {rows.map((r) => {
       const v = d.vaultByKey.get(r.key)!;
@@ -21,7 +21,7 @@ const shares = rows.some((r) => r.share !== undefined);
         <tr>
           <td><Grade letter={v.score.letter} ungraded={v.score.shares.ungraded} /></td>
           <td><span class="name"><a class="row-link" href={href(vaultPath(r.key))}>{v.data.name || shortAddr(splitKey(r.key).address)}</a><Logo chain={v.data.chainId} /><Logo token={v.data.asset} /></span></td>
-          {shares && <td class="num" data-l="Share of the vault">{fmtShare(r.share ?? 0)}</td>}
+          {shares && <td class="num" data-l="Share of vault">{fmtShare(r.share ?? 0)}</td>}
           <td class="num go" data-l={amount}>{isNum(r.usd) ? fmtUsd(r.usd) : <ND />}</td>
         </tr>
       );

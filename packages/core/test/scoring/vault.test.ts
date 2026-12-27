@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { config } from '../../src/config.js';
 import { scoreSnapshot } from '../../src/scoring/index.js';
 import { finalLetter, overallScore, scoreLetter, shareLetter } from '../../src/scoring/quality.js';
-import type { AssetData, CuratorData, Incident, Shares, VaultData } from '../../src/types.js';
+import type { AssetData, CuratorData, Incident, Letter, Shares, VaultData } from '../../src/types.js';
 import { NOW_S, asset, curator, mkt, pharos, snapshot, vault } from './synthetic.js';
 
 const DAY = 86_400;
@@ -34,12 +34,23 @@ describe('score global et lettre finale', () => {
     for (const [x, l] of [[100, 'A'], [85, 'A'], [84.99, 'B'], [70, 'B'], [69.99, 'C'], [55, 'C'], [54.99, 'D'], [40, 'D'], [39.99, 'E'], [0, 'E']] as const) expect(scoreLetter(config, x)).toBe(l);
   });
   it('jamais meilleure que le collatéral ou l’oracle, mais peut être moins bonne', () => {
-    const ok = s(0, 0);
-    expect(finalLetter(config, 90, 'C', 'A', ok)).toBe('C');
-    expect(finalLetter(config, 90, 'A', 'D', ok)).toBe('D');
-    expect(finalLetter(config, 75, 'A', 'A', ok)).toBe('B');
-    expect(finalLetter(config, null, null, 'A', ok)).toBeNull();
-    expect(finalLetter(config, 90, 'A', 'A', s(0, 0, 0.21))).toBeNull(); // 21 % ungraded au total, réparti entre les deux axes
+    const l = (overall: number | null, collateral: Letter | null, oracle: Letter | null, shares = s(0, 0)) => finalLetter(config, { overall, collateral, oracle, curator: 100, shares });
+    expect(l(90, 'C', 'A')).toEqual({ letter: 'C', loweredByCurator: false });
+    expect(l(90, 'A', 'D').letter).toBe('D');
+    expect(l(75, 'A', 'A').letter).toBe('B');
+    expect(l(null, null, 'A').letter).toBeNull();
+    expect(l(90, 'A', 'A', s(0, 0, 0.21)).letter).toBeNull(); // 21 % ungraded au total, réparti entre les deux axes
+  });
+  it('curateur faible : une lettre de moins, après la borne ; E, Ungraded et curateur ungraded inchangés', () => {
+    const l = (curator: number | null, overall: number | null = 90, collateral: Letter | null = 'A', shares = s(0, 0)) => finalLetter(config, { overall, collateral, oracle: 'A', curator, shares });
+    const same = (letter: Letter | null) => ({ letter, loweredByCurator: false }), down = (letter: Letter) => ({ letter, loweredByCurator: true });
+    expect(config.curator.weakMax.value).toBe(60);
+    expect(l(60)).toEqual(down('B')); expect(l(60.01)).toEqual(same('A')); expect(l(0)).toEqual(down('B'));
+    expect(l(60, 90, 'B')).toEqual(down('C')); // borné à B par le collatéral, puis C
+    expect(l(60, 75, 'A')).toEqual(down('C')); expect(l(60, 60, 'C')).toEqual(down('D')); expect(l(60, 45, 'D')).toEqual(down('E'));
+    expect(l(60, 90, 'E')).toEqual(same('E')); expect(l(60, 30)).toEqual(same('E'));
+    expect(l(null)).toEqual(same('A'));
+    expect(l(60, null, null)).toEqual(same(null)); expect(l(60, 90, 'A', s(0, 0, 0.21))).toEqual(same(null));
   });
 });
 
@@ -157,11 +168,16 @@ describe('vault', () => {
       expect(two.score).toBeCloseTo((100 * 2) / 3);
       const v = run(usdc, [['0xmid', 1]], { curatorId: 'ghost' });
       expect(v.axes.curator.score).toBeNull();
-      expect(v).toMatchObject({ overall: 68, letter: 'C' });
+      expect(v).toMatchObject({ overall: 68, letter: 'C', loweredByCurator: false });
     });
     it('un mauvais curateur peut baisser la lettre, un bon ne peut pas la relever', () => {
+      const weak = { curator: [curator('cur-a', { verified: false, aumUsd: 0 })] }; // score 60
+      expect(run(usdc, parts, {}, weak)).toMatchObject({ overall: 90, letterBeforeLimit: 'A', letter: 'B', loweredByCurator: true });
+      expect(run(usdc, [['0xbad', 1]], {}, weak)).toMatchObject({ letter: 'E', loweredByCurator: false });
+      expect(run(usdc, [['0xnd', 1]], {}, weak)).toMatchObject({ letter: null, loweredByCurator: false });
       const worst = run(usdc, parts, { timelocks: [{ name: 'timelock', seconds: 0, abdicated: false }] }, { curator: [curator('cur-a', { verified: false, aumUsd: 0, oldestVaultAt: NOW_S })] });
-      expect(worst).toMatchObject({ overall: 80, letter: 'B' });
+      expect(worst.axes.curator.score).toBe(20);
+      expect(worst).toMatchObject({ overall: 80, letterBeforeLimit: 'B', letter: 'C', loweredByCurator: true });
       expect(run(usdc, [['0xbad', 0.3], ['0xgood', 0.7]])).toMatchObject({ letter: 'E', letterBeforeLimit: 'D' });
     });
   });

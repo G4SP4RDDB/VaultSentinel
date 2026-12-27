@@ -1,6 +1,6 @@
 # Calibration MorphoWatcher
 
-Généré par `pnpm run calibrate` (snapshot du 2026-12-17T19:21:19.776Z, config 2026-12-27.2). Ne pas éditer à la main.
+Généré par `pnpm run calibrate` (snapshot du 2026-12-17T19:21:19.776Z, config 2026-12-27.3). Ne pas éditer à la main.
 
 232 vaults, $4B de TVL, 385 marchés évalués.
 
@@ -10,14 +10,16 @@ Cohérence des notes : vérifiée pour tous les vaults et marchés.
 
 | Lettre | Vaults | Part | TVL | Part de la TVL |
 |---|---:|---:|---:|---:|
-| A | 99 | 43% | $2.1B | 54% |
-| B | 15 | 6.5% | $95M | 2.4% |
-| C | 34 | 15% | $731.1M | 19% |
-| D | 13 | 5.6% | $126.4M | 3.2% |
+| A | 86 | 37% | $2.1B | 54% |
+| B | 28 | 12% | $99.9M | 2.5% |
+| C | 32 | 14% | $729.1M | 18% |
+| D | 15 | 6.5% | $128.4M | 3.2% |
 | E | 22 | 9.5% | $111.5M | 2.8% |
 | Ungraded | 49 | 21% | $765.6M | 19% |
 
 Lettre abaissée par la règle « jamais meilleure que le collatéral ou l’oracle » : 79 vault(s).
+
+Lettre abaissée d’un cran par un curateur faible (score de 60 ou moins) : 15 vault(s).
 
 Poids proposés (collatéral/curateur/oracle) : 60/25/15. Lettres qui changeraient avec d’autres poids :
 
@@ -57,41 +59,41 @@ Poids proposés (collatéral/curateur/oracle) : 60/25/15. Lettres qui changeraie
 
 | Marché | Montant | Vaults | Raison |
 |---|---:|---:|---|
-| PT-reUSD-20MAY2027/USDC | $22.2M | 9 | Withdrawals or redemptions of PT-reUSD-20MAY2027 are suspended. |
-| savUSD/USDC | $15.7M | 2 | savUSD is a stablecoin with stability grade D. |
-| USD3/USDC | $12.9M | 4 | Withdrawals or redemptions of USD3 are suspended. |
+| PT-reUSD-20MAY2027/USDC | $22.2M | 9 | Redemption of this asset is reported as suspended. Conversion into cash may be delayed. |
+| savUSD/USDC | $15.7M | 2 | The external stability grade of this stablecoin is D. |
+| USD3/USDC | $12.9M | 4 | Redemption of this asset is reported as suspended. Conversion into cash may be delayed. |
 | FXRP/RLUSD | $11.9M | 1 | Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses. |
-| reUSD/USDC | $11.5M | 13 | Withdrawals or redemptions of reUSD are suspended. |
-| USD3/USDT | $10.3M | 2 | Withdrawals or redemptions of USD3 are suspended. |
-| yoUSD/USDC | $8.7M | 2 | yoUSD is a stablecoin with stability grade D. |
-| wsrUSD/USDC | $5.9M | 4 | wsrUSD is a stablecoin with stability grade D. |
-| Fonds inactifs en wARS | $5.6M | 1 | wARS is trading below its peg (6.1% below at the worst point). |
-| strUSD/USDC | $5.2M | 2 | strUSD is a stablecoin with stability grade D. |
-| AA_FalconXUSDC/USDC | $3.3M | 9 | AA_FalconXUSDC is a stablecoin with stability grade D. |
+| reUSD/USDC | $11.5M | 13 | Redemption of this asset is reported as suspended. Conversion into cash may be delayed. |
+| USD3/USDT | $10.3M | 2 | Redemption of this asset is reported as suspended. Conversion into cash may be delayed. |
+| yoUSD/USDC | $8.7M | 2 | The external stability grade of this stablecoin is D. |
+| wsrUSD/USDC | $5.9M | 4 | The external stability grade of this stablecoin is D. |
+| Fonds inactifs en wARS | $5.6M | 1 | This stablecoin is trading below its peg, with a maximum deviation of 6.1%. |
+| strUSD/USDC | $5.2M | 2 | The external stability grade of this stablecoin is D. |
+| AA_FalconXUSDC/USDC | $3.3M | 9 | The external stability grade of this stablecoin is D. |
 | OETH/USDC | $3.1M | 3 | Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses. |
-| PT-apxUSD-11FEB2027/apxUSD | $2.9M | 1 | apxUSD is trading below its peg (18% below at the worst point). |
+| PT-apxUSD-11FEB2027/apxUSD | $2.9M | 1 | This stablecoin is trading below its peg, with a maximum deviation of 18%. |
 | cbADA/USDC | $2.6M | 6 | Market liquidity is very low. Liquidations may not cover the debt, exposing lenders to losses. |
-| PT-fxSAVE-29APR2027/USDC | $2.5M | 2 | Morpho does not recognize PT-fxSAVE-29APR2027 as a collateral asset. |
+| PT-fxSAVE-29APR2027/USDC | $2.5M | 2 | Morpho flags this asset as unrecognized collateral. |
 
 ## Ce qui met de l’argent en ungraded (les 15 premiers sur 95)
 
 | Marché | Montant | Vaults | Raison |
 |---|---:|---:|---|
-| mGLO/USDC | $98.3M | 7 | mGLO is a stablecoin without a stability grade. |
-| PST/PYUSD | $70.8M | 1 | No trading volume was found for PST. |
-| wFalconX/USDC | $37.3M | 13 | No trading volume was found for wFalconX. |
-| PST/USDC | $19.7M | 4 | No trading volume was found for PST. |
-| mF-ONE/USDC | $13.7M | 10 | mF-ONE is a stablecoin without a stability grade. |
-| steakEURCV/USDC | $12.8M | 2 | The price history is too short to simulate a crash (0 days, 60 needed). |
-| PRIME/USDC | $12.3M | 2 | The price history is too short to simulate a crash (16 days, 60 needed). |
-| ONyc/USDC | $11M | 2 | The price history is too short to simulate a crash (16 days, 60 needed). |
-| mM1-USD/USDC | $8.6M | 1 | No trading volume was found for mM1-USD. |
-| savETH/WETH | $7.1M | 1 | No trading volume was found for savETH. |
-| USPC/USDC | $7.1M | 2 | No trading volume was found for USPC. |
-| EUTBL/EURCV | $7M | 1 | EUTBL is a stablecoin without a stability grade. |
-| aguaUSDCgc/USDC | $6M | 2 | No trading volume was found for aguaUSDCgc. |
-| v-wmtUSDC/USDC | $5.6M | 1 | No trading volume was found for v-wmtUSDC. |
-| mGLOeuro/EURCV | $5.2M | 1 | No trading volume was found for mGLOeuro. |
+| mGLO/USDC | $98.3M | 7 | No stability grade is available for this stablecoin. Its quality cannot be assessed. |
+| PST/PYUSD | $70.8M | 1 | No trading volume was found for this asset. Market liquidity cannot be assessed. |
+| wFalconX/USDC | $37.3M | 13 | No trading volume was found for this asset. Market liquidity cannot be assessed. |
+| PST/USDC | $19.7M | 4 | No trading volume was found for this asset. Market liquidity cannot be assessed. |
+| mF-ONE/USDC | $13.7M | 10 | No stability grade is available for this stablecoin. Its quality cannot be assessed. |
+| steakEURCV/USDC | $12.8M | 2 | The price history is too short (0 days, minimum: 60). The potential loss cannot be assessed. |
+| PRIME/USDC | $12.3M | 2 | The price history is too short (16 days, minimum: 60). The potential loss cannot be assessed. |
+| ONyc/USDC | $11M | 2 | The price history is too short (16 days, minimum: 60). The potential loss cannot be assessed. |
+| mM1-USD/USDC | $8.6M | 1 | No trading volume was found for this asset. Market liquidity cannot be assessed. |
+| savETH/WETH | $7.1M | 1 | No trading volume was found for this asset. Market liquidity cannot be assessed. |
+| USPC/USDC | $7.1M | 2 | No trading volume was found for this asset. Market liquidity cannot be assessed. |
+| EUTBL/EURCV | $7M | 1 | No stability grade is available for this stablecoin. Its quality cannot be assessed. |
+| aguaUSDCgc/USDC | $6M | 2 | No trading volume was found for this asset. Market liquidity cannot be assessed. |
+| v-wmtUSDC/USDC | $5.6M | 1 | No trading volume was found for this asset. Market liquidity cannot be assessed. |
+| mGLOeuro/EURCV | $5.2M | 1 | No trading volume was found for this asset. Market liquidity cannot be assessed. |
 
 ## Retraits bloqués (sans effet sur la lettre)
 

@@ -47,8 +47,8 @@ export function depthFormula(): { depth: string; volume: string; ratio: string }
   const w = D.volumeWeight.value + D.ratioWeight.value;
   const pct = (x: number) => `${fmtNum((x / w) * 100, 0)}%`;
   return {
-    depth: `${pct(D.volumeWeight.value)} volume part + ${pct(D.ratioWeight.value)} deposit / volume part`,
-    volume: `100 × log(V / ${fmtUsd(D.volumeFloorUsd.value)}) / log(${fmtUsd(D.volumeCeilingUsd.value)} / ${fmtUsd(D.volumeFloorUsd.value)}), kept between 0 and 100`,
+    depth: `${pct(D.volumeWeight.value)} volume part + ${pct(D.ratioWeight.value)} deposit to volume part`,
+    volume: `100 × log(V / ${fmtUsd(D.volumeFloorUsd.value)}) / log(${fmtUsd(D.volumeCeilingUsd.value)} / ${fmtUsd(D.volumeFloorUsd.value)}), limited to a range of 0 to 100`,
     ratio: `100 × 0.5 ^ ((R / ${fmtNum(D.ratioHalfDays.value, 0)}) ^ ${fmtNum(D.ratioExponent.value, 2)})`,
   };
 }

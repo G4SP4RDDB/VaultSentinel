@@ -17,16 +17,16 @@ const rows = d.curators.map((c) => {
 }).filter((r) => r.dist.length > 0)
   .sort((a, b) => (isNum(b.c.data.aumUsd) ? b.c.data.aumUsd : -1) - (isNum(a.c.data.aumUsd) ? a.c.data.aumUsd : -1));
 ---
-<Base title="Curators" current="curators" description="The teams that manage the tracked Morpho vaults, and the ratings of their vaults.">
+<Base title="Curators" current="curators" description="Curators of the tracked Morpho vaults and the risk ratings of these vaults.">
   <h1>Curators</h1>
-  <p>The teams that choose where each vault lends.</p>
+  <p>Curators select the markets in which each vault lends.</p>
   <div class="panel">
     <table class="rows">
       <thead><tr><th scope="col">Curator</th><th scope="col">Vault ratings</th><th scope="col" class="num">Deposits</th></tr></thead>
       <tbody>
         {rows.map(({ c, dist, loss }) => (
           <tr>
-            <td><span class="name"><a class="row-link" href={href(`curators/${c.slug}/`)}>{c.data.name}</a>{!c.data.verified && <span class="tag tag-bad">Not verified by Morpho</span>}{loss && <span class="tag tag-bad">Past loss</span>}</span></td>
+            <td><span class="name"><a class="row-link" href={href(`curators/${c.slug}/`)}>{c.data.name}</a>{!c.data.verified && <span class="tag tag-bad">Not verified by Morpho</span>}{loss && <span class="tag tag-bad">Recorded loss</span>}</span></td>
             <td>{dist.map((x) => `${x.n}\u00a0${letterText(x.l)}`).join(', ')}</td>
             <td class="num go">{isNum(c.data.aumUsd) ? fmtUsd(c.data.aumUsd) : <ND />}</td>
           </tr>

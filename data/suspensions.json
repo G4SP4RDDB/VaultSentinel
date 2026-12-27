@@ -4,7 +4,7 @@
     "status": "suspended",
     "since": "2026-12-14",
     "checkedAt": "2026-12-17",
-    "summary": "Instant redemptions of reUSD (Re Protocol) are not available: the on-chain instant-redemption buffer is empty. The last instant redemption on Ethereum was executed on 14 December 2026 at 13:38 UTC; since then the Daily Instant Redemption Vault holds about 1.4 sUSDe on Ethereum and 0.07 sUSDe on Base, while about 139.5 million reUSD remain outstanding. Re says it will reopen instant redemptions as capital from its reinsurance contracts is released, without a date. This is a suspension of instant withdrawals, not a loss: Re says reUSD remains fully backed, but its backing is mostly reinsurance capital that cannot be turned into cash the same day. Pendle principal tokens on reUSD redeem into reUSD and are exposed to the same delay.",
+    "summary": "Instant redemption of reUSD (Re Protocol) has been unavailable since 14 December 2026, as the on-chain redemption reserve is empty. Re states that redemptions will resume as capital from its reinsurance contracts is released, without giving a date. This is a suspension of instant withdrawals, not a loss: Re states that reUSD remains fully backed, mostly by reinsurance capital that cannot be converted into cash the same day. Pendle principal tokens on reUSD are exposed to the same delay.",
     "assets": [
       { "chainId": 1, "address": "0x5086bf358635b81d8c47c66d1c8b9e567db70c72", "symbol": "reUSD", "relation": "direct" },
       { "chainId": 8453, "address": "0x7d214438d0f27afccc23b3d1e1a53906ace5cfea", "symbol": "reUSD", "relation": "direct" },
@@ -26,7 +26,7 @@
     "status": "suspended",
     "since": "2026-12-15",
     "checkedAt": "2026-12-17",
-    "summary": "Instant withdrawals from USD3 (3Jane) are not available: on 17 December 2026 the USD3 vault reports a withdrawal limit of zero, and maxRedeem is zero for its largest holders (the Pendle SY, the USD3l vault and the Curve USD3/frxUSD pool). The vault holds about 25,000 USDC in cash for about 111 million USDC of assets, most of it lent out as credit lines; liquidity returns as borrowers repay. This is a suspension of instant withdrawals, not a loss: the issuer is reported to say USD3 remains fully backed. Tokens that wrap USD3 (USD3l, the Stake DAO USD3/frxUSD LP, about 92% USD3 by pool balance) and the Pendle principal token on USD3 are exposed to the same delay.",
+    "summary": "Instant withdrawal from USD3 (3Jane) was unavailable on 17 December 2026. The vault held about 25,000 USDC in cash for about 111 million USDC of assets, most of it lent as credit lines. Liquidity returns as borrowers repay. This is a suspension of instant withdrawals, not a loss: the issuer is reported to state that USD3 remains fully backed. Tokens that wrap USD3 and Pendle principal tokens on USD3 are exposed to the same delay.",
     "assets": [
       { "chainId": 1, "address": "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc", "symbol": "USD3", "relation": "direct" },
       { "chainId": 1, "address": "0xdf697c55f0d696ca9e3e624cd52d8186c6745904", "symbol": "USD3l", "relation": "wrapper" },

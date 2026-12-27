@@ -15,15 +15,15 @@ const d = loadData();
 const m = row.market ? d.market(row.market.market) : null;
 const rating = row.market ? d.rating(row.market.market) : null;
 const c = m ? d.asset(m.collateral) : null;
-// The same collateral twice in a group: the loan limit tells the markets apart, when it differs.
+// The same collateral twice in a group: the liquidation threshold tells the markets apart, when it differs.
 const limits = new Set(rows.map((r) => (r.market ? d.market(r.market.market) : null)).filter((x) => m && x?.collateral === m.collateral).map((x) => x!.lltv));
 const twice = limits.size > 1;
-const title = row.kind === 'cash' ? 'Cash, not lent' : row.kind === 'unreadable' ? 'Unreadable part' : m ? `${c?.symbol ?? '?'}${twice && m ? ` (${fmtPct(m.lltv, 1)} loan limit)` : ''}` : shortAddr(splitKey(row.market!.market).address);
+const title = row.kind === 'cash' ? 'Unallocated cash' : row.kind === 'unreadable' ? 'Unidentified allocation' : m ? `${c?.symbol ?? '?'}${twice && m ? ` (${fmtPct(m.lltv, 1)} liquidation threshold)` : ''}` : shortAddr(splitKey(row.market!.market).address);
 const own = row.quality === score.currency.quality && score.currency.quality === 'low';
-const why = row.quality === 'high' || own ? '' : row.kind === 'cash' ? score.currency.reason : row.kind === 'unreadable' ? 'The vault lends through a contract that we cannot read.' : reasonsOf(row.market!, rating, score.currency)[0] ?? '';
+const why = row.quality === 'high' || own ? '' : row.kind === 'cash' ? score.currency.reason : row.kind === 'unreadable' ? 'These funds are held through a contract that could not be read. Their quality cannot be assessed.' : reasonsOf(row.market!, rating, score.currency)[0] ?? '';
 const sus = m ? d.suspensionOf(m.collateral) : null;
 const url = m ? morphoMarketUrl(m.chainId, m.marketId) : null;
-const CHECKS = { asset: 'Asset', crashLoss: 'Crash loss', oracle: 'Oracle' } as const;
+const CHECKS = { asset: 'Collateral', crashLoss: 'Stress resilience', oracle: 'Oracle' } as const;
 ---
 {m && rating ? (
   <details class="mk">
@@ -36,11 +36,11 @@ const CHECKS = { asset: 'Asset', crashLoss: 'Crash loss', oracle: 'Oracle' } as 
       {sus && <SuspensionNote entry={sus} />}
       <dl class="facts">
         <div><dt>Lent by this vault</dt><dd>{row.supplyUsd !== null ? fmtUsd(row.supplyUsd) : <ND />}</dd></div>
-        <div><dt>Lent by everyone</dt><dd>{isNum(m.supplyUsd) ? fmtUsd(m.supplyUsd) : <ND />}</dd></div>
-        <div><dt>Borrowed</dt><dd>{isNum(m.borrowUsd) ? fmtUsd(m.borrowUsd) : <ND />}</dd></div>
-        {!twice && <div><dt>Loan limit</dt><dd>{fmtPct(m.lltv, 1)}</dd></div>}
+        <div><dt>Total lent</dt><dd>{isNum(m.supplyUsd) ? fmtUsd(m.supplyUsd) : <ND />}</dd></div>
+        <div><dt>Total borrowed</dt><dd>{isNum(m.borrowUsd) ? fmtUsd(m.borrowUsd) : <ND />}</dd></div>
+        {!twice && <div><dt>Liquidation threshold</dt><dd>{fmtPct(m.lltv, 1)}</dd></div>}
       </dl>
-      <p class="links">{m.collateral && <a href={href(collateralPath(m.collateral))}>See {c?.symbol ?? 'this collateral'}</a>}{url && <a href={url} rel="noopener noreferrer">Open the market on Morpho</a>}</p>
+      <p class="links">{m.collateral && <a href={href(collateralPath(m.collateral))}>View {c?.symbol ?? 'collateral'}</a>}{url && <a href={url} rel="noopener noreferrer">View market on Morpho</a>}</p>
     </div>
   </details>
 ) : (

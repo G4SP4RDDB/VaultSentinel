@@ -42,31 +42,31 @@ const vaults = d.vaults.map((v) => {
   return { key: v.data.key, share, usd: v.data.tvlUsd !== null ? share * v.data.tvlUsd : null };
 }).filter((x) => x.share > 0).sort((a, b) => (b.usd ?? -1) - (a.usd ?? -1));
 ---
-<Base title={`${r.symbol} on ${chainName(chainId)}`} current="collateral" description={`Quality of ${r.symbol} as collateral on ${chainName(chainId)}, and the Morpho vaults that lend against it.`}>
+<Base title={`${r.symbol} on ${chainName(chainId)}`} current="collateral" description={`Quality of ${r.symbol} as collateral on ${chainName(chainId)}, and the Morpho vaults exposed to it.`}>
   <h1>{r.symbol}</h1>
-  <p class="name">{r.asset?.name && r.asset.name !== r.symbol && <span>{r.asset.name}</span>}<Logo chain={chainId} />{tokenUrl && <a class="mono" href={tokenUrl} rel="noopener noreferrer">{shortAddr(address)}</a>}{others.map((o) => <a href={href(collateralPath(o.key))}>See it on {chainName(o.chainId)}</a>)}</p>
+  <p class="name">{r.asset?.name && r.asset.name !== r.symbol && <span>{r.asset.name}</span>}<Logo chain={chainId} />{tokenUrl && <a class="mono" href={tokenUrl} rel="noopener noreferrer">{shortAddr(address)}</a>}{others.map((o) => <a href={href(collateralPath(o.key))}>View on {chainName(o.chainId)}</a>)}</p>
   <div class="verdict">
     <span class="big"><Quality quality={r.quality} /></span>
     <div>
       {r.reasons.map((x) => <p>{x}</p>)}
       {why.map((x) => <p>{x}</p>)}
       {r.suspension && <SuspensionNote entry={r.suspension} named />}
-      {r.extUrl && <p><a href={r.extUrl} rel="noopener noreferrer">See the grade on Pharos</a></p>}
+      {r.extUrl && <p><a href={r.extUrl} rel="noopener noreferrer">View the grade on Pharos</a></p>}
     </div>
   </div>
   <dl class="facts">
-    {r.parts && <div><dt>Market depth, {fmtNum(D.highMin.value)} needed for high and {fmtNum(D.middleMin.value)} for middle</dt><dd>{fmtNum(r.parts.depth, 1)} of 100</dd></div>}
+    {r.parts && <div><dt>Market depth (minimum: {fmtNum(D.highMin.value)} for high, {fmtNum(D.middleMin.value)} for middle)</dt><dd>{fmtNum(r.parts.depth, 1)} out of 100</dd></div>}
     {!r.parts && <div><dt>Deposited as collateral</dt><dd>{r.depositedUsd !== null ? fmtUsd(r.depositedUsd) : <ND />}</dd></div>}
-    {r.volume?.usd24h && <div><dt>Traded in 24 h</dt><dd>{fmtUsd(r.volume.usd24h)}</dd></div>}
-    {maturity && <div><dt>Matures on</dt><dd>{fmtDate(maturity)}</dd></div>}
-    {volUrl && <div><dt>Trading data</dt><dd><a href={volUrl} rel="noopener noreferrer">{r.volume!.source === 'coingecko' ? 'CoinGecko' : 'DexScreener'}</a></dd></div>}
+    {r.volume?.usd24h && <div><dt>24 h trading volume</dt><dd>{fmtUsd(r.volume.usd24h)}</dd></div>}
+    {maturity && <div><dt>Maturity date</dt><dd>{fmtDate(maturity)}</dd></div>}
+    {volUrl && <div><dt>Trading data source</dt><dd><a href={volUrl} rel="noopener noreferrer">{r.volume!.source === 'coingecko' ? 'CoinGecko' : 'DexScreener'}</a></dd></div>}
   </dl>
   {sb && (
     <details class="more">
-      <summary>Show how Pharos sets this grade</summary>
+      <summary>Show the Pharos grade calculation</summary>
       <div class="panel">
         <table>
-          <thead><tr><th scope="col">Step</th><th scope="col" class="num">Score</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Total after this step</th></tr></thead>
+          <thead><tr><th scope="col">Step</th><th scope="col" class="num">Score</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Cumulative score</th></tr></thead>
           <tbody>
             {sb.rows.filter((x) => x.kind !== 'cap' || x.binding).map((x) => (
               <tr>
@@ -84,7 +84,7 @@ const vaults = d.vaults.map((v) => {
 
   {vaults.length > 0 && (
     <section>
-      <h2>Vaults that lend against {r.symbol}</h2>
+      <h2>Vaults exposed to {r.symbol}</h2>
       <div class="panel"><VaultTable amount="Lent" rows={vaults} /></div>
     </section>
   )}
@@ -93,7 +93,7 @@ const vaults = d.vaults.map((v) => {
     <h2>Markets</h2>
     <div class="panel">
       <table class="rows ext">
-        <thead><tr><th scope="col">Lent asset</th><th scope="col">Market quality</th><th scope="col" class="num">Loan limit</th><th scope="col" class="num">Lent</th></tr></thead>
+        <thead><tr><th scope="col">Loan asset</th><th scope="col">Market quality</th><th scope="col" class="num">Liquidation threshold</th><th scope="col" class="num">Lent</th></tr></thead>
         <tbody>{mkts.map((m) => { const u = morphoMarketUrl(m.chainId, m.marketId); const q = d.rating(m.key); const loan = d.asset(m.loan)?.symbol ?? '?'; return (
           <tr>
             <td>{u ? <a class="row-link" href={u} rel="noopener noreferrer">{loan}</a> : loan}</td>

@@ -27,9 +27,9 @@ const assets = [...byAsset.entries()].map(([k, vs]) => {
 const CUT = 20;
 const parts = [assets.slice(0, CUT), assets.slice(CUT)];
 ---
-<Base title="Dependencies" current="dependencies" description="Which Morpho vaults are exposed to each collateral asset.">
+<Base title="Dependencies" current="dependencies" description="Morpho vaults exposed to each collateral asset.">
   <h1>Dependencies</h1>
-  <p>The vaults that lend against each asset, and lose money if it fails.</p>
+  <p>Vaults exposed to each collateral asset. A failure of the asset may result in losses for these vaults.</p>
   <div class="panel">
     {parts.map((list, i) => {
       const items = list.map((x) => (

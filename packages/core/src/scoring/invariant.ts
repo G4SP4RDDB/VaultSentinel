@@ -63,8 +63,9 @@ export function invariantErrors(cfg: Config, out: ScoreOutput): string[] {
     if (c.score === null || cs === null ? c.score !== cs : !near(c.score, cs)) err(`axe curateur ${c.score} ≠ ${cs}`);
 
     const overall = overallScore(cfg, { collateral: v.axes.collateral.score, curator: c.score, oracle: v.axes.oracle.score });
-    const letter = finalLetter(cfg, overall, v.axes.collateral.letter, v.axes.oracle.letter, v.shares);
+    const { letter, loweredByCurator } = finalLetter(cfg, { overall, collateral: v.axes.collateral.letter, oracle: v.axes.oracle.letter, curator: c.score, shares: v.shares });
     if (v.letter !== letter) err(`lettre ${v.letter} ≠ ${letter}`);
+    if (v.loweredByCurator !== loweredByCurator) err(`abaissée par le curateur ${v.loweredByCurator} ≠ ${loweredByCurator}`);
     if (letter === null ? v.overall !== null || v.letterBeforeLimit !== null : v.overall !== overall || v.letterBeforeLimit !== scoreLetter(cfg, overall!)) err(`score ${v.overall} (${v.letterBeforeLimit}) ≠ ${overall}`);
   }
   return errs;

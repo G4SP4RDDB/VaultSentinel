@@ -45,10 +45,18 @@ export function scoreLetter(cfg: Config, score: number): Letter {
   return 'E';
 }
 
-/** Lettre finale : celle du score, jamais meilleure que celle du collatéral ou de l'oracle ; null (Ungraded) si l'un manque ou si trop de parts sont ungraded. */
-export function finalLetter(cfg: Config, overall: number | null, collateral: Letter | null, oracle: Letter | null, shares: Shares): Letter | null {
-  if (overall === null || collateral === null || oracle === null || shares.ungraded > cfg.shares.maxUngraded.value) return null;
-  return worstLetter(scoreLetter(cfg, overall), collateral, oracle);
+/**
+ * Lettre finale : celle du score, jamais meilleure que celle du collatéral ou de l'oracle, puis une lettre de moins si le
+ * score du curateur est faible (seuil inclus). E reste E ; axe curateur ungraded : aucun effet.
+ * null (Ungraded) si le collatéral ou l'oracle manque, ou si trop de parts sont ungraded.
+ * `loweredByCurator` : vrai seulement si cette dernière règle a changé la lettre.
+ */
+export function finalLetter(cfg: Config, a: { overall: number | null; collateral: Letter | null; oracle: Letter | null; curator: number | null; shares: Shares }): { letter: Letter | null; loweredByCurator: boolean } {
+  const { overall, collateral, oracle, curator, shares } = a;
+  if (overall === null || collateral === null || oracle === null || shares.ungraded > cfg.shares.maxUngraded.value) return { letter: null, loweredByCurator: false };
+  const limited = worstLetter(scoreLetter(cfg, overall), collateral, oracle);
+  const loweredByCurator = curator !== null && curator <= cfg.curator.weakMax.value && limited !== 'E';
+  return { letter: loweredByCurator ? LETTERS[LETTERS.indexOf(limited) + 1]! : limited, loweredByCurator };
 }
 
 /**

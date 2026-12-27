@@ -9,7 +9,7 @@ import { explorerToken, morphoVaultUrl, safeUrl, slug } from '../src/lib/links.t
 import { chainLogo, LOGO_FILES, tokenLogo } from '../src/lib/logos.ts';
 import { letterText } from '../src/lib/grade.ts';
 import { neutral, sourceLink } from '../src/lib/registry.ts';
-import { byQuality, effectiveWeights, letterReason, note, type ExposureRow } from '../src/lib/vault.ts';
+import { byQuality, effectiveWeights, letterReason, limitedLetter, note, type ExposureRow } from '../src/lib/vault.ts';
 import { DataError, loadData } from '../src/lib/data.ts';
 import { fmtUnit } from '../src/lib/methodology.ts';
 
@@ -42,7 +42,7 @@ const zero: Shares = { high: 0, middle: 0, low: 0, ungraded: 0 };
 const check = (quality: Quality, reason = quality as string) => ({ quality, reason, value: null });
 const axis = (letter: Letter | null, score: number | null) => ({ letter, score, shares: { ...zero } });
 const score = (x: Partial<VaultScore> = {}): VaultScore => ({
-  key: '1:0x', letter: 'A', overall: 100, letterBeforeLimit: 'A',
+  key: '1:0x', letter: 'A', overall: 100, letterBeforeLimit: 'A', loweredByCurator: false,
   axes: { collateral: axis('A', 100), curator: { score: 100, checks: [] }, oracle: axis('A', 100) },
   shares: { ...zero, high: 1 }, currency: check('high'), idleShare: 0, unreadableShare: 0,
   markets: [{ market: '1:0xm', share: 1, quality: 'high', marketQuality: 'high' }],
@@ -54,15 +54,22 @@ describe('vault wording', () => {
     const n = (x: Partial<VaultScore>) => note(config, score(x), 'USDC');
     expect(n({})).toBeNull();
     expect(n({ letter: 'E', shares: { ...zero, low: 0.27, high: 0.73 } })).toBeNull();
-    expect(n({ letter: null })).toMatch(/ungraded to give it a letter \(over 20%\)/);
-    expect(n({ unreadableShare: 1, letter: null })).toMatch(/could not read/);
+    expect(n({ letter: null })).toMatch(/more than 20%/);
+    expect(n({ unreadableShare: 1, letter: null })).toMatch(/could not be read/);
     expect(n({ idleShare: 0.8 })).toMatch(/cash/);
     expect(n({ currency: check('low', 'USDC defaulted.') })).toMatch(/lends USDC\. USDC defaulted\./);
   });
   it('explains the letter, and the limit when it applies', () => {
-    expect(letterReason(config, score())).toBe('The average is 100, which gives A.');
+    expect(letterReason(config, score())).toBe('The average of 100 corresponds to A.');
     const limited = score({ letter: 'C', overall: 76, axes: { collateral: axis('C', 60), curator: { score: 100, checks: [] }, oracle: axis('A', 100) } });
-    expect(letterReason(config, limited)).toBe('The average is 76, which gives B. A vault never gets a better letter than its collateral quality, which is C.');
+    expect(letterReason(config, limited)).toBe('The average of 76 corresponds to B. The rating cannot exceed that of the collateral quality, which is C.');
+    const weak = { score: 60, checks: [] };
+    const lowered = score({ letter: 'B', overall: 90, loweredByCurator: true, axes: { collateral: axis('A', 100), curator: weak, oracle: axis('A', 100) } });
+    expect(limitedLetter(lowered)).toBe('A');
+    expect(letterReason(config, lowered)).toBe('The average of 90 corresponds to A. A curator score of 60 or less lowers the rating by one letter, to B.');
+    const both = score({ letter: 'D', overall: 74, letterBeforeLimit: 'B', loweredByCurator: true, axes: { collateral: axis('C', 60), curator: weak, oracle: axis('A', 100) } });
+    expect(limitedLetter(both)).toBe('C');
+    expect(letterReason(config, both)).toMatch(/collateral quality, which is C\. A curator score .* to D\.$/);
     expect(letterReason(config, score({ letter: null, overall: null }))).toBe('');
   });
   it('shares the weight of an ungraded curator axis between the other two', () => {

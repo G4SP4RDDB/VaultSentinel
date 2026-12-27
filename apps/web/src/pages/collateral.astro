@@ -16,11 +16,11 @@ const d = loadData();
 const rows = [...collateralRowsCached(d)].sort((a, b) => (b.depositedUsd ?? -1) - (a.depositedUsd ?? -1) || a.symbol.localeCompare(b.symbol, 'en'));
 const chains = [...new Set(rows.map((r) => r.chainId))].sort((a, b) => a - b).map((c) => ({ value: String(c), label: chainName(c) }));
 ---
-<Base title="Collateral" current="collateral" description="The assets that borrowers leave as a guarantee in Morpho vaults, and their quality.">
+<Base title="Collateral" current="collateral" description="Quality of the assets pledged as collateral in the markets of Morpho vaults.">
   <h1>Collateral</h1>
-  <p>What borrowers leave as a guarantee. Stablecoin grades come from <a href="https://pharos.watch/" rel="noopener noreferrer">Pharos</a>.</p>
+  <p>Assets pledged by borrowers to secure their loans. Stablecoin grades are provided by <a href="https://pharos.watch/" rel="noopener noreferrer">Pharos</a>.</p>
   <div data-list-root>
-    <form class="filters" role="search" aria-label="Filter the collateral" hidden>
+    <form class="filters" role="search" aria-label="Collateral filters" hidden>
       <label class="wide">Search<input type="search" name="q" autocomplete="off" spellcheck="false" /></label>
       <Filter name="quality" label="Quality" options={QUALITY_ORDER.map((q) => ({ value: q, label: QUALITY_WORD[q] }))} />
       <Filter name="type" label="Type" options={TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))} />
@@ -57,7 +57,7 @@ const chains = [...new Set(rows.map((r) => r.chainId))].sort((a, b) => a - b).ma
         </tbody>
       </table>
     </div>
-    <p class="none" role="status" hidden>No asset matches these filters.</p>
+    <p class="none" role="status" hidden>No asset matches the selected filters.</p>
     <button type="button" class="show-all" data-what="assets" hidden></button>
   </div>
 </Base>

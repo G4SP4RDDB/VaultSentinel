@@ -1,6 +1,6 @@
 // Every rating parameter. No numeric threshold lives anywhere else.
 // Each parameter carries an English `label` and `description`: the site's
-// Methodology page is generated from this file.
+// Methodology page reads its numbers from this file.
 //
 // Unit conventions (`unit` field):
 //   ratio     : fraction (0.25 = 25%)
@@ -22,20 +22,20 @@ const param = (value: number, unit: Unit, label: string, description: string): P
 const list = (values: string[], label: string, description: string): ListParam => ({ values, label, description });
 
 export const config = {
-  version: '2026-12-27.2',
+  version: '2026-12-27.3',
 
   // The three weights are a proposal: everything on the site is derived from them.
   axes: {
     label: 'The three axes and their weights',
-    description: 'Each vault has three axes, from 0 to 100. The overall score is their weighted average. If the curator axis is ungraded, the other two share its weight.',
+    description: 'Each vault has three axes, from 0 to 100. The overall score is their weighted average. If the curator axis is ungraded, its weight is distributed between the other two.',
     collateral: { label: 'Collateral quality', weight: param(0.6, 'ratio', 'Weight of collateral quality', 'Share of the overall score that comes from the quality of the collateral behind the loans.') },
-    curator: { label: 'Curator', weight: param(0.25, 'ratio', 'Weight of the curator', 'Share of the overall score that comes from who manages the vault.') },
+    curator: { label: 'Curator', weight: param(0.25, 'ratio', 'Weight of the curator', 'Share of the overall score that comes from the assessment of the vault manager.') },
     oracle: { label: 'Oracle', weight: param(0.15, 'ratio', 'Weight of the oracle', 'Share of the overall score that comes from the price sources of the markets.') },
   },
 
   letters: {
     label: 'Letter of the vault',
-    description: 'The first threshold reached by the overall score gives the letter; below all of them it is an E. The letter can never be better than the letter of the collateral axis or of the oracle axis: a good curator cannot hide bad collateral.',
+    description: 'The first threshold reached by the overall score gives the letter; below all of them it is an E. The letter cannot be better than the letter of the collateral axis or of the oracle axis. A weak curator then lowers it by one letter.',
     A: param(85, 'score', 'A', 'Overall score of at least this value.'),
     B: param(70, 'score', 'B', 'Overall score of at least this value.'),
     C: param(55, 'score', 'C', 'Overall score of at least this value.'),
@@ -45,8 +45,8 @@ export const config = {
 
   shares: {
     label: 'From market qualities to an axis',
-    description: 'For the collateral and oracle axes, the money of the vault is split by quality. Ungraded money is set aside, the rest is brought back to 100%, and the first line that matches, from E to A, gives the letter of the axis. "More than" is strict.',
-    maxUngraded: param(0.2, 'ratio', 'Ungraded limit', 'With more than this share of ungraded money, the axis (and the vault) gets no letter.'),
+    description: 'For the collateral and oracle axes, the funds of the vault are split by quality. Ungraded funds are set aside, the remainder is scaled to 100%, and the first line that matches, from E to A, gives the letter of the axis. "More than" is strict.',
+    maxUngraded: param(0.2, 'ratio', 'Ungraded limit', 'With more than this share of ungraded funds, the axis (and the vault) receives no letter.'),
     lowForE: param(0.25, 'ratio', 'E: low quality share', 'More than this share in low quality markets gives an E.'),
     lowForD: param(0.05, 'ratio', 'D: low quality share', 'More than this share in low quality markets gives a D.'),
     lowForC: param(0.01, 'ratio', 'C: low quality share', 'More than this share in low quality markets gives a C.'),
@@ -66,24 +66,25 @@ export const config = {
 
   curator: {
     label: 'Curator axis: five yes / no checks',
-    description: 'Each check gives all its points or none. A check without data is removed from the total. Yield and fees are not looked at.',
+    description: 'Each check gives all its points or none. A check without data is removed from the total. Yield and fees are not assessed.',
     pointsPerCheck: param(20, 'score', 'Points per check', 'Points of each check answered yes.'),
     minAgeDays: param(365, 'days', 'Track record', 'The curator’s oldest tracked vault is at least this old.'),
-    minManagedUsd: param(10_000_000, 'usd', 'Money managed', 'The curator’s tracked vaults hold at least this amount.'),
-    exposedPoints: param(10, 'score', 'Exposed to an incident', 'Points kept when our incident registry says the curator was exposed to an incident, with no quantified loss. A reported loss gives 0; an incident with no loss changes nothing.'),
-    minTimelockDays: param(3, 'days', 'Timelock', 'The shortest relevant delay before the curator can take more risk is at least this long. If those powers have all been given up for good, the answer is yes.'),
-    timelockV1: list(['timelock'], 'Relevant delays, V1 vaults', 'Delay looked at for a V1 vault.'),
-    timelockV2: list(['increaseAbsoluteCap', 'increaseRelativeCap', 'addAdapter'], 'Relevant delays, V2 vaults', 'Functions looked at for a V2 vault: the shortest delay counts, except for functions given up for good.'),
+    minManagedUsd: param(10_000_000, 'usd', 'Assets under management', 'The curator’s tracked vaults hold at least this amount.'),
+    exposedPoints: param(10, 'score', 'Exposed to an incident', 'Points kept when the incident registry records that the curator was exposed to an incident, with no quantified loss. A reported loss gives 0; an incident with no loss changes nothing.'),
+    minTimelockDays: param(3, 'days', 'Timelock', 'The shortest relevant delay before the curator can increase risk is at least this long. If those powers have all been permanently renounced, the check is met.'),
+    timelockV1: list(['timelock'], 'Relevant delays, V1 vaults', 'Delay assessed for a V1 vault.'),
+    timelockV2: list(['increaseAbsoluteCap', 'increaseRelativeCap', 'addAdapter'], 'Relevant delays, V2 vaults', 'Functions assessed for a V2 vault: the shortest delay counts, excluding permanently renounced functions.'),
     maxMissing: param(2, 'count', 'Missing checks allowed', 'With more missing checks than this, the axis is ungraded.'),
+    weakMax: param(60, 'score', 'Weak curator', 'A curator score of this value or less lowers the final letter by one, after the limit set by the collateral and oracle axes. An E stays an E, and an ungraded curator axis has no effect.'),
   },
 
   asset: {
     label: 'Market check 1: the collateral asset',
-    description: 'Can the asset that backs the loans be trusted and sold?',
-    flaggedWarnings: list(['unrecognized_collateral_asset'], 'Morpho warnings on the asset', 'A market that carries one of these Morpho warnings has a low quality asset. So does an asset marked as defaulted in our incident registry, or listed as suspended in our registry of suspended redemptions.'),
+    description: 'Reliability and liquidity of the asset that secures the loans.',
+    flaggedWarnings: list(['unrecognized_collateral_asset'], 'Morpho warnings on the asset', 'A market that carries one of these Morpho warnings has a low quality asset. So does an asset recorded as defaulted in the incident registry, or listed as suspended in the registry of suspended redemptions.'),
     stable: {
       label: 'Stablecoins',
-      description: 'A stablecoin is judged on its stability grade, given by a specialized external source that we do not audit. A stablecoin that trades below its peg right now is low quality whatever its grade. Without a grade it is ungraded.',
+      description: 'A stablecoin is assessed on its stability grade, assigned by a specialized external source that is not audited by this project. A stablecoin currently trading below its peg is low quality whatever its grade. Without a grade it is ungraded.',
       highGrades: list(['A+', 'A', 'A-', 'B+', 'B', 'B-'], 'High quality grades', 'Stability grades that make a stablecoin high quality.'),
       middleGrades: list(['C+', 'C', 'C-'], 'Middle quality grades', 'Stability grades that make a stablecoin middle quality.'),
       lowGrades: list(['D', 'F'], 'Low quality grades', 'Stability grades that make a stablecoin low quality.'),
@@ -91,7 +92,7 @@ export const config = {
     },
     depth: {
       label: 'Other assets: market depth',
-      description: 'Any other asset is judged on how easily it could be sold: half on its 24 h trading volume, half on how many days of trading the deposits on Morpho represent. Market depth goes from 0 to 100. Without a reliable volume, and for Pendle principal tokens (no method adopted yet), the asset is ungraded.',
+      description: 'Any other asset is assessed on its market liquidity: half on its 24 h trading volume, half on how many days of trading the deposits on Morpho represent. Market depth goes from 0 to 100. Without a reliable volume, and for Pendle principal tokens (no method adopted yet), the asset is ungraded.',
       highMin: param(50, 'depth', 'High quality depth', 'A market depth of at least this value makes the asset high quality.'),
       middleMin: param(20, 'depth', 'Middle quality depth', 'A market depth of at least this value makes the asset middle quality; below it, low quality.'),
       volumeWeight: param(0.5, 'ratio', 'Weight of the volume', 'Share of the volume part in the market depth.'),
@@ -104,11 +105,11 @@ export const config = {
   },
 
   crashLoss: {
-    label: 'Market check 2: crash loss',
-    description: 'The share of the lenders’ money that would be lost if the worst price fall of the past year happened again and nobody was liquidated in the meantime. Unpaid debt that already exists counts as a minimum. When the collateral and the loan follow the same currency, only the unpaid debt counts. If it cannot be measured, the check is ungraded.',
+    label: 'Market check 2: stress resilience',
+    description: 'The share of lender deposits that would be lost if the worst price decline of the past year recurred without any liquidation in the meantime. Existing bad debt counts as a minimum. When the collateral and the loan track the same currency, only existing bad debt counts. If it cannot be measured, the check is ungraded.',
     highBelow: param(0.02, 'ratio', 'High quality loss', 'A loss below this share of the money lent is high quality.'),
     middleBelow: param(0.1, 'ratio', 'Middle quality loss', 'A loss below this share is middle quality; at or above it, low quality.'),
-    minBadDebtUsd: param(1, 'usd', 'Minimum unpaid debt', 'Unpaid debt (borrowed money no longer covered by collateral) below this amount is ignored.'),
+    minBadDebtUsd: param(1, 'usd', 'Minimum bad debt', 'Bad debt (borrowed money no longer covered by collateral) below this amount is ignored.'),
     windowDays: param(7, 'days', 'Length of the fall', 'The worst fall of the collateral price, measured against the loan asset, over at most this many days.'),
     lookbackDays: param(365, 'days', 'Price history', 'How far back the worst fall is searched.'),
     minPoints: param(60, 'days', 'Minimum history', 'Below this number of days with a price for both assets, the fall is not measured.'),
@@ -121,7 +122,7 @@ export const config = {
 
   oracle: {
     label: 'Market check 3: the price oracle',
-    description: 'The oracle tells the market what the collateral is worth. A wrong price means loans that are not covered.',
+    description: 'The oracle supplies the price of the collateral to the market. An incorrect price may leave loans insufficiently covered.',
     flaggedWarnings: list(['unrecognized_oracle', 'incorrect_oracle_configuration'], 'Low quality warnings', 'A market whose oracle carries one of these Morpho warnings is low quality.'),
     uncertainTypes: list(['Unknown', 'CustomOracle'], 'Middle quality types', 'An oracle whose type is one of these is middle quality. A type missing from the data is ungraded. Any other type is high quality.'),
   },
@@ -129,7 +130,7 @@ export const config = {
   withdrawals: {
     label: 'Withdrawal notice (no effect on the letter)',
     description: 'A separate notice: the letter never depends on it.',
-    blockedBelow: param(0.01, 'ratio', 'Blocked withdrawals', 'Withdrawals are shown as blocked when less than this share of the vault can be withdrawn right now.'),
+    blockedBelow: param(0.01, 'ratio', 'Blocked withdrawals', 'Withdrawals are shown as blocked when less than this share of the vault can currently be withdrawn.'),
   },
 };
 

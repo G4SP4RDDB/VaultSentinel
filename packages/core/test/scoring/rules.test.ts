@@ -54,7 +54,7 @@ describe('vérification 1 : actif stable', () => {
   it.each([['NR', pharos({ grade: 'NR' })], ['null', pharos({ grade: null })], ['inconnue', pharos({ grade: 'ZZ' })], ['non couvert', null]] as const)('note %s → ungraded', (_n, ph) => {
     const c = rate({ isStablecoin: true, pharos: ph }).checks.asset;
     expect(c).toMatchObject(UNGRADED);
-    expect(c.reason).toContain('without a stability grade');
+    expect(c.reason).toContain('No stability grade');
   });
   const dep = (direction: string, endedAt: string | null = null) => ({ id: 'd', direction, peakBps: -612, startedAt: '2026-12-01', endedAt });
   it('depeg actif à la baisse → low, même sans note', () => {
@@ -71,12 +71,12 @@ describe('vérification 1 : actif stable', () => {
 describe('vérification 1 : registres et avertissement', () => {
   it('actif défaillant → low, stable ou non ; « defaulted: false » sans effet', () => {
     expect(rate(stable({ grade: 'A+' }), {}, { incidents: [incident('1:0xCOL')] }).checks.asset.quality).toBe('low');
-    expect(rate({}, {}, { incidents: [incident('1:0xcol')] }).checks.asset.reason).toContain('defaulted');
+    expect(rate({}, {}, { incidents: [incident('1:0xcol')] }).checks.asset.reason).toContain('default');
     expect(rate({}, {}, { incidents: [incident('1:0xcol', false)] }).checks.asset.quality).toBe('high');
   });
   it('suspension : par adresse, jamais par symbole ; « lifted » n’agit pas', () => {
     const c = rate({}, {}, { suspensions: [suspension('0xcol')] }).checks.asset;
-    expect(c.quality).toBe('low'); expect(c.reason).toContain('are suspended');
+    expect(c.quality).toBe('low'); expect(c.reason).toContain('suspended');
     expect(rate({}, {}, { suspensions: [suspension('0xcol', 'lifted')] }).checks.asset.quality).toBe('high');
     expect(rate({ symbol: 'OTHER' }, {}, { suspensions: [suspension('0xelse')] }).checks.asset.quality).toBe('high');
   });
@@ -105,9 +105,9 @@ describe('vérification 1 : profondeur de marché', () => {
   });
   it.each([
     ['aucun volume', { volume: vol('none', null) }, 'No trading volume'],
-    ['périmé', { volume: vol('stale', 1e9) }, 'out of date (December 10, 2026)'],
-    ['indisponible', { volume: vol('unavailable', null) }, 'volume of COL is unavailable'],
-    ['volume null', { volume: null }, 'volume of COL is unavailable'],
+    ['périmé', { volume: vol('stale', 1e9) }, 'outdated (December 10, 2026)'],
+    ['indisponible', { volume: vol('unavailable', null) }, 'volume data is unavailable'],
+    ['volume null', { volume: null }, 'volume data is unavailable'],
     ['total null', { volume: vol('ok', 1e9), collateralTotalUsd: null }, 'total amount'],
     ['volume 0', { volume: vol('ok', 0) }, 'is zero'],
     ['PT', { symbol: 'PT-sUSDe-26NOV2026', name: 'PT Ethena sUSDE 26NOV2026', volume: vol('ok', 1e9) }, 'Pendle principal token'],
@@ -160,13 +160,14 @@ describe('vérification 2 : perte en cas de krach', () => {
   it('historique : 59 jours insuffisants, 60 suffisent', () => {
     const c = rate({ priceHistory: prices(59, () => 1) }).checks.crashLoss;
     expect(c).toMatchObject(UNGRADED);
-    expect(c.reason).toContain('59 days, 60 needed');
+    expect(c.reason).toContain('59 days, minimum: 60');
     expect(rate({ priceHistory: prices(60, () => 1) }).checks.crashLoss.quality).toBe('high');
   });
   it.each([['positions', { ltvHistogram: [] }], ['dette', { borrowUsd: null }], ['offre', { supplyUsd: null }], ['offre nulle', { supplyUsd: 0 }], ['bad debt', { unrealizedBadDebtUsd: null }]] as const)('%s manquante → ungraded', (_n, over) => {
     expect(rate({}, over as Partial<MarketData>).checks.crashLoss).toMatchObject(UNGRADED);
   });
   it('historique manquant mais bad debt déjà ≥ 10 % : low', () => {
+    expect(rate({}, { unrealizedBadDebtUsd: null }).checks.crashLoss.reason).toContain('bad debt could not be measured');
     expect(rate({ priceHistory: [] }, { unrealizedBadDebtUsd: 2e6 }).checks.crashLoss).toMatchObject({ quality: 'low', value: 0.2 });
   });
   it('pire baisse : fenêtre de 7 jours, sur 365 jours', () => {
@@ -231,11 +232,11 @@ describe('points de prix aberrants (séries SYNTHÉTIQUES)', () => {
     // Marché : 50 jours gardés sur 60 nécessaires → ungraded, et la raison dit ce qui a été écarté.
     const r = rate({ priceUsd: a.priceUsd, priceHistory: a.priceHistory }).checks.crashLoss;
     expect(r).toMatchObject(UNGRADED);
-    expect(r.reason).toContain('50 days, 60 needed). 30 abnormal price points were ignored.');
+    expect(r.reason).toMatch(/50 days, minimum: 60.*30 abnormal price points were excluded\./);
     // Avec assez de jours gardés : pas de chute de 99,999 %.
     const long = rate({ priceUsd: 1.074, priceHistory: prices(110, (i) => (i < 30 ? 112_000 : 1.1)) });
     expect(long.worstFall).toBe(0);
-    expect(long.checks.crashLoss.reason).toContain('30 abnormal price points were ignored');
+    expect(long.checks.crashLoss.reason).toContain('30 abnormal price points were excluded');
   });
 
   it('erreur d’unité sans prix actuel : historique insuffisant', () => {

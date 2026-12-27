@@ -42,23 +42,23 @@ const max = config.curator.pointsPerCheck.value;
   <div class="hero">
     <div>
       <h1>{name}</h1>
-      <p class="name"><Logo chain={v.chainId} /><Logo token={v.asset} />{cur && <a href={href(`curators/${cur.slug}/`)}>{cur.data.name}</a>}{morphoUrl && <a href={morphoUrl} rel="noopener noreferrer">Open on Morpho</a>}</p>
+      <p class="name"><Logo chain={v.chainId} /><Logo token={v.asset} />{cur && <a href={href(`curators/${cur.slug}/`)}>{cur.data.name}</a>}{morphoUrl && <a href={morphoUrl} rel="noopener noreferrer">View on Morpho</a>}</p>
       <div class="verdict">
         <Grade letter={s.letter} size="lg" />
         <div>
           {say && <p>{say}</p>}
           {s.letter !== null && (
-            <Tip id="how" label="How this letter is set">
-              Weighted average of the three scores out of 100: {weights}.{curator.score === null && ` ${config.axes.curator.label} is ungraded and does not count.`}{` ${letterReason(config, s)}`}
+            <Tip id="how" label="Rating calculation">
+              Weighted average of scores out of 100: {weights}.{curator.score === null && ` The curator score is ungraded and excluded.`}{` ${letterReason(config, s)}`}
             </Tip>
           )}
         </div>
       </div>
-      {wd.status === 'blocked' && <p class="alert">Withdrawals are blocked. {(wd.withdrawableUsd ?? 0) < 1 ? 'Nothing' : `Only ${fmtUsd(wd.withdrawableUsd!)}`} can be withdrawn.</p>}
+      {wd.status === 'blocked' && <p class="alert">Withdrawals are blocked. {(wd.withdrawableUsd ?? 0) < 1 ? 'No funds are' : `Only ${fmtUsd(wd.withdrawableUsd!)} is`} currently available.</p>}
       <dl class="facts">
         <div><dt>Deposits</dt><dd>{isNum(v.tvlUsd) ? fmtUsd(v.tvlUsd) : <ND />}</dd></div>
-        {wd.status !== 'blocked' && <div><dt>Available to withdraw</dt><dd>{wd.withdrawableUsd !== null ? fmtUsd(wd.withdrawableUsd) : <ND />}</dd></div>}
-        <div><dt>Net APY, not rated</dt><dd>{isNum(v.apy.current) ? fmtPct(v.apy.current, 2) : <ND />}</dd></div>
+        {wd.status !== 'blocked' && <div><dt>Available for withdrawal</dt><dd>{wd.withdrawableUsd !== null ? fmtUsd(wd.withdrawableUsd) : <ND />}</dd></div>}
+        <div><dt>Net APY (not rated)</dt><dd>{isNum(v.apy.current) ? fmtPct(v.apy.current, 2) : <ND />}</dd></div>
       </dl>
     </div>
     <Radar name={name} scores={{ collateral: collateral.score, curator: curator.score, oracle: oracle.score }} />
@@ -83,9 +83,9 @@ const max = config.curator.pointsPerCheck.value;
   })}
 
   <section aria-labelledby="curator">
-    <h2 id="curator">Curator checks</h2>
+    <h2 id="curator">Curator assessment</h2>
     <dl class="panel lines">
-      {curator.checks.map((c) => <div><dt>{c.reason}</dt><dd>{c.points === null ? 'Ungraded' : `${fmtNum(c.points, 0)} of ${fmtNum(max, 0)}`}</dd></div>)}
+      {curator.checks.map((c) => <div><dt>{c.reason}</dt><dd>{c.points === null ? 'Ungraded' : `${fmtNum(c.points, 0)} out of ${fmtNum(max, 0)}`}</dd></div>)}
     </dl>
   </section>
 </Base>

@@ -1,7 +1,7 @@
-// Display helpers for a vault page. No rating here: we only group and word what the scoring produces.
+// Display helpers for a vault page. No rating here: it only groups and words what the scoring produces.
 import type { Config } from '@morphowatcher/core/config.ts';
-import type { Check, MarketRating, Quality, VaultData, VaultMarket, VaultScore } from '@morphowatcher/core/types.ts';
-import { scoreLetter } from '@morphowatcher/core/scoring/quality.ts';
+import type { Check, Letter, MarketRating, Quality, VaultData, VaultMarket, VaultScore } from '@morphowatcher/core/types.ts';
+import { LETTERS, scoreLetter } from '@morphowatcher/core/scoring/quality.ts';
 import { fmtNum } from './format.ts';
 import { QUALITY_ORDER } from './grade.ts';
 import { siteConfig } from './site-config.ts';
@@ -39,31 +39,40 @@ export function byQuality(rows: ExposureRow[]): { quality: Quality; share: numbe
 
 /** Why a market has its quality in this vault: the checks that set it, then the currency if it does. */
 export function reasonsOf(m: VaultMarket, r: MarketRating | null, currency: Check): string[] {
-  if (!r) return ['This market is missing from the data.'];
+  if (!r) return ['This market is missing from the data. Its quality cannot be assessed.'];
   const out = Object.values(r.checks).filter((c) => c.quality === m.quality).map((c) => c.reason);
-  if (currency.quality === m.quality && m.quality !== 'high' && !out.includes(currency.reason)) out.push(`Currency of the vault: ${currency.reason}`);
+  if (currency.quality === m.quality && m.quality !== 'high' && !out.includes(currency.reason)) out.push(`Vault currency: ${currency.reason}`);
   return out;
 }
 
 /** What the letter and the headings do not say, or null. */
 export function note(cfg: Config, s: VaultScore, currency: string): string | null {
-  if (s.currency.quality === 'low') return `Every market here is low quality, because this vault lends ${currency}. ${s.currency.reason}`;
-  if (s.unreadableShare >= 0.9995) return 'We could not read where this vault lends.';
-  if (s.letter === null) return `Too much of this vault is ungraded to give it a letter (over ${fmtNum(cfg.shares.maxUngraded.value * 100, 1)}%).`;
-  if (s.idleShare >= siteConfig.cashMarkerMinShare) return 'Most of this vault is cash. Its letter can change once the curator lends the money.';
+  if (s.currency.quality === 'low') return `All markets are rated low quality because the vault lends ${currency}. ${s.currency.reason}`;
+  if (s.unreadableShare >= 0.9995) return 'The allocation of this vault could not be read. No rating can be assigned.';
+  if (s.letter === null) return `No rating can be assigned because more than ${fmtNum(cfg.shares.maxUngraded.value * 100, 1)}% of the vault is ungraded.`;
+  if (s.idleShare >= siteConfig.cashMarkerMinShare) return 'Most of this vault is held in unallocated cash. The rating may change once the curator allocates these funds.';
   return null;
 }
 
-/** How the overall score and the limit give the letter, in one or two sentences. */
+/** Letter after the limit set by collateral and oracle, before the weak curator rule. */
+export function limitedLetter(s: VaultScore): Letter | null {
+  return s.letter !== null && s.loweredByCurator ? LETTERS[LETTERS.indexOf(s.letter) - 1]! : s.letter;
+}
+
+/** How the overall score, the limit and the curator rule give the letter: one short sentence each, only when it applies. */
 export function letterReason(cfg: Config, s: VaultScore): string {
   if (s.letter === null || s.overall === null) return '';
   const A = cfg.axes;
   const { collateral, oracle } = s.axes;
   const before = scoreLetter(cfg, s.overall);
-  const base = `The average is ${fmtNum(s.overall, 1)}, which gives ${before}.`;
-  if (s.letter === before) return base;
-  const by = [collateral.letter === s.letter ? A.collateral.label.toLowerCase() : null, oracle.letter === s.letter ? A.oracle.label.toLowerCase() : null].filter((x) => x !== null);
-  return `${base} A vault never gets a better letter than its ${by.join(' or its ')}, which is ${s.letter}.`;
+  const limited = limitedLetter(s);
+  const out = [`The average of ${fmtNum(s.overall, 1)} corresponds to ${before}.`];
+  if (limited !== before) {
+    const by = [collateral.letter === limited ? A.collateral.label.toLowerCase() : null, oracle.letter === limited ? A.oracle.label.toLowerCase() : null].filter((x) => x !== null);
+    out.push(`The rating cannot exceed that of the ${by.join(' or the ')}, which is ${limited}.`);
+  }
+  if (s.loweredByCurator) out.push(`A curator score of ${fmtNum(cfg.curator.weakMax.value)} or less lowers the rating by one letter, to ${s.letter}.`);
+  return out.join(' ');
 }
 
 /** Weights used for this vault: without a curator axis, the other two share its weight. */

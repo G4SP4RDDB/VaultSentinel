@@ -4,7 +4,7 @@ import { loadData } from '../lib/data.ts';
 import { fmtDate } from '../lib/format.ts';
 import { href } from '../lib/links.ts';
 interface Props { title: string; description?: string; current?: 'vaults' | 'curators' | 'collateral' | 'methodology' | 'dependencies' | null }
-const { title, description = 'Simple A to E risk ratings for Morpho vaults on Ethereum and Base: collateral quality, curator and oracle.', current = null } = Astro.props;
+const { title, description = 'Risk ratings from A to E for Morpho vaults on Ethereum and Base, based on collateral quality, curator and oracle.', current = null } = Astro.props;
 const d = loadData();
 const nav = [
   { id: 'vaults', label: 'Vaults', path: '' },
@@ -30,7 +30,7 @@ const pageTitle = title === 'MorphoWatcher' ? title : `${title} - MorphoWatcher`
     </script>
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
+    <a class="skip" href="#main">Skip to main content</a>
     <header class="site wrap">
       <a class="brand" href={href('')}>MorphoWatcher</a>
       <nav aria-label="Main navigation">
@@ -39,7 +39,7 @@ const pageTitle = title === 'MorphoWatcher' ? title : `${title} - MorphoWatcher`
         </ul>
       </nav>
       <button type="button" id="theme-btn" hidden>Use dark theme</button>
-      <p>Independent project, not affiliated with Morpho. Data from <time datetime={d.snapshot.dataAsOf}>{fmtDate(d.snapshot.dataAsOf)}</time>.</p>
+      <p>Independent project, not affiliated with Morpho. Data as of <time datetime={d.snapshot.dataAsOf}>{fmtDate(d.snapshot.dataAsOf)}</time>.</p>
     </header>
     <main id="main" class="wrap">
       <slot />

@@ -182,6 +182,7 @@ export interface VaultScore {
   letter: Letter | null;                         // null : Ungraded
   overall: number | null;                        // moyenne pondérée des axes, 0-100
   letterBeforeLimit: Letter | null;              // lettre de `overall`, avant « jamais meilleure que le collatéral ou l'oracle »
+  loweredByCurator: boolean;                     // curateur faible : la lettre a perdu un cran (jamais vrai pour un E resté E)
   axes: { collateral: ShareAxis; curator: CuratorAxis; oracle: ShareAxis };
   shares: Shares;                                // parts du vault par qualité (toutes vérifications + monnaie) ; somme = 1
   currency: Check;                               // actif du vault
@@ -201,7 +202,7 @@ export interface ScoreOutput {
 
 ## Scoring
 
-Le site répond à une question : à quel point ce vault est-il risqué, vu la qualité de ce contre quoi il prête ? Ni le rendement ni la liquidité n'entrent dans la note. Les seuils sont dans `config.ts` ; les valeurs ci-dessous sont celles de la version 2026-12-27.2.
+Le site répond à une question : à quel point ce vault est-il risqué, vu la qualité de ce contre quoi il prête ? Ni le rendement ni la liquidité n'entrent dans la note. Les seuils sont dans `config.ts` ; les valeurs ci-dessous sont celles de la version 2026-12-27.3.
 
 ### Qualités
 
@@ -238,7 +239,9 @@ Stablecoin : même règle que ci-dessus. Autre actif : `high` sauf défaillant o
 
 Moyenne pondérée des axes : A dès 85, B dès 70, C dès 55, D dès 40, sinon E. **La lettre n'est jamais meilleure que celle du collatéral ni que celle de l'oracle.** `ungraded` (lettre null) si l'un de ces deux axes l'est, ou si plus de 20 % du vault l'est toutes vérifications confondues. Si seul le curateur est `ungraded`, les deux autres se partagent son poids.
 
-**Les poids 60 / 25 / 15 sont une proposition que l'utilisateur n'a pas confirmée.** Ils sont à un seul endroit, `config.axes`. Avec les données actuelles, la limite ci-dessus fait que l'axe curateur ne change aucune lettre.
+**Curateur faible.** Après cette limite, un score de curateur de 60 ou moins (`config.curator.weakMax`) retire une lettre. E reste E, `ungraded` reste `ungraded`, un axe curateur `ungraded` n'a aucun effet. `loweredByCurator` n'est vrai que si la lettre a réellement baissé.
+
+**Les poids 60 / 25 / 15 sont une proposition que l'utilisateur n'a pas confirmée.** Ils sont à un seul endroit, `config.axes`. Avec les données du 17 décembre 2026, l'axe curateur ne change des lettres que par la règle du curateur faible (15 vaults).
 
 ### Retraits
 

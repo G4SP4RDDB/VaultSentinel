@@ -17,18 +17,18 @@ const incidents = d.incidents
   .map((i) => ({ i, role: i.curators.find((x) => x.id === cid) }))
   .filter((x): x is { i: typeof x.i; role: NonNullable<typeof x.role> } => x.role !== undefined)
   .sort((a, b) => b.i.date.localeCompare(a.i.date));
-const IMPACT = { loss: 'Reported loss', exposed: 'Exposed, no loss quantified', no_loss: 'No loss' } as const;
+const IMPACT = { loss: 'Reported loss', exposed: 'Exposure, no quantified loss', no_loss: 'No reported loss' } as const;
 const debt = c.facts?.unrealizedBadDebtUsd ?? 0;
 const lost = c.facts?.realizedBadDebtUsd ?? 0;
 ---
-<Base title={c.data.name} current="curators" description={`Morpho vaults managed by ${c.data.name} and their risk ratings.`}>
+<Base title={c.data.name} current="curators" description={`Risk ratings of the Morpho vaults managed by ${c.data.name}.`}>
   <h1>{c.data.name}</h1>
-  {!c.data.verified && <p class="alert">Not verified by Morpho.</p>}
+  {!c.data.verified && <p class="alert">The curator is not verified by Morpho.</p>}
   <dl class="facts">
     <div><dt>Deposits</dt><dd>{isNum(c.data.aumUsd) ? fmtUsd(c.data.aumUsd) : <ND />}</dd></div>
-    <div><dt>Oldest vault</dt><dd>{c.data.oldestVaultAt !== null ? fmtUnixDate(c.data.oldestVaultAt) : <ND />}</dd></div>
-    {debt >= 1 && <div><dt>Unpaid debt</dt><dd>{c.facts!.partial && 'at least '}{fmtUsd(debt)}</dd></div>}
-    {lost >= 1 && <div><dt>Past losses</dt><dd>{c.facts!.partial && 'at least '}{fmtUsd(lost)}</dd></div>}
+    <div><dt>Oldest tracked vault</dt><dd>{c.data.oldestVaultAt !== null ? fmtUnixDate(c.data.oldestVaultAt) : <ND />}</dd></div>
+    {debt >= 1 && <div><dt>Existing bad debt</dt><dd>{c.facts!.partial && 'at least '}{fmtUsd(debt)}</dd></div>}
+    {lost >= 1 && <div><dt>Realized losses</dt><dd>{c.facts!.partial && 'at least '}{fmtUsd(lost)}</dd></div>}
   </dl>
 
   {vs.length > 0 && (

@@ -2,7 +2,7 @@
 
 Notes de risque, de A à E, des vaults [Morpho](https://morpho.org) sur Ethereum et Base, pour un particulier qui n’a pas le temps d’étudier chaque vault.
 
-Chaque marché est de qualité haute, moyenne ou basse selon trois vérifications (actif en collatéral, perte en cas de krach, oracle), ou « Ungraded » si les données manquent. Chaque vault a trois axes sur 100 : qualité du collatéral (60 %), curateur (25 %), oracle (15 %). Leur moyenne donne la lettre, qui n’est jamais meilleure que celle du collatéral ou de l’oracle. Au-delà de 20 % d’argent non noté, le vault n’a pas de lettre. Ces poids sont une proposition, réglable dans `packages/core/src/config.ts`.
+Chaque marché est de qualité haute, moyenne ou basse selon trois vérifications (actif en collatéral, perte en cas de krach, oracle), ou « Ungraded » si les données manquent. Chaque vault a trois axes sur 100 : qualité du collatéral (60 %), curateur (25 %), oracle (15 %). Leur moyenne donne la lettre, qui n’est jamais meilleure que celle du collatéral ou de l’oracle. Un curateur à 60 ou moins retire ensuite une lettre (E reste E ; curateur « Ungraded » : aucun effet). Au-delà de 20 % d’argent non noté, le vault n’a pas de lettre. Ces poids sont une proposition ; poids et seuils se règlent dans `packages/core/src/config.ts`.
 
 Le rendement et la liquidité n’ont aucun effet sur la note ; les retraits bloqués sont signalés à part. Le site est statique, en anglais, sans traceur ni police externe.
 

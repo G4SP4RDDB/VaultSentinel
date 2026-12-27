@@ -152,6 +152,7 @@ export interface VaultScore {
   letter: Letter | null;                         // null : Ungraded
   overall: number | null;                        // moyenne pondérée des axes, 0-100
   letterBeforeLimit: Letter | null;              // lettre de `overall`, avant « jamais meilleure que le collatéral ou l'oracle »
+  loweredByCurator: boolean;                     // curateur faible : la lettre a perdu un cran (jamais vrai pour un E resté E)
   axes: { collateral: ShareAxis; curator: CuratorAxis; oracle: ShareAxis };
   shares: Shares;                                // parts du vault par qualité (toutes vérifications + monnaie) ; somme = 1
   currency: Check;                               // actif du vault

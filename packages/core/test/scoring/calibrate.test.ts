@@ -17,7 +17,8 @@ it('calibrate : toutes les sections, raisons, effet des poids', () => {
   expect(md).toContain('| E | 1 | 50% | $10M | 50% |');
   expect(md).toContain('| Ungraded | 1 | 50% | $10M | 50% |');
   expect(md).toContain('oracle » : 1 vault(s)');
+  expect(md).toContain('curateur faible (score de 60 ou moins) : 0 vault(s)');
   expect(md).toContain('60/25/15');
-  expect(md).toContain('| C\\|OL/USDC | $10M | 1 | The trading volume of C\\|OL is unavailable. |');
+  expect(md).toContain('| C\\|OL/USDC | $10M | 1 | Trading volume data is unavailable. Market liquidity cannot be assessed. |');
   expect(md).toContain('2 vault(s) dont moins');
 });

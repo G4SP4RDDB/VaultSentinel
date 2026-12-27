@@ -1,4 +1,4 @@
-// Text and links of our hand-kept registries. The stability source is named on the collateral pages only:
+// Text and links of the manually maintained registries. The stability source is named on the collateral pages only:
 // elsewhere its name and its links become "external source" (scripts/check-names.mjs checks the built site).
 import { neutralSourceText } from './methodology.ts';
 import { safeUrl } from './links.ts';

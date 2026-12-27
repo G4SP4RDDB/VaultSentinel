@@ -1,4 +1,4 @@
-// Note d'un vault : trois axes (collatéral, curateur, oracle), moyenne pondérée, lettre bornée par le collatéral et l'oracle.
+// Note d'un vault : trois axes (collatéral, curateur, oracle), moyenne pondérée, lettre bornée par le collatéral et l'oracle, puis abaissée d'un cran si le curateur est faible.
 import type { Config } from '../config.js';
 import type { Key, MarketRating, Quality, ShareAxis, Shares, VaultData, VaultMarket, VaultScore, Withdrawals } from '../types.js';
 import { market, type Ctx } from './context.js';
@@ -62,9 +62,9 @@ export function rateVault(ctx: Ctx, v: VaultData, ratings: Record<Key, MarketRat
 
   const shares = sharesOf(cfg, [...markets, ...rest]);
   const overall = overallScore(cfg, { collateral: collateral.score, curator: curator.score, oracle: oracle.score });
-  const letter = finalLetter(cfg, overall, collateral.letter, oracle.letter, shares);
+  const { letter, loweredByCurator } = finalLetter(cfg, { overall, collateral: collateral.letter, oracle: oracle.letter, curator: curator.score, shares });
   return {
-    key: v.key, letter, overall: letter === null ? null : overall, letterBeforeLimit: letter === null ? null : scoreLetter(cfg, overall!),
+    key: v.key, letter, overall: letter === null ? null : overall, letterBeforeLimit: letter === null ? null : scoreLetter(cfg, overall!), loweredByCurator,
     axes: { collateral, curator, oracle }, shares, currency, idleShare: idle, unreadableShare: unreadable, markets, withdrawals: withdrawalsOf(ctx, v),
   };
 }
