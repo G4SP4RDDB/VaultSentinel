@@ -1,10 +1,10 @@
 # MorphoWatcher
 
-Notes de risque, de A+ à F, des vaults [Morpho](https://morpho.org) sur Ethereum et Base.
+Notes de risque, de A à E, des vaults [Morpho](https://morpho.org) sur Ethereum et Base, pour un particulier qui n’a pas le temps d’étudier chaque vault.
 
-Chaque vault part de 100. Trois axes (collatéral, rendement, curateur) retirent des points ; chaque point retiré correspond à une alerte lisible, et la page du vault montre le calcul complet : `100 − Σ points = note`, plafonds compris. Le site est statique, en anglais, sans traceur ni police externe.
+Chaque marché est de qualité haute, moyenne ou basse selon trois vérifications (actif en collatéral, perte en cas de krach, oracle), ou « Ungraded » si les données manquent. Chaque vault a trois axes sur 100 : qualité du collatéral (60 %), curateur (25 %), oracle (15 %). Leur moyenne donne la lettre, qui n’est jamais meilleure que celle du collatéral ou de l’oracle. Au-delà de 20 % d’argent non noté, le vault n’a pas de lettre. Ces poids sont une proposition, réglable dans `packages/core/src/config.ts`.
 
-La liquidité n’est pas notée pour l’instant (`config.useLiquidityScores = false`, Révision 3, R6) : les poids des trois autres axes sont ramenés à 100 % (collatéral 35/75, rendement 20/75, curateur 20/75), la note ne dépend plus du montant déposé et le site n’a plus de sélecteur de position. Le montant retirable et l’utilisation restent affichés comme données, sans points. Une bonne note ne dit donc rien de la vitesse à laquelle on peut retirer.
+Le rendement et la liquidité n’ont aucun effet sur la note ; les retraits bloqués sont signalés à part. Le site est statique, en anglais, sans traceur ni police externe.
 
 Ceci n’est pas un conseil financier. Projet indépendant, sans lien avec Morpho.
 
@@ -29,7 +29,7 @@ Variables du build du site :
 
 | Variable | Rôle | Défaut |
 | --- | --- | --- |
-| `MW_DATA_DIR` | dossier contenant `snapshot.json`, `scores.json`, `incidents.json` | `data/` à la racine |
+| `MW_DATA_DIR` | dossier contenant `snapshot.json`, `scores.json`, `incidents.json`, `suspensions.json` | `data/` à la racine |
 | `MW_BASE` | sous-chemin de publication, par ex. `/morphowatcher/` | `/` |
 | `MW_SITE` | URL publique du site (facultative) | aucune |
 
@@ -39,14 +39,15 @@ Le build échoue avec un message explicite si un fichier de données manque, est
 
 ```
 packages/core/        collecte, normalisation et scoring (TypeScript)
-  src/config.ts       tous les paramètres du scoring ; la page Méthodologie en est générée
+  src/config.ts       tous les paramètres du scoring ; la page Méthodologie y lit ses chiffres
   src/types.ts        contrat des données (voir docs/ARCHITECTURE.md)
 apps/web/             site Astro 100 % statique
-  src/lib/            lecture des données, formatage, liens validés, décomposition de la note
+  src/lib/            lecture des données, formatage, liens validés, logos, textes des fiches
   src/pages/          vaults, vaults/{chaîne}/{adresse}, curators, dependencies, collateral, methodology
   test/               tests du site (vitest)
 data/
   incidents.json      registre éditorial des incidents, sources citées
+  suspensions.json    registre des retraits suspendus, sources citées
   history/prices/     historique de prix versionné, complété à chaque exécution
   cache/              cache HTTP (non versionné, conservé entre exécutions par la CI)
   snapshot.json       sortie de fetch
@@ -59,21 +60,21 @@ docs/ARCHITECTURE.md  contrat entre les modules et règles de scoring
 
 - **API REST Morpho** (`api.morpho.org`) : vaults V1 et V2, allocations, marchés, positions des emprunteurs, oracles, curateurs.
 - **API GraphQL Morpho** : historique de prix (amorçage), avertissements Morpho, type d’oracle, part des rewards.
-- **Pharos** (`pharos.watch`, licence MIT) : notes de stabilité des stablecoins, DEWS, depegs. Merci à ses auteurs. Elles ne sont pas auditées par MorphoWatcher. Sur le site, le nom de Pharos et les liens vers la fiche de chaque stablecoin n’apparaissent que sur la page Collateral ; ailleurs, ces notes apparaissent comme « note de stabilité, source externe ». `apps/web/scripts/check-names.mjs` fait échouer le build si le nom apparaît sur une autre page.
-- **CoinGecko** et **DexScreener** : volume d’échange sur 24 h de chaque collatéral (affiché à titre d’information, sans points, tant que la liquidité n’est pas notée).
-- **KyberSwap** : quotes de slippage pour la sortie du collatéral, affichées à titre d’information (sans effet sur la note).
-- **Registre d’incidents** (`data/incidents.json`) : éditorial, chaque entrée cite ses sources.
+- **Pharos** (`pharos.watch`, licence MIT) : notes de stabilité des stablecoins, DEWS, depegs. Merci à ses auteurs. Elles ne sont pas auditées par MorphoWatcher. Sur le site, le nom de Pharos et les liens vers la fiche de chaque stablecoin n’apparaissent que sur les pages Collateral ; ailleurs, le site parle seulement de « note de stabilité ». `apps/web/scripts/check-names.mjs` fait échouer le build si le nom apparaît sur une autre page.
+- **CoinGecko** et **DexScreener** : volume d’échange sur 24 h de chaque collatéral (entre dans la profondeur de marché des actifs non stables).
+- **KyberSwap** : quotes de slippage pour la sortie du collatéral, collectées mais ni notées ni affichées.
+- **Registres** (`data/incidents.json`, `data/suspensions.json`) : tenus à la main, chaque entrée cite ses sources.
 
-L’état de chaque source à la date des données est affiché sur la page Méthodologie.
+Une source indisponible à la date des données est signalée sur la page Méthodologie.
 
 ## Limites
 
-- L’API GraphQL Morpho ferme le **31 janvier 2027**. Ensuite, les avertissements Morpho, le type d’oracle et les rewards deviennent indisponibles (« n. d. » sur le site, pénalité « donnée indisponible » dans le scoring). L’historique de prix continue par ajout quotidien depuis l’API REST.
+- **L’API GraphQL Morpho ferme le 31 janvier 2027.** Le type d’oracle et les avertissements deviennent alors indisponibles : sans autre source, la vérification de l’oracle n’est plus possible et **tout vault qui prête devient « Ungraded »**. L’historique de prix continue par ajout quotidien depuis l’API REST.
 - **Ethereum et Base seulement.**
-- Les collatéraux stables sont notés par leur note de stabilité (Pharos, quotidienne, non auditée par nous) ; les autres par leur seule volatilité (le volume d’échange est affiché sans être noté).
-- Les stablecoins absents de Pharos sont listés comme « non couverts » et pénalisés comme tels.
-- La liquidité n’est pas notée pour l’instant : une bonne note ne dit rien de la vitesse de retrait ; en panique, même une petite position peut rester bloquée si le vault n’a presque rien de retirable.
-- Le registre d’incidents n’est pas exhaustif.
+- Les seuils et les poids sont des choix, non calibrés sur des pertes passées. Deux vaults presque identiques peuvent tomber de part et d’autre d’un seuil.
+- Une lettre n’est pas une probabilité de perte. Elle décrit l’allocation du jour, que le curateur peut changer.
+- Les notes de stabilité viennent d’un tiers et ne sont pas auditées par nous.
+- Les registres d’incidents et de suspensions ne sont pas exhaustifs.
 
 ## Publier sur GitHub Pages
 

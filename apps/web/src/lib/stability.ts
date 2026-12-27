@@ -1,4 +1,4 @@
-// Detail of an external stability score (Revision 4, R10), from core's PharosBreakdown, laid out as the
+// Detail of an external stability score, from core's PharosBreakdown, laid out as the
 // rows of a table whose arithmetic lands on the published score:
 //   pillars (weight × score) → weighted mean → headroom → × peg multiplier → − deployment
 //   → + adjustments → pre-cap score → caps → final score (rounded).

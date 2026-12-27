@@ -1,6 +1,4 @@
 ---
-// Missing value: never 0. The reason is shown when known.
-interface Props { reason?: string | null; short?: boolean }
-const { reason = null, short = false } = Astro.props;
+// Missing value: never shown as 0.
 ---
-<span class="nd" title={reason ?? 'not available in the data for this date'}>n/a{reason && !short && <span class="nd-why"> ({reason})</span>}</span>
+<span class="nd">n/a</span>

@@ -1,4 +1,4 @@
-// data/suspensions.json: hand-kept registry of suspended instant withdrawals (ARCHITECTURE R9).
+// data/suspensions.json: hand-kept registry of suspended instant withdrawals.
 // Strict validation: unknown keys, bad dates, non-lowercase addresses, duplicate ids or assets,
 // a `since` after `checkedAt`, or a `checkedAt` in the future are errors, never silently fixed.
 

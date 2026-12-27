@@ -1,314 +1,67 @@
 ---
-// The only page where the stability source is named and linked (Revision 3, R7); scripts/check-names.mjs enforces it.
+// The collateral pages are the only ones where the stability source is named and linked; scripts/check-names.mjs enforces it.
 import Base from '../layouts/Base.astro';
-import VolumeCell from '../components/VolumeCell.astro';
+import Filter from '../components/Filter.astro';
+import Logo from '../components/Logo.astro';
 import ND from '../components/ND.astro';
-import AssetRef from '../components/AssetRef.astro';
-import ScoreMeter from '../components/ScoreMeter.astro';
-import Expand from '../components/Expand.astro';
-import { config } from '@morphowatcher/core/config.ts';
+import Quality from '../components/Quality.astro';
 import { loadData } from '../lib/data.ts';
-import { breakdownBy, collateralPath, collateralRowsCached, TYPE_LABEL, TYPES, type CollateralRow } from '../lib/collateral.ts';
-import { BAND_LABEL, BANDS, bandOf } from '../lib/score-band.ts';
-import { nonStableFormula } from '../lib/explain.ts';
-import { fmtDateTime, fmtNum, fmtPct, fmtUsd } from '../lib/format.ts';
-import { chainName, href, morphoMarketUrl, safeUrl, splitKey, vaultPath } from '../lib/links.ts';
+import { collateralPath, collateralRowsCached, TYPE_LABEL, TYPES } from '../lib/collateral.ts';
+import { fmtUsd } from '../lib/format.ts';
+import { QUALITY_ORDER, QUALITY_WORD } from '../lib/grade.ts';
+import { chainName, href, splitKey } from '../lib/links.ts';
+import { siteConfig } from '../lib/site-config.ts';
 
 const d = loadData();
-const NS = config.collateral.nonStable;
 const rows = [...collateralRowsCached(d)].sort((a, b) => (b.depositedUsd ?? -1) - (a.depositedUsd ?? -1) || a.symbol.localeCompare(b.symbol, 'en'));
-const n = (x: number | null) => (x !== null && Number.isFinite(x) ? String(x) : '');
-const volSrc = d.sourceStatus('coingecko') ?? d.sourceStatus('dexscreener');
-const vaultsOf = (r: CollateralRow) => r.vaults.map((k) => d.vaultByKey.get(k)).filter((x) => x !== undefined).sort((a, b) => (b.data.tvlUsd ?? 0) - (a.data.tvlUsd ?? 0));
-
-const totalUsd = rows.reduce((t, r) => t + (r.depositedUsd ?? 0), 0);
-const noAmount = rows.filter((r) => r.depositedUsd === null).length;
-const distinct = new Set(rows.map((r) => (r.chainsOfAsset > 1 && r.volume?.id ? `cg:${r.volume.id}` : r.key))).size;
-const multi = rows.filter((r) => r.chainsOfAsset > 1);
-const byType = breakdownBy(rows, TYPES, (r) => r.type);
-const byBand = breakdownBy(rows, BANDS, (r) => bandOf(r.score));
-const share = (x: number) => (totalUsd > 0 ? x / totalUsd : 0);
-const chains = [...new Set(rows.map((r) => r.chainId))].sort((a, b) => a - b);
-const stables = rows.filter((r) => r.stable);
-const withPage = stables.filter((r) => r.extUrl !== null).length;
-const others = rows.filter((r) => r.type === 'other');
-const F = nonStableFormula();
-// Markets of each collateral and the vaults lending in each (R11: rows open on their markets).
-const mktsOf = new Map<string, (typeof d.snapshot.markets)[string][]>();
-for (const m of Object.values(d.snapshot.markets)) if (m.collateral) { const l = mktsOf.get(m.collateral) ?? []; l.push(m); mktsOf.set(m.collateral, l); }
-for (const l of mktsOf.values()) l.sort((x, y) => (y.supplyUsd ?? -1) - (x.supplyUsd ?? -1));
-const lendersOf = new Map<string, { key: string; name: string; share: number }[]>();
-for (const v of d.vaults) for (const ms of v.score.markets) if (ms.share > 0) { const l = lendersOf.get(ms.market) ?? []; l.push({ key: v.data.key, name: v.data.name || v.data.address, share: ms.share }); lendersOf.set(ms.market, l); }
-const scoreOf = new Map<string, number>();
-for (const v of d.vaults) for (const ms of v.score.markets) if (!scoreOf.has(ms.market)) scoreOf.set(ms.market, ms.score);
-const suspended = rows.filter((r) => r.suspension !== null);
-const dayOf = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : iso; };
-const days = (x: number) => fmtNum(x, x >= 10 ? 0 : 1);
-const segs = byBand.filter((b) => b.usd > 0);
-const segLabel = byBand.map((b) => `${BAND_LABEL[b.key]}: ${fmtUsd(b.usd)}, ${b.n} assets`).join('; ');
+const chains = [...new Set(rows.map((r) => r.chainId))].sort((a, b) => a - b).map((c) => ({ value: String(c), label: chainName(c) }));
 ---
-<Base title="Collateral" current="collateral" description="Every collateral asset of the tracked Morpho vaults, by type and score: trading volume and deposit / volume for non-stable assets, Pharos stability score for stablecoins.">
+<Base title="Collateral" current="collateral" description="The assets that borrowers leave as a guarantee in Morpho vaults, and their quality.">
   <h1>Collateral</h1>
-  <p class="lede">
-    Every asset used as collateral in the markets of the tracked vaults, identified by address and chain, with its score out of 100.
-  </p>
-  <p class="scale-note">
-    <strong>Two different measures on the same 0–100 scale.</strong>{' '}
-    A <strong>non-stable asset</strong> is scored by MorphoWatcher on how easily it trades: {F.score} (<a href={href('methodology/#r-non-stable')}>rule</a>). Volatility is shown as data and does not count.
-    Pendle PTs and assets without a reliable 24 h volume are "Not rated".
-    A <strong>stablecoin</strong> shows the stability score and grade published by <a href="https://pharos.watch/" rel="noopener noreferrer" target="_blank">Pharos ↗</a>, an external source we do not audit (<a href={href('methodology/#r-stability')}>how it is used</a>).
-    The two are not comparable: 60 for a stablecoin and 60 for ETH do not mean the same thing.
-  </p>
-  <ul class="band-legend" aria-label="Score bands">
-    {BANDS.map((b) => <li class={`b-${b}`}><span class="sw" aria-hidden="true"></span><span>{BAND_LABEL[b]}{b === 'none' && <span class="muted">: no score, never counted as 0</span>}</span></li>)}
-  </ul>
-
-  <div class="cs-grid">
-    <section class="cs-box" aria-labelledby="sum-type">
-      <h2 id="sum-type">By type</h2>
-      <div class="cs-kpi">
-        <div><b>{rows.length}</b><span>collateral tokens ({distinct} assets once multi-chain tokens are merged)</span></div>
-        <div><b>{fmtUsd(totalUsd)}</b><span>deposited as collateral{noAmount > 0 && <> ({noAmount} without a known amount)</>}</span></div>
-      </div>
-      <table>
-        <thead><tr><th scope="col">Type</th><th scope="col" class="num">Assets</th><th scope="col" class="num">Deposited</th><th scope="col" class="num">Share</th></tr></thead>
+  <p>What borrowers leave as a guarantee. Stablecoin grades come from <a href="https://pharos.watch/" rel="noopener noreferrer">Pharos</a>.</p>
+  <div data-list-root>
+    <form class="filters" role="search" aria-label="Filter the collateral" hidden>
+      <label class="wide">Search<input type="search" name="q" autocomplete="off" spellcheck="false" /></label>
+      <Filter name="quality" label="Quality" options={QUALITY_ORDER.map((q) => ({ value: q, label: QUALITY_WORD[q] }))} />
+      <Filter name="type" label="Type" options={TYPES.map((t) => ({ value: t, label: TYPE_LABEL[t] }))} />
+      <Filter name="chain" label="Chain" options={chains} />
+      <Filter name="sort" label="Sort" class="m-only" options={[
+        { value: 'dep:desc', label: 'Deposited, largest first' }, { value: 'dep:asc', label: 'Deposited, smallest first' },
+        { value: 'qual:asc', label: 'Quality, low first' }, { value: 'qual:desc', label: 'Quality, high first' },
+        { value: 'name:asc', label: 'Name, A to Z' }, { value: 'name:desc', label: 'Name, Z to A' },
+      ]} />
+      <button type="reset">Clear filters</button>
+    </form>
+    <div class="panel">
+      <table class="rows coll" data-list={siteConfig.listRows} data-sort="dep:desc">
+        <thead>
+          <tr>
+            <th scope="col" data-key="name" data-type="text" data-first="asc"><button type="button">Asset</button></th>
+            <th scope="col" data-key="qual" data-first="asc"><button type="button">Quality</button></th>
+            <th scope="col">Reason</th>
+            <th scope="col" class="num" data-key="dep" aria-sort="descending"><button type="button">Deposited</button></th>
+          </tr>
+        </thead>
         <tbody>
-          {byType.map((t) => (
-            <tr>
-              <th scope="row">{TYPE_LABEL[t.key]}</th>
-              <td class="num">{t.n}</td>
-              <td class="num">{fmtUsd(t.usd)}</td>
-              <td class="num">{fmtPct(share(t.usd), share(t.usd) < 0.1 ? 1 : 0)}<span class="shbar" aria-hidden="true"><span style={`width:${(share(t.usd) * 100).toFixed(2)}%`}></span></span></td>
+          {rows.map((r) => (
+            <tr data-f-type={r.type} data-f-chain={String(r.chainId)} data-f-quality={r.quality}
+              data-q={[r.symbol, r.asset?.name ?? '', splitKey(r.key).address, TYPE_LABEL[r.type]].join(' ').toLowerCase()}
+              data-k-name={r.symbol.toLowerCase()} data-k-dep={r.depositedUsd !== null ? String(r.depositedUsd) : ''}
+              data-k-qual={r.quality === 'ungraded' ? '' : String(['low', 'middle', 'high'].indexOf(r.quality))}>
+              <td><span class="name"><a class="row-link" href={href(collateralPath(r.key))}>{r.symbol}</a><Logo chain={r.chainId} /></span></td>
+              <td><Quality quality={r.quality} /></td>
+              <td class="why">{r.reasons[0]}</td>
+              <td class="num go" data-l="Deposited">{r.depositedUsd !== null ? fmtUsd(r.depositedUsd) : <ND />}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p class="small muted">
-        Type from the data attached to each address: stablecoin identification, BTC and ETH tags of Morpho's token record, Pendle PTs by the symbol and name of the same record (both "PT-…-maturity").
-        Anything else is in "Other" ({others.length}), including staked or wrapped tokens without a BTC or ETH tag.
-      </p>
-    </section>
-    <section class="cs-box" aria-labelledby="sum-band">
-      <h2 id="sum-band">By score band</h2>
-      <div class="segbar" role="img" aria-label={`Dollars deposited by score band. ${segLabel}.`}>
-        {segs.map((b) => <span class={`b-${b.key}`} style={`flex:${b.usd} 1 0`} title={`${BAND_LABEL[b.key]}: ${fmtUsd(b.usd)} (${fmtPct(share(b.usd), 0)}), ${b.n} assets`}></span>)}
-      </div>
-      <ul class="seg-legend">
-        {byBand.map((b) => (
-          <li class={`b-${b.key}`}>
-            <span><span class="sw" aria-hidden="true"></span>{BAND_LABEL[b.key]}</span>
-            <span class="n">{fmtUsd(b.usd)}</span>
-            <span class="n muted">{fmtPct(share(b.usd), share(b.usd) < 0.1 ? 1 : 0)}</span>
-            <span class="n muted">{b.n} assets</span>
-          </li>
-        ))}
-      </ul>
-      <p class="small muted">
-        Dollars deposited as collateral. A token on several chains ({multi.length} rows) counts each chain's markets once, so nothing is counted twice.
-        Non-stable and stable scores are different measures: this split shows where the deposits sit on each scale, not one ranking.
-      </p>
-    </section>
+    </div>
+    <p class="none" role="status" hidden>No asset matches these filters.</p>
+    <button type="button" class="show-all" data-what="assets" hidden></button>
   </div>
-
-  <h2 id="all">All collateral</h2>
-  <ul class="small">
-    <li><strong>Non-stable score</strong> = {F.score}. Volume part = {F.volume}, V = 24 h volume. Deposit / volume part = {F.ratio}, R = deposited on all chains / 24 h volume, in days of volume. The score belongs to the asset: it is the same in every market where it backs loans.</li>
-    <li><strong>Not rated</strong>: Pendle PTs and non-stable assets with no reliable 24 h volume (none found, only a cached value, unavailable). They lose no points themselves; a vault with more than {fmtPct(config.vaultCaps.collateralNotRated.minShare.value, 0)} on them is capped (<a href={href('methodology/#r-cap-not-rated')}>rule</a>).</li>
-    <li><strong>Stablecoin score</strong> = stability score (0–100) and grade from Pharos. {withPage} of the {stables.length} stablecoins have a Pharos page; the others say "No external page".</li>
-    <li><strong>Deposited</strong>: collateral in the tracked markets on that chain. <strong>Ratio R</strong> = deposited on all chains / 24 h volume, the days of volume it would take to sell it all.</li>
-    <li><strong>Withdrawals suspended</strong>: assets listed in our hand-kept registry of suspended withdrawals or redemptions{suspended.length > 0 ? <> ({suspended.length} here)</> : d.suspensions === null ? <> (registry unavailable at this date)</> : <> (none at this date)</>}. A vault with more than {fmtPct(config.vaultCaps.withdrawalsSuspended.minShare.value, 0)} on them is capped (<a href={href('methodology/#r-cap-suspended')}>rule</a>).</li>
-    <li>Volumes: <a href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a> (global, CEX and DEX), otherwise <a href="https://dexscreener.com" rel="noopener noreferrer">DexScreener</a> (DEX only). Data as of {fmtDateTime(d.snapshot.dataAsOf)}.{volSrc && volSrc.status !== 'ok' && <> Volume source {volSrc.status === 'partial' ? 'partial' : 'unavailable'} at this date.</>}</li>
-  </ul>
-
-  <noscript><p class="noscript">Filters and sorting require JavaScript. Without it, the full table is still readable, sorted by amount deposited.</p></noscript>
-  <form class="filters coll-filters" id="cfilters" role="search" aria-label="Filter the collateral" hidden>
-    <label class="f-search">Search
-      <input type="search" name="q" placeholder="symbol, name, address" autocomplete="off" spellcheck="false" />
-    </label>
-    <label>Type
-      <select name="type">
-        <option value="">All</option>
-        {byType.map((t) => <option value={t.key}>{TYPE_LABEL[t.key]} ({t.n})</option>)}
-      </select>
-    </label>
-    <label>Chain
-      <select name="chain">
-        <option value="">All</option>
-        {chains.map((c) => <option value={String(c)}>{chainName(c)} ({rows.filter((r) => r.chainId === c).length})</option>)}
-      </select>
-    </label>
-    <label>Score band
-      <select name="band">
-        <option value="">All</option>
-        {byBand.map((b) => <option value={b.key}>{BAND_LABEL[b.key]} ({b.n})</option>)}
-      </select>
-    </label>
-    <label>Sort
-      <select name="sort">
-        <option value="dep:desc">Deposited, largest first</option>
-        <option value="score:asc">Lowest scores first</option>
-        <option value="score:desc">Highest scores first</option>
-        <option value="vol:desc">24 h volume, largest first</option>
-        <option value="ratio:desc">Ratio R, highest first</option>
-        <option value="nv:desc">Most vaults first</option>
-        <option value="sym:asc">Symbol, A → Z</option>
-        <option value="" hidden>Column header order</option>
-      </select>
-    </label>
-    <button type="reset">Clear</button>
-  </form>
-  <p class="count" id="ccount" aria-live="polite">{rows.length} assets</p>
-
-  <Expand target="ctable" label="collateral rows" />
-  <div class="tbl-wrap coll-wrap">
-    <table data-sortable class="coll coll-all xt" id="ctable">
-      <caption class="sr-only">All collateral assets. Score out of 100: trading volume and deposit / volume for non-stable assets, stability score from Pharos for stablecoins (two different measures).</caption>
-      <thead>
-        <tr>
-          <th scope="col" data-key="sym" data-type="text" data-first="asc"><button type="button" class="sort">Asset</button></th>
-          <th scope="col" data-key="chain" data-type="text" data-first="asc"><button type="button" class="sort">Chain</button></th>
-          <th scope="col" data-key="score" data-first="asc"><button type="button" class="sort">Score</button> <span class="mkt-ref">0–100, two measures</span></th>
-          <th scope="col">Basis</th>
-          <th scope="col" class="num" data-key="dep" aria-sort="descending"><button type="button" class="sort">Deposited</button></th>
-          <th scope="col" class="num" data-key="vol"><button type="button" class="sort">24 h volume</button></th>
-          <th scope="col" class="num" data-key="ratio" data-first="desc"><button type="button" class="sort">Ratio R</button></th>
-          <th scope="col" class="num" data-key="nv"><button type="button" class="sort">Vaults</button></th>
-        </tr>
-      </thead>
-        {rows.map((r) => {
-          const vs = vaultsOf(r);
-          const ph = r.asset?.pharos ?? null;
-          return (
-            <tbody class="xg" data-type={r.type} data-chain={String(r.chainId)} data-band={bandOf(r.score)}
-                data-q={[r.symbol, r.asset?.name ?? '', splitKey(r.key).address, TYPE_LABEL[r.type], r.suspension ? 'suspended' : ''].join(' ').toLowerCase()}
-                data-k-sym={r.symbol.toLowerCase()} data-k-chain={chainName(r.chainId)} data-k-score={n(r.score)} data-k-dep={n(r.depositedUsd)}
-                data-k-vol={n(r.volume?.usd24h ?? null)} data-k-ratio={n(r.ratio)} data-k-nv={String(vs.length)}>
-            <tr class="xs">
-              <td><span class="x-name"><button type="button" class="xbtn" aria-expanded="false" aria-controls={`cd-${r.key.replace(':', '-')}`} hidden><span class="chev" aria-hidden="true"></span><span class="sr-only">Show the markets of {r.symbol} on {chainName(r.chainId)}</span></button>
-                <span><AssetRef assetKey={r.key} page /><span class="type">{TYPE_LABEL[r.type]}</span>
-                <a class="x-view" href={href(collateralPath(r.key))}>View collateral →</a></span></span>
-                {r.suspension && <span class="tag tag-susp" title={`${r.suspension.summary} Checked ${dayOf(r.suspension.checkedAt)}.`}>⏸ Withdrawals suspended since {dayOf(r.suspension.since)}</span>}
-                {r.suspension && r.suspension.sources.map((x) => { const u = safeUrl(x.url); return u ? <a class="mkt-ref" href={u} rel="noopener noreferrer" target="_blank">{x.title} ↗</a> : null; })}
-              </td>
-              <td class="chain-c">{chainName(r.chainId)}</td>
-              <td class="score-c"><ScoreMeter score={r.score} grade={r.grade} measure={r.stable ? 'Pharos stability score' : 'Collateral score (volume and deposit / volume)'} reason={r.unrated} />{r.score === null && r.unrated && <span class="mkt-ref">{r.unrated}</span>}</td>
-              <td class="small basis-c">
-                {r.stable ? (
-                  <>
-                    Stability (Pharos){ph?.activeDepeg && <> <span class="sev sev-critical">depeg</span></>}<br />
-                    {r.extUrl ? <a class="ext" href={r.extUrl} target="_blank" rel="noopener noreferrer">Pharos ↗</a> : <span class="muted">No external page</span>}
-                  </>
-                ) : (
-                  <>
-                    {r.parts ? (
-                      <>
-                        Volume {fmtUsd(r.parts.volumeUsd)} → <strong>{fmtNum(r.parts.volumePart, 0)}</strong><br />
-                        Deposit = {days(r.parts.ratio)} d of volume → <strong>{fmtNum(r.parts.ratioPart, 0)}</strong>
-                      </>
-                    ) : <span class="muted">–</span>}
-                    {r.annualVol !== null && <span class="mkt-ref">volatility {fmtPct(r.annualVol, r.annualVol < 0.1 ? 1 : 0)} / yr{r.loanSymbol && <> against {r.loanSymbol}</>} (data, not scored)</span>}
-                  </>
-                )}
-              </td>
-              <td class="num"><span class="lbl-m">Deposited</span>{r.depositedUsd !== null ? fmtUsd(r.depositedUsd) : <ND short />}{r.chainsOfAsset > 1 && r.totalUsd !== null && <span class="mkt-ref">{fmtUsd(r.totalUsd)} on all chains</span>}</td>
-              <td class="num"><span class="lbl-m">24 h volume</span><VolumeCell volume={r.volume} chainId={r.chainId} /></td>
-              <td class="num"><span class="lbl-m">Ratio R</span>{r.ratio !== null ? fmtNum(r.ratio, 2) : <ND short />}</td>
-              <td class="num"><span class="lbl-m">Vaults</span>{vs.length}</td>
-            </tr>
-            <tr class="xd" id={`cd-${r.key.replace(':', '-')}`}>
-              <td colspan="8">
-                <div class="xd-in">
-                  <p class="xd-note">{(mktsOf.get(r.key) ?? []).length} tracked market{(mktsOf.get(r.key) ?? []).length === 1 ? '' : 's'} with {r.symbol} as collateral on {chainName(r.chainId)}. <a href={href(collateralPath(r.key))}>Score breakdown and data →</a></p>
-                  <div class="tbl-wrap">
-                    <table>
-                      <thead><tr><th scope="col">Loan asset</th><th scope="col" class="num">LLTV</th><th scope="col" class="num">Supply</th><th scope="col" class="num">Borrowed</th><th scope="col" class="num">Utilization</th><th scope="col" class="num">Available</th><th scope="col" class="num">Market score</th><th scope="col">Vaults lending</th><th scope="col">Morpho</th></tr></thead>
-                      <tbody>{(mktsOf.get(r.key) ?? []).map((m) => { const u = morphoMarketUrl(m.chainId, m.marketId); const ls = (lendersOf.get(m.key) ?? []).sort((x, y) => y.share - x.share); const sc = scoreOf.get(m.key); return (
-                        <tr>
-                          <td>{d.asset(m.loan)?.symbol ?? '?'}</td>
-                          <td class="num">{fmtPct(m.lltv, 1)}</td>
-                          <td class="num">{m.supplyUsd !== null ? fmtUsd(m.supplyUsd) : <ND short />}</td>
-                          <td class="num">{m.borrowUsd !== null ? fmtUsd(m.borrowUsd) : <ND short />}</td>
-                          <td class="num">{m.utilization !== null ? fmtPct(m.utilization, 1) : <ND short />}</td>
-                          <td class="num">{m.liquidityUsd !== null ? fmtUsd(m.liquidityUsd) : <ND short />}</td>
-                          <td class="num">{sc !== undefined ? fmtNum(sc, 1) : <span class="muted">–</span>}</td>
-                          <td class="lenders">{ls.length > 0 ? <>{ls.slice(0, 3).map((x, i) => <>{i > 0 && ', '}<a href={href(vaultPath(x.key))}>{x.name}</a></>)}{ls.length > 3 && <>, <a href={`${href(collateralPath(r.key))}#used`}>+{ls.length - 3} more</a></>}</> : <span class="muted">none tracked</span>}</td>
-                          <td>{u ? <a href={u} rel="noopener noreferrer" target="_blank">market ↗</a> : '–'}</td>
-                        </tr>); })}</tbody>
-                    </table>
-                  </div>
-                </div>
-              </td>
-            </tr>
-            </tbody>
-          );
-        })}
-    </table>
-  </div>
-  <p class="small muted">
-    "Not rated": no score at this date (reason under the meter), never treated as 0. "n/a": data missing at this date. "none": no trading volume found.
-    The non-stable score sets the collateral penalty of each market where the asset backs loans (at most {fmtNum(NS.maxPenalty.value, 0)} points); the stablecoin score's grade sets the stability penalty (<a href={href('methodology/#r-stability')}>rule</a>).
-  </p>
 </Base>
 
 <script>
-  import '../scripts/sort.ts';
-
-  const form = document.getElementById('cfilters') as HTMLFormElement | null;
-  const table = document.getElementById('ctable') as HTMLTableElement | null;
-  const count = document.getElementById('ccount');
-  if (form && table && count) {
-    // One <tbody> per asset (summary and details): filtering hides the whole group.
-    const rows = Array.from(table.tBodies);
-    const names = ['q', 'type', 'chain', 'band', 'sort'] as const;
-    const DEFAULT_SORT = 'dep:desc';
-    // Sorting from the menu (phones have no column headers) goes through the header buttons of sort.ts.
-    const sortBy = (v: string) => {
-      const [k, dir] = v.split(':');
-      const th = table.tHead?.querySelector<HTMLTableCellElement>(`th[data-key="${k}"]`);
-      const btn = th?.querySelector<HTMLButtonElement>('button.sort');
-      if (!th || !btn) return;
-      const want = dir === 'asc' ? 'ascending' : 'descending';
-      for (let i = 0; i < 2 && th.getAttribute('aria-sort') !== want; i++) btn.click();
-    };
-    const field = (k: string) => form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement;
-    const params = new URLSearchParams(location.search);
-    for (const k of names) {
-      const v = params.get(k);
-      if (v === null) continue;
-      const el = field(k);
-      if (el instanceof HTMLSelectElement) { if (Array.from(el.options).some((o) => o.value === v)) el.value = v; } else el.value = v.slice(0, 100);
-    }
-    const apply = () => {
-      const terms = field('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const type = field('type').value, chain = field('chain').value, band = field('band').value;
-      let shown = 0;
-      for (const tr of rows) {
-        const ds = tr.dataset;
-        const ok = (!type || ds['type'] === type) && (!chain || ds['chain'] === chain) && (!band || ds['band'] === band)
-          && terms.every((t) => (ds['q'] ?? '').includes(t));
-        tr.hidden = !ok;
-        if (ok) shown++;
-      }
-      count.textContent = shown === rows.length ? `${rows.length} assets` : `${shown} of ${rows.length} assets shown`;
-      const out = new URLSearchParams();
-      for (const k of names) { const v = field(k).value.trim(); if (v && !(k === 'sort' && v === DEFAULT_SORT)) out.set(k, v); }
-      const qs = out.toString();
-      history.replaceState(null, '', qs ? `?${qs}${location.hash}` : `${location.pathname}${location.hash}`);
-    };
-    form.hidden = false;
-    form.addEventListener('input', apply);
-    form.addEventListener('change', (e) => { if ((e.target as Element | null)?.getAttribute('name') === 'sort') sortBy(field('sort').value || DEFAULT_SORT); apply(); });
-    form.addEventListener('submit', (e) => e.preventDefault());
-    form.addEventListener('reset', () => setTimeout(() => { sortBy(DEFAULT_SORT); apply(); }, 0));
-    // A header click changes the order: the menu then shows it if it is one of its options.
-    table.tHead?.addEventListener('click', () => setTimeout(() => {
-      const th = table.tHead?.querySelector<HTMLTableCellElement>('th[aria-sort]');
-      const v = th ? `${th.dataset['key']}:${th.getAttribute('aria-sort') === 'ascending' ? 'asc' : 'desc'}` : '';
-      const sel = field('sort') as HTMLSelectElement;
-      sel.value = Array.from(sel.options).some((o) => o.value === v) ? v : '';
-      apply();
-    }, 0));
-    if (field('sort').value && field('sort').value !== DEFAULT_SORT) sortBy(field('sort').value);
-    apply();
-  }
+  import '../scripts/list.ts';
 </script>

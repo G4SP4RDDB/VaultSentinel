@@ -97,7 +97,7 @@ export interface Incident {
 }
 
 /**
- * Registre des suspensions de retrait instantané (R9), data/suspensions.json, tenu à la main.
+ * Registre des suspensions de retrait instantané, data/suspensions.json, tenu à la main.
  * Jamais déduit d'un symbole : chaque lien jeton → actif est prouvé on-chain ou par une API.
  * Seules les entrées `suspended` agissent. Textes en anglais.
  */
@@ -112,24 +112,58 @@ export interface Suspension {
   assets: SuspensionAsset[]; sources: SuspensionSource[];
 }
 
-export type Axis = 'collateral' | 'liquidity' | 'yield' | 'curator';
-export interface Alert {
-  id: string; axis: Axis | 'cap'; severity: 'info' | 'warning' | 'critical';
-  message: string; value: number | null;
-  axisPoints: number;                            // points retirés sur l'axe (0-100)
-  finalPoints: number;                           // points retirés sur la note finale
-  market: Key | null;
+/** Qualité d'une vérification, d'un marché. `ungraded` : une donnée manque ; ce n'est ni `low` ni 0. */
+export type Quality = 'high' | 'middle' | 'low' | 'ungraded';
+export type Letter = 'A' | 'B' | 'C' | 'D' | 'E';
+export type Shares = Record<Quality, number>;
+
+/** Une vérification. `reason` : phrase courte en anglais, affichable telle quelle. */
+export interface Check {
+  quality: Quality;
+  reason: string;
+  value: number | null;                          // mesure : actif stable = score de stabilité ; autre = profondeur (0-100) ; perte = fraction ; oracle = null
 }
-export interface MarketScore { market: Key; score: number; cap: number | null; share: number; plausibleShock: number | null;
-  expectedLoss: number | null; collateralAtRisk: { drop: number; share: number }[]; exitSlippage: number | null;
-  collateralScore: { score: number | null; liquidity: number | null; volatility: number | null; ratio: number | null; annualVol: number | null } | null; // collatéral stable : score, liquidity et volatility null (note de stabilité seule), ratio affiché pour information ; null : idle
-  alerts: Alert[] }
+/** Évaluation d'un marché, une seule fois, indépendante du vault. */
+export interface MarketRating {
+  quality: Quality;                              // une vérification low suffit pour low ; sinon ungraded s'il en manque une ; sinon la pire
+  checks: { asset: Check; crashLoss: Check; oracle: Check };
+  worstFall: number | null;                      // pire baisse sur 7 jours du ratio collatéral/prêt, 365 jours ; null si non mesurée
+}
+/** Un marché dans un vault. Ses vérifications sont dans ScoreOutput.markets[market]. */
+export interface VaultMarket {
+  market: Key; share: number;                    // part normalisée du vault
+  quality: Quality;                              // qualité du marché combinée à celle de la monnaie du vault
+  marketQuality: Quality | null;                 // null : marché absent du snapshot (compté ungraded)
+}
+/** Axe calculé sur des parts : table de lettres sur la partie notée, puis A 100, B 80, C 60, D 40, E 20. */
+export interface ShareAxis {
+  score: number | null; letter: Letter | null;   // null : plus de 20 % de parts ungraded
+  shares: Shares;                                // collatéral : du vault entier ; oracle : de l'argent prêté (tout à 0 si rien n'est prêté)
+}
+export interface CuratorCheck {
+  id: 'verified' | 'age' | 'managed' | 'incidents' | 'timelock';
+  points: number | null;                         // 0 à 20 ; null : donnée absente, retirée du dénominateur
+  reason: string;
+}
+export interface CuratorAxis { score: number | null; checks: CuratorCheck[] } // null : trop de données absentes
+export interface Withdrawals { status: 'open' | 'blocked' | 'unknown'; withdrawableUsd: number | null; shareOfTvl: number | null }
 export interface VaultScore {
-  key: Key; score: number; grade: string; rawScore: number;
-  axes: Record<Axis, { score: number; weight: number } | null>; // poids effectifs (renormalisés) ; null : axe désactivé (R6 : liquidité quand useLiquidityScores = false)
-  caps: { id: string; max: number; message: string }[];
-  alerts: Alert[]; markets: MarketScore[];
-  positions: { amountUsd: number; score: number; grade: string; liquidityScore: number; rawScore: number }[]; // score et grade du vault = ceux de la position de référence (10 k$) ; vide quand useLiquidityScores = false
+  key: Key;
+  letter: Letter | null;                         // null : Ungraded
+  overall: number | null;                        // moyenne pondérée des axes, 0-100
+  letterBeforeLimit: Letter | null;              // lettre de `overall`, avant « jamais meilleure que le collatéral ou l'oracle »
+  axes: { collateral: ShareAxis; curator: CuratorAxis; oracle: ShareAxis };
+  shares: Shares;                                // parts du vault par qualité (toutes vérifications + monnaie) ; somme = 1
+  currency: Check;                               // actif du vault
+  idleShare: number;                             // fonds non prêtés et marchés sans collatéral : qualité de la monnaie
+  unreadableShare: number;                       // allocation illisible : ungraded
+  markets: VaultMarket[];                        // part décroissante ; Σ share + idleShare + unreadableShare = 1
+  withdrawals: Withdrawals;                      // avis séparé, sans effet sur la lettre
 }
-export interface CuratorScore { id: string; score: number; alerts: Alert[]; incidents: string[]; unrealizedBadDebtUsd: number; realizedBadDebtUsd: number }
-export interface ScoreOutput { generatedAt: string; configVersion: string; vaults: VaultScore[]; curators: CuratorScore[] }
+/** Faits sur un curateur. Bad debt au prorata de ses dépôts actuels, sans effet sur les notes ; partial : borne basse, données manquantes. */
+export interface CuratorFacts { id: string; incidents: string[]; unrealizedBadDebtUsd: number; realizedBadDebtUsd: number; partial: boolean }
+export interface ScoreOutput {
+  generatedAt: string; configVersion: string;
+  markets: Record<Key, MarketRating>;            // tous les marchés du snapshot qui ont un collatéral
+  vaults: VaultScore[]; curators: CuratorFacts[];
+}

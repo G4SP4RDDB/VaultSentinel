@@ -1,0 +1,11 @@
+---
+// Logo of a chain or of a token, with its name as alternative text; the name in plain text when there is no logo.
+import { chainName, href } from '../lib/links.ts';
+import { chainLogo, tokenLogo } from '../lib/logos.ts';
+import { loadData } from '../lib/data.ts';
+interface Props { chain?: number; token?: string }
+const { chain, token } = Astro.props;
+const file = chain !== undefined ? chainLogo(chain) : token ? tokenLogo(token) : null;
+const name = chain !== undefined ? chainName(chain) : loadData().asset(token ?? null)?.symbol ?? 'Unknown token';
+---
+{file ? <img class="logo" src={href(`logos/${file}.svg`)} alt={name} title={name} width="20" height="20" loading="lazy" /> : <span>{name}</span>}

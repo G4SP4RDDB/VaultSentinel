@@ -1,84 +1,44 @@
 ---
-import Base from '../layouts/Base.astro';
-import Grade from '../components/Grade.astro';
-import StabilityCell from '../components/StabilityCell.astro';
-import AssetRef from '../components/AssetRef.astro';
+// For each collateral asset, the vaults that lend against it: who is exposed if it fails.
 import type { Key } from '@morphowatcher/core/types.ts';
+import Base from '../layouts/Base.astro';
+import Logo from '../components/Logo.astro';
+import VaultTable from '../components/VaultTable.astro';
 import { loadData } from '../lib/data.ts';
-import { fmtPct, fmtUsd, shortAddr } from '../lib/format.ts';
-import { chainName, href, morphoMarketUrl, splitKey, vaultPath } from '../lib/links.ts';
+import { fmtUsd, shortAddr } from '../lib/format.ts';
+import { splitKey } from '../lib/links.ts';
 
-// Collateral asset -> markets -> vaults lending in them -> curators.
 const d = loadData();
-interface VaultLink { key: Key; usd: number | null; share: number }
-const byAsset = new Map<Key, Map<Key, VaultLink[]>>();
-for (const { data: v } of d.vaults) {
-  for (const a of v.allocations) {
-    if (!a.market) continue;
-    const m = d.market(a.market);
-    if (!m || !m.collateral) continue;
-    const markets = byAsset.get(m.collateral) ?? new Map<Key, VaultLink[]>();
-    byAsset.set(m.collateral, markets);
-    const list = markets.get(m.key) ?? [];
-    markets.set(m.key, list);
-    const prev = list.find((x) => x.key === v.key);
-    const usd = Number.isFinite(a.supplyUsd) ? a.supplyUsd : null;
-    if (prev) { prev.share += a.share; prev.usd = prev.usd === null || usd === null ? null : prev.usd + usd; }
-    else list.push({ key: v.key, usd, share: a.share });
+const byAsset = new Map<Key, Map<Key, { share: number; usd: number | null }>>();
+for (const { data: v, score: s } of d.vaults) {
+  for (const x of s.markets) {
+    const c = d.market(x.market)?.collateral;
+    if (!c || !(x.share > 0)) continue;
+    const vs = byAsset.get(c) ?? new Map<Key, { share: number; usd: number | null }>();
+    byAsset.set(c, vs);
+    const share = (vs.get(v.key)?.share ?? 0) + x.share;
+    vs.set(v.key, { share, usd: v.tvlUsd !== null ? share * v.tvlUsd : null });
   }
 }
-const sumUsd = (l: VaultLink[]) => l.reduce((s, x) => s + (x.usd ?? 0), 0);
-const assets = [...byAsset.entries()]
-  .map(([k, markets]) => {
-    const ms = [...markets.entries()].map(([mk, vs]) => ({ mk, vs: vs.sort((a, b) => (b.usd ?? 0) - (a.usd ?? 0)), usd: sumUsd(vs) })).sort((a, b) => b.usd - a.usd);
-    const vaultSet = new Set(ms.flatMap((m) => m.vs.map((x) => x.key)));
-    const curators = new Set([...vaultSet].map((k) => d.vaultByKey.get(k)?.data.curatorId).filter(Boolean));
-    return { k, a: d.asset(k), ms, usd: ms.reduce((s, m) => s + m.usd, 0), nVaults: vaultSet.size, nCurators: curators.size };
-  })
-  .sort((a, b) => b.usd - a.usd);
+const assets = [...byAsset.entries()].map(([k, vs]) => {
+  const vaults = [...vs.entries()].map(([key, x]) => ({ key, ...x })).sort((a, b) => (b.usd ?? -1) - (a.usd ?? -1));
+  return { k, symbol: d.asset(k)?.symbol ?? shortAddr(splitKey(k).address), vaults, usd: vaults.reduce((t, x) => t + (x.usd ?? 0), 0) };
+}).sort((a, b) => b.usd - a.usd);
+const CUT = 20;
+const parts = [assets.slice(0, CUT), assets.slice(CUT)];
 ---
-<Base title="Dependency map" current="dependencies">
-  <h1>Dependency map</h1>
-  <p class="lede">
-    For each asset used as collateral: the markets where it backs loans, the vaults lending in those markets, and their curators.
-    If an asset breaks down, this is who is exposed. Assets are identified by address and chain; two identical symbols can be different assets.
-    Amounts: deposits of the tracked vaults in each market.
-  </p>
-  <p class="small muted">{assets.length} collateral assets. Click an asset to expand its markets. Vault grades are for a $10k position.</p>
-  {assets.map((x) => (
-    <details class="dep-asset">
-      <summary>
-        <AssetRef assetKey={x.k} showChain />
-        <span><strong>{fmtUsd(x.usd)}</strong> lent against it</span>
-        {x.a?.isStablecoin && <span class="small" title="stability grade, external source">Stability <StabilityCell asset={x.a} /></span>}
-        <span class="small muted">{x.ms.length} market{x.ms.length === 1 ? '' : 's'} · {x.nVaults} vault{x.nVaults === 1 ? '' : 's'} · {x.nCurators} curator{x.nCurators === 1 ? '' : 's'}</span>
-      </summary>
-      <ul class="dep-list">
-        {x.ms.map((m) => {
-          const md = d.market(m.mk)!;
-          const loan = d.asset(md.loan);
-          const url = morphoMarketUrl(md.chainId, md.marketId);
-          return (
-            <li>
-              <span class="arrow">→</span> market {url ? <a href={url} rel="noopener noreferrer">{x.a?.symbol ?? '?'}/{loan?.symbol ?? '?'}</a> : `${x.a?.symbol ?? '?'}/${loan?.symbol ?? '?'}`}
-              <span class="small muted"> LLTV {fmtPct(md.lltv)} · {chainName(md.chainId)} · {fmtUsd(m.usd)}</span>
-              <ul class="dep-list">
-                {m.vs.map((vl) => {
-                  const v = d.vaultByKey.get(vl.key)!;
-                  const cur = d.curatorById.get(v.data.curatorId);
-                  return (
-                    <li>
-                      <span class="arrow">→</span> <Grade grade={v.score.grade} /> <a href={href(vaultPath(v.data.key))}>{v.data.name || shortAddr(splitKey(v.data.key).address)}</a>
-                      <span class="small muted"> {fmtPct(vl.share)} of the vault{vl.usd !== null && `, ${fmtUsd(vl.usd)}`}</span>
-                      <span class="arrow"> → </span>{cur ? <a href={href(`curators/${cur.slug}/`)}>{cur.data.name}</a> : v.data.curatorId}
-                    </li>
-                  );
-                })}
-              </ul>
-            </li>
-          );
-        })}
-      </ul>
-    </details>
-  ))}
+<Base title="Dependencies" current="dependencies" description="Which Morpho vaults are exposed to each collateral asset.">
+  <h1>Dependencies</h1>
+  <p>The vaults that lend against each asset, and lose money if it fails.</p>
+  <div class="panel">
+    {parts.map((list, i) => {
+      const items = list.map((x) => (
+        <details class="mk dep">
+          <summary><span class="t name">{x.symbol}<Logo chain={splitKey(x.k).chainId} /></span><span class="r">{x.vaults.length} vault{x.vaults.length === 1 ? '' : 's'}</span><span class="n">{fmtUsd(x.usd)}</span></summary>
+          <div class="in"><VaultTable amount="Lent" rows={x.vaults} /></div>
+        </details>
+      ));
+      return i === 0 ? items : list.length > 0 && <details class="rest"><summary>Show {list.length} more assets</summary>{items}</details>;
+    })}
+  </div>
 </Base>

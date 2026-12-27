@@ -1,128 +1,74 @@
-// Display calculations for a vault page: score breakdown and exposure rows.
-// No risk calculation here: we only group and add up what the scoring produces.
-import type { Alert, Axis, Key, MarketData, MarketScore, VaultData, VaultScore } from '@morphowatcher/core/types.ts';
-import { config } from '@morphowatcher/core/config.ts';
-import { activeAxes, axisWeights } from '@morphowatcher/core/scoring/position.ts';
+// Display helpers for a vault page. No rating here: we only group and word what the scoring produces.
+import type { Config } from '@morphowatcher/core/config.ts';
+import type { Check, MarketRating, Quality, VaultData, VaultMarket, VaultScore } from '@morphowatcher/core/types.ts';
+import { scoreLetter } from '@morphowatcher/core/scoring/quality.ts';
+import { fmtNum } from './format.ts';
+import { QUALITY_ORDER } from './grade.ts';
+import { siteConfig } from './site-config.ts';
 
-/** Axes that count in the score (R6: no liquidity axis while config.useLiquidityScores is false). */
-export const AXES: Axis[] = activeAxes(config);
-/** Effective weights from the config, renormalised over the active axes. */
-export const WEIGHTS: Record<Axis, number> = axisWeights(config);
-
-/** Score of an axis; NaN if the axis is switched off in this vault's scores. */
-export const axisScore = (s: VaultScore, a: Axis): number => s.axes[a]?.score ?? Number.NaN;
-
-export interface AxisBreakdown {
-  axis: Axis;
-  score: number;
-  weight: number;
-  /** (100 − axis score) × weight: what the axis takes off the score. */
-  expectedLoss: number;
-  /** Sum of the finalPoints of the axis alerts. */
-  alertsLoss: number;
-  alerts: Alert[];
-}
-
-export interface Breakdown {
-  axes: AxisBreakdown[];
-  caps: Alert[];
-  capLoss: number;
-  totalLoss: number;
-  /** 100 − Σ finalPoints, to compare with the published score. */
-  computed: number;
-  /** |computed − score| ≤ 0.01 (explainability invariant). */
-  consistent: boolean;
-}
-
-const byPoints = (a: Alert, b: Alert) => b.finalPoints - a.finalPoints || b.axisPoints - a.axisPoints || a.id.localeCompare(b.id);
-
-export function breakdown(s: VaultScore): Breakdown {
-  const axes = AXES.map((axis) => {
-    const alerts = s.alerts.filter((a) => a.axis === axis).sort(byPoints);
-    const ax = s.axes[axis];
-    const score = ax?.score ?? Number.NaN;
-    const weight = ax?.weight ?? 0;
-    return { axis, score, weight, expectedLoss: (100 - score) * weight, alertsLoss: alerts.reduce((t, a) => t + a.finalPoints, 0), alerts };
-  });
-  const caps = s.alerts.filter((a) => a.axis === 'cap').sort(byPoints);
-  const capLoss = caps.reduce((t, a) => t + a.finalPoints, 0);
-  const totalLoss = s.alerts.reduce((t, a) => t + a.finalPoints, 0);
-  const computed = 100 - totalLoss;
-  return { axes, caps, capLoss, totalLoss, computed, consistent: Math.abs(computed - s.score) <= 0.01 };
-}
-
+/** One line of the vault: a market, its cash, or what could not be read. */
 export interface ExposureRow {
-  id: string;            // ancre HTML
-  kind: 'market' | 'idle' | 'unknown' | 'missing';
-  market: Key | null;
-  data: MarketData | null;
-  score: MarketScore | null;
-  label: string;         // API label for rows without a market
+  kind: 'market' | 'cash' | 'unreadable';
+  market: VaultMarket | null;
   share: number;
+  quality: Quality;
   supplyUsd: number | null;
-  via: Key[];
 }
 
-/** Groups allocations by market; rows without a market stay separate, by label. */
-export function exposure(v: VaultData, s: VaultScore, market: (k: Key) => MarketData | null): ExposureRow[] {
-  const scores = new Map(s.markets.map((m) => [m.market, m] as const));
-  const rows = new Map<string, ExposureRow>();
-  for (const a of v.allocations) {
-    const data = a.market ? market(a.market) : null;
-    const kind: ExposureRow['kind'] = a.market === null ? 'unknown' : !data ? 'missing' : data.collateral === null ? 'idle' : 'market';
-    const id = a.market ?? `${kind}:${a.label}`;
-    const r = rows.get(id);
-    if (r) {
-      r.share += a.share;
-      r.supplyUsd = r.supplyUsd === null || !Number.isFinite(a.supplyUsd) ? null : r.supplyUsd + a.supplyUsd;
-      for (const x of a.via) if (!r.via.includes(x)) r.via.push(x);
-    } else {
-      rows.set(id, {
-        id: `m-${id.replace(/[^a-z0-9]+/gi, '-').slice(0, 90)}`,
-        kind: kind === 'unknown' && /idle/i.test(a.label) ? 'idle' : kind,
-        market: a.market, data, score: a.market ? scores.get(a.market) ?? null : null,
-        label: a.label, share: a.share, supplyUsd: Number.isFinite(a.supplyUsd) ? a.supplyUsd : null, via: [...a.via],
-      });
-    }
-  }
-  return [...rows.values()].sort((a, b) => b.share - a.share);
+export function exposure(v: VaultData, s: VaultScore): ExposureRow[] {
+  const rows: ExposureRow[] = s.markets.map((m) => {
+    const allocs = v.allocations.filter((a) => a.market === m.market);
+    return {
+      kind: 'market', market: m, share: m.share, quality: m.quality,
+      supplyUsd: allocs.length > 0 && allocs.every((a) => Number.isFinite(a.supplyUsd)) ? allocs.reduce((t, a) => t + a.supplyUsd, 0) : null,
+    };
+  });
+  const amount = (share: number) => (v.tvlUsd !== null ? share * v.tvlUsd : null);
+  if (s.idleShare > 0) rows.push({ kind: 'cash', market: null, share: s.idleShare, quality: s.currency.quality, supplyUsd: amount(s.idleShare) });
+  if (s.unreadableShare > 0) rows.push({ kind: 'unreadable', market: null, share: s.unreadableShare, quality: 'ungraded', supplyUsd: amount(s.unreadableShare) });
+  return rows.sort((a, b) => b.share - a.share);
 }
 
-/** Anchor of a market's exposure row, to link an alert to its market. */
-export function marketAnchor(k: Key): string {
-  return `m-${k.replace(/[^a-z0-9]+/gi, '-').slice(0, 90)}`;
+/** Rows grouped Low / Middle / Ungraded / High; empty groups are left out. */
+export function byQuality(rows: ExposureRow[]): { quality: Quality; share: number; rows: ExposureRow[] }[] {
+  return QUALITY_ORDER.map((quality) => {
+    const rs = rows.filter((r) => r.quality === quality);
+    return { quality, share: rs.reduce((t, r) => t + r.share, 0), rows: rs };
+  }).filter((g) => g.rows.length > 0);
 }
 
-/** Delay used by the scoring: V1 "timelock", V2 the shortest of the non-abdicated risk functions. */
-export function effectiveTimelock(v: VaultData, names: string[]): number | null {
-  const t = v.timelocks.filter((x) => names.includes(x.name) && !x.abdicated);
-  return t.length ? Math.min(...t.map((x) => x.seconds)) : null;
+/** Why a market has its quality in this vault: the checks that set it, then the currency if it does. */
+export function reasonsOf(m: VaultMarket, r: MarketRating | null, currency: Check): string[] {
+  if (!r) return ['This market is missing from the data.'];
+  const out = Object.values(r.checks).filter((c) => c.quality === m.quality).map((c) => c.reason);
+  if (currency.quality === m.quality && m.quality !== 'high' && !out.includes(currency.reason)) out.push(`Currency of the vault: ${currency.reason}`);
+  return out;
 }
 
-/** Share of the vault not lent: declared idle + allocations to markets with no collateral (idle). */
-export function cashShare(v: VaultData, market: (k: Key) => MarketData | null): number {
-  let s = Math.max(0, v.idleShare);
-  for (const a of v.allocations) {
-    if (!a.market) continue;
-    const m = market(a.market);
-    if (m && m.collateral === null) s += a.share;
-  }
-  return Math.min(1, s);
+/** What the letter and the headings do not say, or null. */
+export function note(cfg: Config, s: VaultScore, currency: string): string | null {
+  if (s.currency.quality === 'low') return `Every market here is low quality, because this vault lends ${currency}. ${s.currency.reason}`;
+  if (s.unreadableShare >= 0.9995) return 'We could not read where this vault lends.';
+  if (s.letter === null) return `Too much of this vault is ungraded to give it a letter (over ${fmtNum(cfg.shares.maxUngraded.value * 100, 1)}%).`;
+  if (s.idleShare >= siteConfig.cashMarkerMinShare) return 'Most of this vault is cash. Its letter can change once the curator lends the money.';
+  return null;
 }
 
-/** Median per axis: vaults on the same asset (address + chain) if there are at least `minPeers`, otherwise all. */
-export function axisMedians(
-  target: VaultData,
-  all: { data: VaultData; score: VaultScore }[],
-  minPeers = 5,
-): { scope: 'asset' | 'all'; n: number; values: Partial<Record<Axis, number>> } {
-  const peers = all.filter((v) => v.data.asset === target.asset);
-  const pool = peers.length >= minPeers ? peers : all;
-  const med = (xs: number[]) => {
-    const s = [...xs].sort((a, b) => a - b);
-    const m = s.length >> 1;
-    return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-  };
-  const values = Object.fromEntries(AXES.map((a) => [a, med(pool.map((v) => axisScore(v.score, a)).filter(Number.isFinite))])) as Partial<Record<Axis, number>>;
-  return { scope: peers.length >= minPeers ? 'asset' : 'all', n: pool.length, values };
+/** How the overall score and the limit give the letter, in one or two sentences. */
+export function letterReason(cfg: Config, s: VaultScore): string {
+  if (s.letter === null || s.overall === null) return '';
+  const A = cfg.axes;
+  const { collateral, oracle } = s.axes;
+  const before = scoreLetter(cfg, s.overall);
+  const base = `The average is ${fmtNum(s.overall, 1)}, which gives ${before}.`;
+  if (s.letter === before) return base;
+  const by = [collateral.letter === s.letter ? A.collateral.label.toLowerCase() : null, oracle.letter === s.letter ? A.oracle.label.toLowerCase() : null].filter((x) => x !== null);
+  return `${base} A vault never gets a better letter than its ${by.join(' or its ')}, which is ${s.letter}.`;
+}
+
+/** Weights used for this vault: without a curator axis, the other two share its weight. */
+export function effectiveWeights(cfg: Config, s: VaultScore): { collateral: number; curator: number; oracle: number } {
+  const w = { collateral: cfg.axes.collateral.weight.value, curator: s.axes.curator.score === null ? 0 : cfg.axes.curator.weight.value, oracle: cfg.axes.oracle.weight.value };
+  const t = w.collateral + w.curator + w.oracle;
+  return { collateral: w.collateral / t, curator: w.curator / t, oracle: w.oracle / t };
 }

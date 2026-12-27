@@ -5,8 +5,6 @@ const LOCALE = 'en-US';
 
 const nf = (min: number, max: number) => new Intl.NumberFormat(LOCALE, { minimumFractionDigits: min, maximumFractionDigits: max });
 const NF0 = nf(0, 0);
-const NF1 = nf(1, 1);
-const NF2 = nf(2, 2);
 
 export function isNum(x: unknown): x is number {
   return typeof x === 'number' && Number.isFinite(x);
@@ -29,57 +27,40 @@ export function fmtPct(r: number, digits = 1): string {
   return `${nf(d, d).format(r * 100)}%`;
 }
 
-/** Penalty points or score, 2 decimals. */
-export function fmtPts(x: number): string {
-  return NF2.format(x);
+/** Axis or overall score out of 100: whole number, one decimal if it has one. */
+export function fmtScore(x: number): string {
+  return nf(0, 1).format(x);
 }
 
-export function fmtScore(x: number): string {
-  return NF1.format(x);
+/** Share of a vault: "<0.1%" for dust, ">99.9%" when not quite all, 1 decimal below 10%, whole percent above. */
+export function fmtShare(x: number): string {
+  if (x > 0 && x < 0.001) return '<0.1%';
+  if (x < 1 && x > 0.999) return '>99.9%';
+  if (x < 1 && x >= 0.995) return `${(Math.floor(x * 1000) / 10).toFixed(1)}%`;
+  return `${(x * 100).toFixed(x < 0.0995 && x > 0 ? 1 : 0)}%`;
 }
 
 export function fmtNum(x: number, digits = 2): string {
   return nf(0, digits).format(x);
 }
 
-/** HHI (0-1) shown with 2 decimals. */
-export function fmtHhi(x: number): string {
-  return NF2.format(x);
-}
-
 const DATE = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
 
 export function fmtDate(iso: string): string {
   const t = Date.parse(iso);
   return Number.isFinite(t) ? DATE.format(t) : iso;
 }
 
-/** "Dec 16, 2026, 15:33 UTC". */
-export function fmtDateTime(iso: string): string {
-  const t = Date.parse(iso);
-  return Number.isFinite(t) ? `${DATE.format(t)}, ${TIME.format(t)} UTC` : iso;
-}
-
 export function fmtUnixDate(sec: number): string {
   return DATE.format(sec * 1000);
 }
 
-/** Duration in seconds: "3 d", "12 h", "45 min", "none". */
-export function fmtDuration(sec: number): string {
-  if (sec <= 0) return 'none';
-  const d = sec / 86400;
-  if (d >= 1) return `${fmtNum(d, 1)} d`;
-  const h = sec / 3600;
-  if (h >= 1) return `${fmtNum(h, 1)} h`;
-  return `${fmtNum(sec / 60, 0)} min`;
-}
-
-/** Age in days from a Unix timestamp, relative to the data date. */
-export function ageDays(sec: number, nowIso: string): number {
-  return Math.max(0, Math.floor((Date.parse(nowIso) / 1000 - sec) / 86400));
-}
-
 export function shortAddr(a: string): string {
   return a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a;
+}
+
+/** Whole days between an ISO date and the data date; null if unreadable. */
+export function ageDaysIso(iso: string, now: string): number | null {
+  const a = Date.parse(iso), b = Date.parse(now);
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.floor((b - a) / 86_400_000) : null;
 }

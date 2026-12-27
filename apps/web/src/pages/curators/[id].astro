@@ -1,12 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Grade from '../../components/Grade.astro';
 import ND from '../../components/ND.astro';
-import Sev from '../../components/Sev.astro';
-import AssetRef from '../../components/AssetRef.astro';
+import VaultTable from '../../components/VaultTable.astro';
 import { loadData } from '../../lib/data.ts';
-import { ageDays, fmtDate, fmtPts, fmtScore, fmtUnixDate, fmtUsd, isNum, shortAddr } from '../../lib/format.ts';
-import { href, safeUrl, splitKey, vaultPath } from '../../lib/links.ts';
+import { fmtDate, fmtUnixDate, fmtUsd, isNum } from '../../lib/format.ts';
+import { safeUrl } from '../../lib/links.ts';
 
 export function getStaticPaths() {
   return loadData().curators.map((c) => ({ params: { id: c.slug }, props: { cid: c.data.id } }));
@@ -14,83 +12,51 @@ export function getStaticPaths() {
 const { cid } = Astro.props as { cid: string };
 const d = loadData();
 const c = d.curatorById.get(cid)!;
-const vs = c.data.vaults.map((k) => d.vaultByKey.get(k)).filter((x) => x !== undefined).sort((a, b) => b.score.score - a.score.score);
+const vs = c.data.vaults.map((k) => d.vaultByKey.get(k)).filter((x) => x !== undefined).sort((a, b) => (b.data.tvlUsd ?? -1) - (a.data.tvlUsd ?? -1));
 const incidents = d.incidents
   .map((i) => ({ i, role: i.curators.find((x) => x.id === cid) }))
   .filter((x): x is { i: typeof x.i; role: NonNullable<typeof x.role> } => x.role !== undefined)
   .sort((a, b) => b.i.date.localeCompare(a.i.date));
-const impactLabel = { loss: 'losses or bad debt reported', exposed: 'exposed, no quantified loss', no_loss: 'no loss reported' } as const;
-const now = d.snapshot.generatedAt;
+const IMPACT = { loss: 'Reported loss', exposed: 'Exposed, no loss quantified', no_loss: 'No loss' } as const;
+const debt = c.facts?.unrealizedBadDebtUsd ?? 0;
+const lost = c.facts?.realizedBadDebtUsd ?? 0;
 ---
-<Base title={`Curator ${c.data.name}`} current="curators">
-  <p class="crumbs"><a href={href('curators/')}>Curators</a> <span class="arrow">›</span> {c.data.name}</p>
+<Base title={c.data.name} current="curators" description={`Morpho vaults managed by ${c.data.name} and their risk ratings.`}>
   <h1>{c.data.name}</h1>
-  <ul class="facts">
-    <li>{c.data.verified ? <span class="tag tag-ok">verified by Morpho</span> : <span class="tag tag-bad">not verified by Morpho</span>}</li>
-    {!c.data.known && <li><span class="tag">not in Morpho's curator registry</span></li>}
-    <li>Identifier: <code>{c.data.id}</code></li>
-  </ul>
-  <dl class="kv">
-    <div><dt>Tracked AUM</dt><dd>{isNum(c.data.aumUsd) ? fmtUsd(c.data.aumUsd) : <ND reason="curator not in the registry" />}</dd></div>
-    <div><dt>Oldest vault</dt><dd>{c.data.oldestVaultAt !== null ? <>{fmtUnixDate(c.data.oldestVaultAt)} <span class="small muted">({ageDays(c.data.oldestVaultAt, now)} d)</span></> : <ND reason="creation date unknown" />}</dd></div>
-    <div><dt>Tracked vaults</dt><dd>{vs.length}</dd></div>
-    <div><dt>Curator score</dt><dd>{c.score ? `${fmtScore(c.score.score)} / 100` : <ND reason="not scored" />}</dd></div>
-    <div><dt>Unrealized bad debt</dt><dd>{c.score ? fmtUsd(c.score.unrealizedBadDebtUsd) : <ND reason="not scored" />}</dd></div>
-    <div><dt>Realized bad debt</dt><dd>{c.score ? fmtUsd(c.score.realizedBadDebtUsd) : <ND reason="not scored" />}</dd></div>
+  {!c.data.verified && <p class="alert">Not verified by Morpho.</p>}
+  <dl class="facts">
+    <div><dt>Deposits</dt><dd>{isNum(c.data.aumUsd) ? fmtUsd(c.data.aumUsd) : <ND />}</dd></div>
+    <div><dt>Oldest vault</dt><dd>{c.data.oldestVaultAt !== null ? fmtUnixDate(c.data.oldestVaultAt) : <ND />}</dd></div>
+    {debt >= 1 && <div><dt>Unpaid debt</dt><dd>{c.facts!.partial && 'at least '}{fmtUsd(debt)}</dd></div>}
+    {lost >= 1 && <div><dt>Past losses</dt><dd>{c.facts!.partial && 'at least '}{fmtUsd(lost)}</dd></div>}
   </dl>
-  <p class="small muted">Bad debt pro rata to the curator's current deposits in each market. Curator score: the curator axis without the timelock, which is specific to each vault.</p>
 
-  <h2>Vaults</h2>
-  <div class="tbl-wrap">
-    <table>
-      <thead><tr><th scope="col">Grade at $10k</th><th scope="col">Vault</th><th scope="col">Asset and chain</th><th scope="col" class="num">TVL</th></tr></thead>
-      <tbody>
-        {vs.map((v) => (
-          <tr>
-            <td><Grade grade={v.score.grade} score={v.score.score} /> <span class="small">{fmtScore(v.score.score)}</span></td>
-            <td><a href={href(vaultPath(v.data.key))}>{v.data.name || shortAddr(splitKey(v.data.key).address)}</a> <span class="small muted">{v.data.version.toUpperCase()}</span></td>
-            <td><AssetRef assetKey={v.data.asset} showChain /></td>
-            <td class="num">{isNum(v.data.tvlUsd) ? fmtUsd(v.data.tvlUsd) : <ND short />}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-
-  {c.score && c.score.alerts.length > 0 && (
-    <>
-      <h2>Curator axis alerts</h2>
-      <p class="small">Points taken off the curator axis (out of 100), shared by all of the curator's vaults. The axis weight is then applied on each vault page.</p>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th scope="col">Severity</th><th scope="col">Alert</th><th scope="col" class="num">Axis pts</th></tr></thead>
-          <tbody>{[...c.score.alerts].sort((a, b) => b.axisPoints - a.axisPoints).map((a) => <tr><td><Sev severity={a.severity} /></td><td>{a.message}</td><td class="num">−{fmtPts(a.axisPoints)}</td></tr>)}</tbody>
-        </table>
-      </div>
-    </>
+  {vs.length > 0 && (
+    <section>
+      <h2>Vaults</h2>
+      <div class="panel"><VaultTable amount="Deposits" rows={vs.map((v) => ({ key: v.data.key, usd: v.data.tvlUsd }))} /></div>
+    </section>
   )}
 
-  <h2>Incidents</h2>
-  {incidents.length === 0 ? <p>No incident involving this curator in our editorial registry. The registry is not exhaustive.</p> : incidents.map(({ i, role }) => {
-    const roleSources = role.sources.map((u) => safeUrl(u)).filter((u): u is string => u !== null);
-    return (
-      <article class="incident">
-        <h3>{i.title}</h3>
-        <p class="small"><time datetime={i.date}>{fmtDate(i.date)}</time> · impact: <span class={`impact-${role.impact}`}>{impactLabel[role.impact] ?? role.impact}</span></p>
-        <p>{role.role}</p>
-        {roleSources.length > 0 && <p class="small">Sources for this role: {roleSources.map((u, k) => <>{k > 0 && ' · '}<a href={u} rel="noopener noreferrer">{new URL(u).hostname}</a></>)}</p>}
-        <details class="more">
-          <summary>Incident summary and sources</summary>
-          <p>{i.summary}</p>
-          {i.assets.length > 0 && <p class="small">Assets: {i.assets.map((a, k) => <>{k > 0 && ' · '}<AssetRef assetKey={a.key} showChain fallbackSymbol={a.symbol} />{a.defaulted && <span class="tag tag-bad"> defaulted</span>}</>)}</p>}
-          <ul class="small">
-            {i.sources.map((s) => {
-              const u = safeUrl(s.url);
-              return <li>{u ? <a href={u} rel="noopener noreferrer">{s.publisher}</a> : <span>{s.publisher} (invalid link)</span>}{s.quote && <blockquote>{s.quote}</blockquote>}</li>;
-            })}
-          </ul>
-        </details>
-      </article>
-    );
-  })}
+  {incidents.length > 0 && (
+    <section>
+      <h2>Incidents</h2>
+      <div class="panel">
+        {incidents.map(({ i, role }) => {
+          const links = [...new Map([...role.sources.map((u) => ({ url: u, name: '' })), ...i.sources.map((s) => ({ url: s.url, name: s.publisher }))]
+            .map((s) => ({ ...s, url: safeUrl(s.url) })).filter((s) => s.url !== null).map((s) => [s.url, { url: s.url!, name: s.name || new URL(s.url!).hostname }])).values()];
+          return (
+            <details class="mk inc">
+              <summary><span class="t">{i.title}</span><span class="r">{IMPACT[role.impact] ?? role.impact}</span><span class="n"><time datetime={i.date}>{fmtDate(i.date)}</time></span></summary>
+              <div class="in">
+                <p>{role.role}</p>
+                <p>{i.summary}</p>
+                <p class="links">{links.map((s) => <a href={s.url} rel="noopener noreferrer">{s.name}</a>)}</p>
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </section>
+  )}
 </Base>

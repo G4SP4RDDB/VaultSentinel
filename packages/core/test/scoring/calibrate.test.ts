@@ -1,27 +1,23 @@
 // Rapport de calibration sur un snapshot SYNTHÉTIQUE : vérifie la structure, pas les chiffres.
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { calibrate } from '../../src/cli/calibrate.js';
 import { config } from '../../src/config.js';
 import { scoreSnapshot } from '../../src/scoring/index.js';
 import { asset, mkt, pharos, snapshot, vault } from './synthetic.js';
 
-describe('calibrate', () => {
-  it('produit toutes les sections', () => {
-    const usdc = '1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
-    const l = asset(usdc, { isStablecoin: true, pharos: pharos({ grade: 'A+' }) });
-    const c = asset('1:0xcol');
-    const m = mkt('1:m', c.key, usdc);
-    const vaults = [1, 2, 3].map((i) => vault(`1:0xv${i}`, usdc, [{ market: m.key, label: '', supplyUsd: 1e6, share: 1, via: [] }], { tvlUsd: i * 1e7 }));
-    const snap = snapshot({ assets: [l, c], markets: [m], vaults });
-    snap.uncoveredStablecoins = [{ key: '1:0xu', symbol: 'USDU', exposureUsd: 1e6 }];
-    const out = scoreSnapshot(snap, [], config);
-    // « Avant » synthétique : même sortie avec un plafond fictif retiré et une lettre plus basse.
-    const before = structuredClone(out);
-    before.vaults[0]!.grade = 'C'; before.vaults[0]!.score = 55;
-    const md = calibrate(snap, out, (cfg) => scoreSnapshot(snap, [], cfg), before);
-    for (const h of ['## Distribution des notes', '## Les 15 plus gros vaults USDC', '## Sensibilité aux poids des axes', '## Plafonds', '## Fréquence des règles', '## Stablecoins non couverts par Pharos', '## Collatéraux non stables : volume et dépôt / volume (R8)', '## Collatéraux stables : note de stabilité', '## Avant / après', '## Plafonds R9 : collatéral non noté et retraits suspendus', 'Scores de liquidité coupés', 'Vaults qui montent de deux lettres ou plus']) expect(md).toContain(h);
-    expect(md).toContain('USDU');
-    expect(md).toContain('vérifié pour tous les vaults');
-    expect(md.toLowerCase()).not.toContain('credora');
-  });
+it('calibrate : toutes les sections, raisons, effet des poids', () => {
+  const l = asset('1:0xusdc', { symbol: 'USDC', isStablecoin: true, pharos: pharos({ grade: 'A+' }) });
+  const c = asset('1:0xcol', { symbol: 'C|OL', volume: null });
+  const d = asset('1:0xbad', { symbol: 'BAD', isStablecoin: true, pharos: pharos({ grade: 'D' }) });
+  const ms = [mkt('1:m', c.key, l.key), mkt('1:n', d.key, l.key)];
+  const vaults = ms.map((m, i) => vault(`1:0xv${i}`, l.key, [{ market: m.key, label: '', supplyUsd: 1e6, share: 1, via: [] }], { tvlUsd: 1e7, withdrawableUsd: 0 }));
+  const snap = snapshot({ assets: [l, c, d], markets: ms, vaults });
+  const md = calibrate(snap, scoreSnapshot(snap, [], [], config), (cfg) => scoreSnapshot(snap, [], [], cfg));
+  for (const h of ['## Distribution des lettres', '## Qualité des marchés', '## Les 15 plus gros vaults', '## Ce qui met de l’argent en low', '## Ce qui met de l’argent en ungraded', '## Retraits bloqués']) expect(md).toContain(h);
+  expect(md).toContain('| E | 1 | 50% | $10M | 50% |');
+  expect(md).toContain('| Ungraded | 1 | 50% | $10M | 50% |');
+  expect(md).toContain('oracle » : 1 vault(s)');
+  expect(md).toContain('60/25/15');
+  expect(md).toContain('| C\\|OL/USDC | $10M | 1 | The trading volume of C\\|OL is unavailable. |');
+  expect(md).toContain('2 vault(s) dont moins');
 });

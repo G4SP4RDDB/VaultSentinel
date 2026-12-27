@@ -41,4 +41,9 @@ DexScreener (https://dexscreener.com)
   24 h DEX volume, as a fallback for assets absent from CoinGecko.
 
 KyberSwap (https://kyberswap.com)
-  Aggregator route quotes, used to display DEX exit slippage.
+  Aggregator route quotes, collected for information.
+
+web3icons (https://github.com/0xa3k5/web3icons), package @web3icons/core 4.1.1
+  Chain and token logos shown on the site. Copyright (c) 0xa3k5, licensed under
+  the MIT License (same text as above). The logos are trademarks of their
+  owners; showing them implies no endorsement.

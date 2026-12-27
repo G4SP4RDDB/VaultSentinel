@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@morphowatcher/core": "workspace:*",
+    "@web3icons/core": "4.1.1",
     "astro": "7.5.1"
   },
   "devDependencies": {

@@ -1,0 +1,15 @@
+---
+// Entry of the withdrawal suspension registry: what, when it was last checked, sources. All text is untrusted.
+import type { Suspension } from '@morphowatcher/core/types.ts';
+import { loadData } from '../lib/data.ts';
+import { ageDaysIso, fmtDate } from '../lib/format.ts';
+import { neutral, sourceLink } from '../lib/registry.ts';
+import { siteConfig } from '../lib/site-config.ts';
+// named: the stability source may be named (collateral pages only).
+interface Props { entry: Suspension; named?: boolean }
+const { entry, named = false } = Astro.props;
+const age = ageDaysIso(entry.checkedAt, loadData().snapshot.generatedAt);
+const sources = entry.sources.map((x) => sourceLink(x, named)).filter((x) => x.url);
+---
+<p>{named ? entry.summary : neutral(entry.summary)}{age !== null && age > siteConfig.recheckDays && ` Last checked on ${fmtDate(entry.checkedAt)}.`}</p>
+{sources.length > 0 && <p class="links">{sources.map((x) => <a href={x.url} rel="noopener noreferrer">{x.title}</a>)}</p>}

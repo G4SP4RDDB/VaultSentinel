@@ -1,5 +1,5 @@
 // Post-build check: the name of the stability grade source may appear on the Collateral page and on
-// the page of each collateral only (Revision 3, R7; Revision 4, R10). Anywhere else in the published site
+// the page of each collateral only. Anywhere else in the published site
 // (text, attributes, links, anchors, scripts, other pages) the build fails, with the places found,
 // so they can be fixed at the source (core, data or site).
 import { readdirSync, readFileSync, statSync } from 'node:fs';

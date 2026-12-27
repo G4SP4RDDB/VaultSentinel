@@ -190,6 +190,9 @@ importers:
       '@morphowatcher/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@web3icons/core':
+        specifier: 4.1.1
+        version: 4.1.1
       astro:
         specifier: 7.5.1
         version: 7.5.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
@@ -1667,6 +1670,12 @@ packages:
 
   '@vscode/l10n@0.0.18':
     resolution: {integrity: sha512-KYSIHVmslkaCDyw013pphY+d7x1qV8IZupYfeIfzNA+nsaWHbn5uPuQRvdRFsa9zFzGeudPuoGoZ1Op4jrJXIQ==}
+
+  '@web3icons/common@0.12.1':
+    resolution: {integrity: sha512-515dMriUKS8Z4l/mrY8Bxkox3OhzDe1mWNINx1dsj4K7yVO5XQbr4VSF8zRrozMtN8Xe9R2m+W75EkNbEDnIbA==}
+
+  '@web3icons/core@4.1.1':
+    resolution: {integrity: sha512-eRx/V+E/sKk18hMhHiHDpP10F8RtXxMwAHtWp6nke3s25R5usqCPAj7RTEDshr1aHGmqiXqvjhKxkzQlI5zhyQ==}
 
   '@whatwg-node/disposablestack@0.0.6':
     resolution: {integrity: sha512-LOtTn+JgJvX8WfBVJtF08TGrdjuFzGJc4mkP8EdDI8ADbvO7kiexYep1o8dwnt0okb0jYclCDXF13xU7Ge4zSw==}
@@ -4739,6 +4748,12 @@ snapshots:
       vscode-uri: 3.2.0
 
   '@vscode/l10n@0.0.18': {}
+
+  '@web3icons/common@0.12.1': {}
+
+  '@web3icons/core@4.1.1':
+    dependencies:
+      '@web3icons/common': 0.12.1
 
   '@whatwg-node/disposablestack@0.0.6':
     dependencies:

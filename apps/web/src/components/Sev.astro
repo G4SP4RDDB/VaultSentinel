@@ -1,8 +1,0 @@
----
-// Severity: a word and a shape, not just a color.
-import type { Alert } from '@morphowatcher/core/types.ts';
-interface Props { severity: Alert['severity'] }
-const { severity } = Astro.props;
-const label = { critical: 'critical', warning: 'warning', info: 'info' }[severity];
----
-<span class:list={['sev', `sev-${severity}`]}>{label}</span>

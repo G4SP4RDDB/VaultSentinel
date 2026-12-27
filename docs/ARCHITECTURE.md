@@ -4,9 +4,9 @@ Ce document est le contrat entre les modules. `packages/core/src/types.ts` le tr
 
 ## Principes
 
-1. **Aucune donnée inventée.** Une valeur absente vaut `null`, produit une alerte « donnée indisponible », et n'est jamais remplacée par un défaut silencieux.
+1. **Aucune donnée inventée.** Une valeur absente vaut `null`, donne la qualité `ungraded` avec sa raison : jamais un zéro, jamais « low », jamais un défaut silencieux.
 2. Un actif est identifié par **adresse + chainId** (clé `"{chainId}:{adresse en minuscules}"`), jamais par symbole.
-3. Chaque pénalité produit une alerte lisible en français, avec sa valeur et son impact en points.
+3. Chaque vérification porte une raison courte en anglais, affichable telle quelle.
 4. Tous les paramètres vivent dans `packages/core/src/config.ts`. Aucun seuil en dur dans le scoring.
 5. Le scoring est une fonction pure `Snapshot -> ScoreOutput` : ni réseau, ni horloge (l'heure vient de `snapshot.generatedAt`).
 
@@ -26,12 +26,13 @@ packages/core/
   src/types.ts  config.ts
   src/sources/   morpho-rest.ts  morpho-gql.ts  pharos.ts  kyberswap.ts  http.ts (cache, retry, débit)
   src/normalize/ build-snapshot.ts ...
-  src/scoring/   index.ts  collateral.ts  liquidity.ts  yield.ts  curator.ts  caps.ts  math.ts
+  src/scoring/   index.ts  quality.ts  market.ts  vault.ts  curator.ts  context.ts  history.ts  invariant.ts  pt.ts  math.ts
   src/cli/       fetch.ts  score.ts  calibrate.ts  record-fixtures.ts
   test/          *.test.ts  fixtures/ (réponses API réelles)
 apps/web/        Astro statique
 data/
   incidents.json       registre éditorial, une URL source par entrée au minimum
+  suspensions.json     registre des retraits suspendus, tenu à la main, obligatoire (même vide)
   history/prices/      {chainId}-{adresse}.json, versionné, complété à chaque run
   history/volumes/     {chainId}-{adresse}.json, volume 24 h quotidien, versionné
   cache/               ignoré par git
@@ -62,7 +63,7 @@ Isolé dans `morpho-gql.ts`, types générés par introspection (graphql-codegen
 - Datasets sans clé, quotidiens : `https://pharos.watch/datasets/{scores-latest,top-stablecoins,depeg-history}/latest.json` (dewsScore, dewsBand, pegScore, prix, depegs sur 90 jours)
 - Contrats par chaîne : repo https://github.com/TokenBrice/pharos-watch, `shared/data/stablecoins/coins/*.json` (`contracts[].chain`, `.address`)
 
-Détail de la note (R10) : avec la clé seulement, `GET /api/report-cards/v9` (une requête, ~10 Mo, cache 12 h) réduit à l'arrivée en `PharosInfo.breakdown` (piliers et poids, moyenne pondérée, plafond doux « headroom », multiplicateur de peg, ajustement de déploiement, bonus, plafonds, note finale) et `nrReasons`. Chaque étape est vérifiée à 0,01 près jusqu'à `arrondi(min(preCap, plafonds)) = score` ; fiche d'une autre publication que la note (lettre ou score différents), fiche non notée ou calcul qui ne retombe pas : `breakdown` null, raison dans la note de la source. Sans clé ou en erreur : `breakdown` null, le fetch continue. Registre `data/suspensions.json` (R9) : chargeur strict `sources/suspensions.ts`.
+Détail de la note : avec la clé seulement, `GET /api/report-cards/v9` (une requête, ~10 Mo, cache 12 h) réduit à l'arrivée en `PharosInfo.breakdown` (piliers et poids, moyenne pondérée, plafond doux « headroom », multiplicateur de peg, ajustement de déploiement, bonus, plafonds, note finale) et `nrReasons`. Chaque étape est vérifiée à 0,01 près jusqu'à `arrondi(min(preCap, plafonds)) = score` ; fiche d'une autre publication que la note (lettre ou score différents), fiche non notée ou calcul qui ne retombe pas : `breakdown` null, raison dans la note de la source. Sans clé ou en erreur : `breakdown` null, le fetch continue. Registre `data/suspensions.json` : chargeur strict `sources/suspensions.ts`.
 Un depeg est actif si `endedAtISO` est null. Échelle Pharos différente de la nôtre (A+ dès 87) : on raisonne sur la **lettre**.
 Un stablecoin est un actif présent chez Pharos, ou tagué `stablecoin` ou `usd-pegged` par Morpho. Tagué mais absent de Pharos : « non couvert », logué et listé dans `uncoveredStablecoins`.
 
@@ -142,175 +143,119 @@ export interface Incident {
   sources: { url: string; publisher: string; quote: string }[];
 }
 
-export type Axis = 'collateral' | 'liquidity' | 'yield' | 'curator';
-export interface Alert {
-  id: string; axis: Axis | 'cap'; severity: 'info' | 'warning' | 'critical';
-  message: string; value: number | null;
-  axisPoints: number;                            // points retirés sur l'axe (0-100)
-  finalPoints: number;                           // points retirés sur la note finale
-  market: Key | null;
+export type Quality = 'high' | 'middle' | 'low' | 'ungraded';
+export type Letter = 'A' | 'B' | 'C' | 'D' | 'E';
+export type Shares = Record<Quality, number>;
+
+/** Une vérification. `reason` : phrase courte en anglais, affichable telle quelle. */
+export interface Check {
+  quality: Quality;
+  reason: string;
+  value: number | null;                          // mesure : actif stable = score de stabilité ; autre = profondeur (0-100) ; perte = fraction ; oracle = null
 }
-export interface MarketScore { market: Key; score: number; cap: number | null; share: number; plausibleShock: number | null;
-  expectedLoss: number | null; collateralAtRisk: { drop: number; share: number }[]; exitSlippage: number | null;
-  collateralScore: { score: number | null; liquidity: number | null; volatility: number | null; ratio: number | null; annualVol: number | null } | null; // collatéral stable : score, liquidity et volatility null (note de stabilité seule), ratio affiché pour information ; null : idle
-  alerts: Alert[] }
+/** Évaluation d'un marché, une seule fois, indépendante du vault. */
+export interface MarketRating {
+  quality: Quality;                              // une vérification low suffit pour low ; sinon ungraded s'il en manque une ; sinon la pire
+  checks: { asset: Check; crashLoss: Check; oracle: Check };
+  worstFall: number | null;                      // pire baisse sur 7 jours du ratio collatéral/prêt, 365 jours ; null si non mesurée
+}
+/** Un marché dans un vault. Ses vérifications sont dans ScoreOutput.markets[market]. */
+export interface VaultMarket {
+  market: Key; share: number;                    // part normalisée du vault
+  quality: Quality;                              // qualité du marché combinée à celle de la monnaie du vault
+  marketQuality: Quality | null;                 // null : marché absent du snapshot (compté ungraded)
+}
+/** Axe calculé sur des parts : table de lettres sur la partie notée, puis A 100, B 80, C 60, D 40, E 20. */
+export interface ShareAxis {
+  score: number | null; letter: Letter | null;   // null : plus de 20 % de parts ungraded
+  shares: Shares;                                // collatéral : du vault entier ; oracle : de l'argent prêté (tout à 0 si rien n'est prêté)
+}
+export interface CuratorCheck {
+  id: 'verified' | 'age' | 'managed' | 'incidents' | 'timelock';
+  points: number | null;                         // 0 à 20 ; null : donnée absente, retirée du dénominateur
+  reason: string;
+}
+export interface CuratorAxis { score: number | null; checks: CuratorCheck[] } // null : trop de données absentes
+export interface Withdrawals { status: 'open' | 'blocked' | 'unknown'; withdrawableUsd: number | null; shareOfTvl: number | null }
 export interface VaultScore {
-  key: Key; score: number; grade: string; rawScore: number;
-  axes: Record<Axis, { score: number; weight: number } | null>; // poids effectifs (renormalisés) ; null : axe désactivé (R6 : liquidité quand useLiquidityScores = false)
-  caps: { id: string; max: number; message: string }[];
-  alerts: Alert[]; markets: MarketScore[];
-  positions: { amountUsd: number; score: number; grade: string; liquidityScore: number; rawScore: number }[]; // score et grade du vault = ceux de la position de référence (10 k$) ; vide quand useLiquidityScores = false
+  key: Key;
+  letter: Letter | null;                         // null : Ungraded
+  overall: number | null;                        // moyenne pondérée des axes, 0-100
+  letterBeforeLimit: Letter | null;              // lettre de `overall`, avant « jamais meilleure que le collatéral ou l'oracle »
+  axes: { collateral: ShareAxis; curator: CuratorAxis; oracle: ShareAxis };
+  shares: Shares;                                // parts du vault par qualité (toutes vérifications + monnaie) ; somme = 1
+  currency: Check;                               // actif du vault
+  idleShare: number;                             // fonds non prêtés et marchés sans collatéral : qualité de la monnaie
+  unreadableShare: number;                       // allocation illisible : ungraded
+  markets: VaultMarket[];                        // part décroissante ; Σ share + idleShare + unreadableShare = 1
+  withdrawals: Withdrawals;                      // avis séparé, sans effet sur la lettre
 }
-export interface CuratorScore { id: string; score: number; alerts: Alert[]; incidents: string[]; unrealizedBadDebtUsd: number; realizedBadDebtUsd: number }
-export interface ScoreOutput { generatedAt: string; configVersion: string; vaults: VaultScore[]; curators: CuratorScore[] }
+/** Faits sur un curateur. Bad debt au prorata de ses dépôts actuels, sans effet sur les notes ; partial : borne basse, données manquantes. */
+export interface CuratorFacts { id: string; incidents: string[]; unrealizedBadDebtUsd: number; realizedBadDebtUsd: number; partial: boolean }
+export interface ScoreOutput {
+  generatedAt: string; configVersion: string;
+  markets: Record<Key, MarketRating>;            // tous les marchés du snapshot qui ont un collatéral
+  vaults: VaultScore[]; curators: CuratorFacts[];
+}
 ```
 
 ## Scoring
 
-Toutes les courbes sont des interpolations linéaires par points `[x, pénalité]` dans la config. Les valeurs ci-dessous sont les **points de départ** de la calibration.
+Le site répond à une question : à quel point ce vault est-il risqué, vu la qualité de ce contre quoi il prête ? Ni le rendement ni la liquidité n'entrent dans la note. Les seuils sont dans `config.ts` ; les valeurs ci-dessous sont celles de la version 2026-12-27.2.
 
-**Invariant d'explicabilité (testé)** : `100 − Σ finalPoints = score`, à 0,01 près, plafonds compris. Si les pénalités d'un axe ou d'un marché dépassent 100, on les réduit au prorata. Un plafond de marché ou de vault est lui-même une alerte qui porte l'écart restant.
+### Qualités
 
-### Axe 1, collatéral (35 %)
-Note d'axe = 70 % de la moyenne pondérée par allocation + 30 % du pire marché pesant au moins 5 %. Une alerte de marché de pénalité `p` pèse donc `p × (0,7 × part + 0,3 si pire marché)`. L'idle vaut 100 moins la moitié de la pénalité Pharos de l'actif du vault (note, depegs, DEWS) : du cash en stablecoin fragile n'est pas sans risque. `unknownShare` est noté comme un marché à 40, avec alerte.
+`high`, `middle`, `low`, `ungraded`. Combinaison : une vérification `low` suffit pour `low` ; sinon `ungraded` s'il en manque une ; sinon la pire.
 
-Par marché, score = 100 − pénalités :
-- **Choc plausible** S : 99e percentile de la baisse sur 1 jour du ratio collatéral/prêt, 365 jours. Choc sévère : pire baisse sur 7 jours. Moins de 60 points d'historique : pénalité 15 « historique insuffisant ».
-- **Incitation de liquidation** Morpho : `LIF = min(1,15 ; 1 / (0,3 × LLTV + 0,7))`.
-- **Marge réelle** : `marge = 1 − LLTV × LIF`, pénalité sur `S / marge` : 0,5→0, 1→15, 2→40.
-- **Perte attendue** sous le choc sévère, sur l'histogramme de LTV, avec le même slippage que la liquidité de sortie (taille d'une tranche) : pour chaque tranche, `max(0, 1 − (1 − choc)(1 − slippage) / (ltv × LIF))` pondéré par la dette, puis rapporté à l'offre : 0→0, 1 %→15, 5 %→40, 20 %→70.
-- **Collatéral à risque** : part de la dette liquidable à −10, −20, −30 % ; pénalité sur −20 % : 10 %→0, 40 %→6, 80 %→12.
-- **Note du collatéral non stable** (hors stablecoins) = 60 % liquidité + 40 % volatilité. Pénalité de marché = `50 × (1 − note / 100)`, en deux alertes : liquidité (30 points au plus) et volatilité (20 au plus). Elle remplace les anciennes pénalités de volatilité et de slippage de sortie pour ces collatéraux ; le slippage continue de servir à la perte attendue.
-  - **Liquidité** : `100 × 0,5^(R / 1)`, avec `R = collateralTotalUsd / volume 24 h`. La note est divisée par deux chaque fois que le collatéral grossit d'un volume quotidien : R 0,1→93, 0,5→71, 1→50, 2→25, 5→3. `none` : 0. `unavailable` : pas de note, pénalité fixe de 5 et alerte.
-  - **Volatilité** : `100 × 0,5^(V / 0,8)`, V = la pire des volatilités annualisées 90 et 365 jours du ratio collatéral/prêt : 10 %→92, 40 %→71, 80 %→50, 150 %→27. Historique insuffisant : la pénalité existante de 15 s'applique à la place.
-- **Liquidité de sortie** (pénalité pour les stablecoins seulement) : slippage pour vendre le collatéral liquidable sous le choc sévère (réparti en tranches horaires sur les 7 jours du choc, donc divisé par 168 ; plancher 100 k$, interpolé entre les quotes, slippage négatif ramené à 0), rapporté à `LIF − 1` : 0,5→0, 1→10, 3→25. `no_route` : 25. `unavailable` : 5.
-- **Oracle** : `unrecognized_oracle` 25, `incorrect_oracle_configuration` 50, type inconnu ou custom 6.
-- **Bad debt** : non réalisée / offre 0→0, 0,5 %→15, 2 %→45 ; réalisée / offre 0→0, 1 %→6, 5 %→12.
-- **Pharos**, pour tout collatéral stable, et à moitié pour l'actif prêté : A+ 0, A 2, A- 5, B+ 8, B 12, B- 17, C+ 24, C 32, C- 40, D 50, F 70, non noté 35, non couvert 35. Depegs 90 jours par amplitude max : 100 bps→3, 300→10, 1000→25. DEWS par bande, les vraies valeurs étant à lire dans la doc Pharos.
-- **Paire stable/stable de même devise** : marge, perte attendue, collatéral à risque et volatilité ne s'appliquent pas, le score vient de Pharos (plus sortie, oracle et bad debt).
-- **Plafonds de marché** : stable noté D 45, noté F 20, depeg actif 35.
+### Vérifications d'un marché (`market.ts`)
 
-#### Pourquoi des tranches horaires
-Liquidations réelles lues via `/transactions?type=liquidate` le 2026-12-16 (montants remboursés, pics par marché) :
+1. **Actif.** Défaillant (`incidents.json`), suspendu (`suspensions.json`) ou `unrecognized_collateral_asset` : `low`. Stablecoin : `low` si un depeg à la baisse est en cours ; sinon note de stabilité A+ à B- `high`, C+ à C- `middle`, D et F `low`, sans note `ungraded`. Autre actif : profondeur de marché de 50 ou plus `high`, de 20 ou plus `middle`, sinon `low` ; PT Pendle, volume ou dépôts absents ou périmés : `ungraded`.
+   Profondeur = 50 % `100 × log(V / 100 k$) / log(100 M$ / 100 k$)` (bornée à 0-100) + 50 % `100 × 0,5^((R / 30)^0,5)`, V le volume 24 h, R les dépôts en collatéral de toutes les chaînes divisés par V.
+2. **Perte en cas de krach.** La pire baisse sur 7 jours du ratio collatéral/prêt des 365 derniers jours est appliquée aux emprunteurs d'aujourd'hui (histogramme de LTV, bonus de liquidation compris, aucune liquidation entre-temps). On garde le maximum entre cette perte et la bad debt non réalisée, rapportées à l'offre : moins de 2 % `high`, moins de 10 % `middle`, sinon `low`. Bad debt sous 1 $ ignorée. Paire de même devise : bad debt seule. Aucune dette : 0. Moins de 60 jours de prix, positions ou bad debt absentes : `ungraded`, sauf si la partie mesurée est déjà `low`.
+3. **Oracle.** `unrecognized_oracle` ou `incorrect_oracle_configuration` : `low`. Type `Unknown` ou `CustomOracle` : `middle`. Type null : `ungraded`. Sinon `high`. Avertissements indisponibles : dit dans la raison.
 
-| Marché | Pic sur 1 jour | Pic sur 1 heure | Plus grosse transaction | Bad debt lue |
-|---|---:|---:|---:|---:|
-| cbBTC/USDC Base | 120,5 M$ (2026-12-05) | 33,2 M$ | 5,0 M$ | 0 $ |
-| cbXRP/USDC Base | 7,8 M$ (2026-12-04) | 2,4 M$ | 0,2 M$ | 0 $ |
-| WETH/USDC Base | 7,8 M$ (2026-12-05) | 6,4 M$ | 1,0 M$ | 0 $ |
-| cbETH/USDC Base | 2,1 M$ (2026-12-04) | 1,1 M$ | 0,15 M$ | 0 $ |
+### Monnaie du vault
 
-Les liquidateurs fractionnent, et la liquidité revient en moins d'une heure. Une tranche horaire de cbBTC vaut environ 3 M$, dix fois moins que le pic observé. **Limite** : c'est démontré pour des actifs très échangés ; pour un collatéral peu traité, l'hypothèse est optimiste. Pour les deux marchés dont l'historique dépasse 10 000 liquidations (cbBTC/USDC et WETH/USDC sur Base), seules les plus récentes sont lues.
+Stablecoin : même règle que ci-dessus. Autre actif : `high` sauf défaillant ou suspendu. La qualité d'un marché dans un vault se combine à celle de la monnaie ; le cash et les marchés sans collatéral prennent la qualité de la monnaie ; une allocation illisible est `ungraded`.
 
-### Axe 2, liquidité (25 %)
-- Part retirable immédiatement : 50 %→0, 20 %→15, 10 %→30, 2 %→60, 0→75.
-- Utilisation pondérée, la capacité du public allocator comptant comme offre (`borrow / (supply + reallocatable)`) : 90 %→0, 95 %→8, 100 %→25.
-- Taille : 10 M$→0, 1 M$→6, 100 k$→15, 0→25.
+### Trois axes, de 0 à 100 (`vault.ts`, `curator.ts`)
 
-### Axe 3, yield (20 %)
-- Part des rewards dans l'APY : 20 %→0, 50 %→15, 100 %→35.
-- Pic : APY courant / moyenne 30 j et 90 j (le pire des deux), ignoré si l'écart est inférieur à 0,5 point : 1,25→0, 2→15, 4→35.
-- Surplus par rapport à la médiane des vaults du même actif, en points d'APY 30 j, au moins 5 pairs : 1→0, 3→12, 8→35.
-- HHI des emprunteurs pondéré par allocation : 0,25→0, 0,5→12, 0,8→30, 1→40.
-- Volatilité (écart type) de l'APY quotidien sur 90 j, en points : 1→0, 3→8, 10→20.
+- **Qualité du collatéral (60 %)** : parts du vault selon les vérifications 1 et 2 et la monnaie.
+- **Oracle (15 %)** : parts de l'argent prêté selon la seule vérification 3 ; rien de prêté : 100.
+- Pour ces deux axes, les parts `ungraded` sont mises de côté (plus de 20 % : axe `ungraded`), le reste est ramené à 100 %, puis la première ligne vraie donne la lettre :
 
-### Axe 4, curator (20 %)
-- AUM : 100 M$→0, 10 M$→8, 1 M$→18, 0→25. Ancienneté : 365 j→0, 180→6, 30→18, 0→22. Non vérifié : 12. Hors registre : 10 de plus.
-- Bad debt non réalisée puis réalisée, au prorata des marchés alloués, rapportée à l'AUM.
-- Incidents, selon `impact` : `loss` (pertes ou bad debt rapportées) 25, `exposed` (exposition sans perte chiffrée) 10, `no_loss` (aucune perte déclarée) 0 avec alerte info. Demi-vie 365 jours, 40 au maximum.
-- Timelock, V1 : `timelock`. V2 : le plus court parmi `increaseAbsoluteCap`, `increaseRelativeCap`, `addAdapter`, `setIsAllocator`, hors fonctions abdiquées : 0→22, 1 j→14, 3 j→5, 7 j→0.
+| Condition (strictement plus de) | Lettre | Points |
+|---|---|---:|
+| 25 % low | E | 20 |
+| 5 % low | D | 40 |
+| 1 % low ou 50 % middle | C | 60 |
+| 10 % middle | B | 80 |
+| sinon | A | 100 |
 
-### Plafonds du vault
-Warning RED Morpho 64 · plus de 10 % de collatéral non reconnu 59 · bad debt non réalisée > 1 % de la TVL 49 · exposition > 1 % à un actif défaillant (incidents `defaulted`, ou Pharos F) 39 · exposition > 5 % à un stablecoin en depeg actif 49.
+- **Curateur (25 %)** : cinq questions à 20 points. Vérifié par Morpho ; plus ancien vault suivi d'au moins 365 jours ; au moins 10 M$ gérés ; aucune perte dans le registre d'incidents (`exposed` : 10 points) ; plus court délai pertinent d'au moins 3 jours (pouvoirs tous abandonnés : oui). Une question sans donnée sort du dénominateur ; à partir de trois, l'axe est `ungraded`.
 
-Lettres : A+ 90, A 85, A- 80, B+ 75, B 70, B- 65, C+ 60, C 55, C- 50, D 40, F en dessous.
+### Lettre du vault
 
-## Révision 2 (demandes de l'utilisateur, 2026-12-16) : prioritaire sur tout ce qui précède
+Moyenne pondérée des axes : A dès 85, B dès 70, C dès 55, D dès 40, sinon E. **La lettre n'est jamais meilleure que celle du collatéral ni que celle de l'oracle.** `ungraded` (lettre null) si l'un de ces deux axes l'est, ou si plus de 20 % du vault l'est toutes vérifications confondues. Si seul le curateur est `ungraded`, les deux autres se partagent son poids.
 
-### R1. Collatéraux : stables par la note de stabilité, les autres par volatilité + liquidité
-**Pharos reste dans le calcul** (`config.usePharos = true`), avec toutes ses règles : notes, DEWS, depegs, plafonds D/F et depeg, actif prêté à moitié, idle, stablecoins non couverts. **Son nom n'apparaît sur aucune page du site** : alertes, libellés et config disent « note de stabilité ». Ne jamais la présenter comme notre propre évaluation : « source externe ». Le crédit reste dans le README et dans `NOTICE`.
+**Les poids 60 / 25 / 15 sont une proposition que l'utilisateur n'a pas confirmée.** Ils sont à un seul endroit, `config.axes`. Avec les données actuelles, la limite ci-dessus fait que l'axe curateur ne change aucune lettre.
 
-Collatéral **non stable** : note = 60 % liquidité + 40 % volatilité ; pénalité de marché = `50 × (1 − note / 100)`, en deux alertes.
-- **Liquidité** = `100 × 0,5^(R^0,5)`, `R = collatéral total déposé / volume 24 h`. R 0,05→86, 0,3→68, 1→50, 5,7→19, 17→6, 36→2.
-- **Volatilité** = `100 × 0,5^(V / 0,8)`.
+### Retraits
 
-Collatéral **stable** : la note de stabilité seule. Volume et ratio sont affichés pour information.
+Avis séparé, sans effet sur la lettre : `blocked` si moins de 1 % du vault est retirable, `open` sinon, `unknown` si la donnée manque.
 
-### R2. Le slippage DEX ne compte plus dans la note
-La liquidité est mesurée une seule fois, par le volume. La perte attendue n'utilise plus que le choc de prix. Les quotes KyberSwap et les tranches horaires restent affichées à titre d'information sur la fiche vault, sans points.
+### Invariant
 
-### R3. Chocs adaptés à l'actif
-La pénalité « collatéral à risque à −20 % » disparaît du score (−10/−20/−30 % restent affichés). Le risque de prix est porté par la marge réelle (choc plausible) et la perte attendue (choc sévère), tirés de l'historique de chaque actif.
+`invariant.ts` recalcule chaque lettre, axe et part à partir des vérifications publiées ; le CLI `score` et le build du site échouent au moindre écart.
 
-### R4. Score selon la position
-L'axe liquidité dépend du montant déposé P. Position de référence : 10 000 $.
-- **Sortie normale** : `P / montant retirable` : 0,01→0, 0,1→5, 0,5→20, 1→40, 2 et plus→50. Retirable nul : 50.
-- **Sortie en panique** : part du vault retirable immédiatement, identique pour tous : 50 %→0, 20 %→6, 10 %→12, 2 %→24, 0→30.
-- **Utilisation pondérée** : inchangée (25 au plus).
-- La pénalité de taille du vault disparaît. Si P dépasse la TVL, une alerte le dit.
-`scoring/position.ts` est une fonction pure, sans import Node, utilisée par le score **et** par le navigateur. `VaultScore.positions` contient les notes pour 1 k$, 10 k$, 100 k$, 1 M$, 10 M$ ; `score` et `grade` sont ceux de 10 k$. L'invariant tient pour chaque montant.
+### Limites connues
 
-### R5. Curator et plafonds
-- `setIsAllocator` sort de la liste des timelocks V2.
-- `deposit_disabled` (RED) ne plafonne plus : alerte info. Les autres warnings RED plafonnent toujours à 64.
-- « Actif défaillant » : registre d'incidents, ou note de stabilité F.
-- « Depeg actif » : inchangé (Pharos).
+Effets de seuil ; seuils et poids choisis, non calibrés sur des pertes ; une lettre n'est pas une probabilité ; elle décrit l'allocation du jour. **Après la fermeture de l'API GraphQL (2027-01-31), le type d'oracle devient null : sans autre source, tout vault qui prête devient `ungraded`.**
 
+## Site
 
-## Révision 3 (demandes de l'utilisateur, 2026-12-17) : prioritaire sur tout ce qui précède
-
-### R6. Plus aucun score de liquidité, pour l'instant
-Drapeau `config.useLiquidityScores = false` (réversible, le code et ses tests restent).
-- **Axe liquidité du vault** : retiré du score. Plus d'alerte de sortie normale, de sortie en panique ni d'utilisation, plus de points. Les poids des trois autres axes sont ramenés à 100 % en gardant leurs proportions : collatéral 35/75, rendement 20/75, curateur 20/75.
-- **Position** : sans cet axe, le montant déposé ne change plus rien. `VaultScore.positions` est vide et le sélecteur « My position » disparaît.
-- **Collatéral non stable** : note = volatilité seule. Plus d'alerte ni de pénalité de liquidité ou de volume inconnu. La pénalité de marché de la volatilité reste `50 × 0,4 × (1 − volatilité / 100)`, soit 20 points au plus : retirer la liquidité ne doit pas alourdir la volatilité.
-- Restent affichés comme **données, sans points ni couleur de score** : montant retirable, utilisation, volume 24 h, ratio R, slippage.
-
-### R7. Page Collateral
-Tous les collatéraux, avec un score visuel en couleur. Pour les stablecoins, lien vers leur fiche Pharos : c'est la seule page où ce nom apparaît.
-
-## Révision 4 (demandes de l'utilisateur, 2026-12-17) : prioritaire sur tout ce qui précède
-
-### R8. Collatéral non stable, hors PT : liquidité et volume seulement
-- **Note = 50 % volume + 50 % dépôt / volume** (courbe revue : l'utilisateur veut WETH, WBTC et cbBTC beaucoup plus haut).
-  - Volume = `100 × log10(volume 24 h / 100 000 $) / 3`, borné entre 0 et 100 : 100 k$→0, 1 M$→33, 10 M$→67, 100 M$ et plus→100.
-  - Dépôt / volume = `100 × 0,5^((R / 30)^0,5)`, `R = collatéral total déposé / volume 24 h` : 50 quand le dépôt vaut 30 jours de volume.
-  - Repères (snapshot du 16/12) : WETH 97-98, WBTC 93, cbBTC 87, wstETH 82, weETH 73, kBTC 55, PRIME 34, FXRP 0.
-- **La volatilité ne compte plus** dans cette note ni dans la pénalité de marché ; elle reste affichée comme donnée. La marge réelle et la perte attendue (R3) ne changent pas.
-- Pénalité de marché = `50 × (1 − note / 100)`, en une seule alerte.
-- **Pas de volume fiable (`none`, `stale`, `unavailable`) : « Not rated »**, note `null`, aucun point retiré. Jamais 0.
-- **PT Pendle : « Not rated »** tant que leur méthode propre n'est pas adoptée (voir `docs/recherche/`). Ni volume ni volatilité ne les note.
-- L'axe liquidité **du vault** et le sélecteur de position restent retirés (R6).
-
-### R9. Garde-fous au niveau du vault
-Part = somme des allocations du vault vers les marchés concernés.
-1. **`collateral-not-rated`** : plus de 20 % du vault sur des collatéraux non stables « Not rated » (PT compris) → note plafonnée à B+.
-2. **`withdrawals-suspended`** : plus de 20 % du vault sur des collatéraux du registre `data/suspensions.json` → note plafonnée à C+.
-- Seuils et plafonds dans la config. Sous le seuil : alerte affichée avec la part, sans point. Le plafond le plus bas l'emporte. L'invariant tient.
-- Les stablecoins non notés gardent leur règle actuelle, sans double peine.
-
-**`data/suspensions.json`**, tenu à la main comme `incidents.json`, jamais déduit d'un symbole :
-`[{ id, status: "suspended" | "lifted", since, checkedAt, summary, assets: [{ chainId, address, symbol, relation: "direct" | "wrapper" | "pt" }], sources: [{ title, url, date }] }]`
-Textes en anglais. Seules les entrées `suspended` agissent. `checkedAt` est affiché ; au-delà de 14 jours, l'alerte dit que l'information doit être revérifiée.
-
-### R10. Une page par collatéral : `/collateral/{chain}/{address}/`
-Toute la ligne est cliquable sur la page Collateral, et chaque collatéral d'une fiche vault y mène. Contenu :
-1. **En-tête** : symbole, nom, type, chaîne, adresse, jauge en couleur, alertes (rachats suspendus, « Not rated » avec la raison).
-2. **Détail de la note**, dont la somme doit être visible et retomber sur la note affichée :
-   - *non stable, hors PT* : part volume et part dépôt / volume, avec valeurs d'entrée, formule, poids et points ;
-   - *stablecoin* : Backing (40 %), Exit (35 %), Control (25 %), puis ajustements et plafonds jusqu'à la note finale, avec la raison d'un plafond actif. Source nommée et liée : Pharos ;
-   - *PT* : « Not rated », échéance et jours restants. Pas de note de méthode en attente ;
-   - *sans volume* ou *non noté par la source* : la raison exacte, jamais 0.
-3. **Données sans points** : prix et historique, volatilité, pertes à la revente (devis DEX), volume et sa source.
-4. **Où il est utilisé** : marchés (actif prêté, LLTV, offre, dette, utilisation) et vaults exposés (part, montant, note), avec liens.
-
-**Données** : `GET /api/report-cards/v9` (clé requise, une seule requête d'environ 10 Mo pour les 366 jetons). N'en garder que le nécessaire par actif : piliers, poids, note pondérée, multiplicateur, ajustements, plafonds, raisons, date. Note et détail doivent venir de la même publication ; sinon, afficher la note sans le détail. Sans clé, le site se construit quand même, sans le détail.
-Le nom Pharos est permis sur `/collateral/` **et sur les pages `/collateral/…/`**, nulle part ailleurs.
-
-### R11. Fiche vault : menu dépliant des collatéraux, détaillés par marché
-- Une ligne par collatéral, fermée par défaut : symbole, jauge de note, part du vault, montant alloué, nombre de marchés, alertes. Tri par part décroissante.
-- Un clic ouvre la ligne et montre **chaque marché** de ce collatéral où le vault prête : actif prêté, LLTV, part et montant du vault, offre, dette, utilisation, liquidité disponible, oracle, points perdus avec leur raison, lien Morpho.
-- Plusieurs lignes peuvent rester ouvertes ; boutons « Expand all » et « Collapse all ». Un second clic ferme.
-- Les fonds inactifs et les parts non lisibles ont leur propre ligne. La somme des parts doit donner 100 %.
-- Même principe sur la page Collateral : la ligne s'ouvre sur ses marchés, avec un lien vers la page du collatéral.
-- `<details>` natif ou bouton avec `aria-expanded` : clavier, téléphone, et contenu lisible sans JavaScript.
+- Statique, en anglais, lisible sans JavaScript. Style inspiré des pages publiques de Morpho, feuille de style écrite ici, polices système. « Independent project, not affiliated with Morpho » est dans l'en-tête de chaque page.
+- Une information n'apparaît qu'une fois par page. Fiche vault : lettre et radar des trois axes, puis marchés groupés Low, Middle, Ungraded, High, chacun avec sa raison, dépliable ; explications secondaires dans une infobulle native (`popover`).
+- Filtres et tri des listes dans l'URL (`src/scripts/list.ts`).
+- Le nom de la source des notes de stabilité n'apparaît que sous `/collateral/` (`scripts/check-names.mjs`).
+- Logos : `@web3icons/core`, version figée, servis par le site sous `/logos/`. Un token reçoit un logo par son adresse, jamais par son symbole (`src/lib/logos.ts`) ; sans logo, son symbole en texte.

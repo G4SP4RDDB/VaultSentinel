@@ -1,25 +1,19 @@
 ---
+// One vault: its letter and radar, then its markets grouped by quality, each with its reason.
+import { config } from '@morphowatcher/core/config.ts';
 import Base from '../../../layouts/Base.astro';
 import Grade from '../../../components/Grade.astro';
+import Logo from '../../../components/Logo.astro';
+import MarketRow from '../../../components/MarketRow.astro';
 import ND from '../../../components/ND.astro';
-import Sev from '../../../components/Sev.astro';
-import AssetRef from '../../../components/AssetRef.astro';
-import { config } from '@morphowatcher/core/config.ts';
-import { loadData } from '../../../lib/data.ts';
-import { gradeOf } from '@morphowatcher/core/scoring/position.ts';
-import { ageDays, fmtDuration, fmtNum, fmtHhi, fmtPct, fmtPts, fmtScore, fmtUnixDate, fmtUsd, isNum, shortAddr } from '../../../lib/format.ts';
-import { chainName, explorerAddress, href, morphoMarketUrl, morphoVaultUrl, safeUrl, slug, splitKey } from '../../../lib/links.ts';
 import Radar from '../../../components/Radar.astro';
-import StabilityCell from '../../../components/StabilityCell.astro';
-import type { AssetData } from '@morphowatcher/core/types.ts';
-import { AXES, axisMedians, axisScore, breakdown, cashShare, effectiveTimelock, exposure, marketAnchor } from '../../../lib/vault.ts';
+import Tip from '../../../components/Tip.astro';
+import { loadData } from '../../../lib/data.ts';
+import { fmtNum, fmtPct, fmtShare, fmtUsd, isNum, shortAddr } from '../../../lib/format.ts';
+import { letterText, QUALITY_LABEL } from '../../../lib/grade.ts';
+import { chainName, href, morphoVaultUrl, slug, splitKey } from '../../../lib/links.ts';
 import { siteConfig } from '../../../lib/site-config.ts';
-import { ruleAnchor } from '../../../lib/explain.ts';
-import ScoreMeter from '../../../components/ScoreMeter.astro';
-import Expand from '../../../components/Expand.astro';
-import { ageDaysIso, fmtShare, guardrails } from '../../../lib/guardrails.ts';
-import { collateralPath, collateralRowsCached, collateralType, liquidityParts, notRatedReason, TYPE_LABEL } from '../../../lib/collateral.ts';
-import { neutralSourceText } from '../../../lib/methodology.ts';
+import { byQuality, effectiveWeights, exposure, letterReason, note } from '../../../lib/vault.ts';
 
 export function getStaticPaths() {
   return loadData().vaults.map((v) => {
@@ -31,525 +25,67 @@ export function getStaticPaths() {
 const { key } = Astro.props as { key: string };
 const d = loadData();
 const { data: v, score: s } = d.vaultByKey.get(key)!;
-const now = d.snapshot.generatedAt;
-const asset = d.asset(v.asset);
-const cur = d.curatorById.get(v.curatorId) ?? null;
 const { address } = splitKey(v.key);
-const bd = breakdown(s);
-const rows = exposure(v, s, (k) => d.market(k));
+const name = v.name || shortAddr(address);
+const currency = d.asset(v.asset)?.symbol ?? '?';
+const cur = d.curatorById.get(v.curatorId) ?? null;
 const morphoUrl = morphoVaultUrl(v.chainId, address);
-const explorer = explorerAddress(v.chainId, address);
-const gql = d.sourceStatus('morpho-gql');
-const gqlDown = gql !== null && gql.status === 'unavailable';
-const kyber = d.sourceStatus('kyberswap');
-
-const axisLabel = (a: string) => (a === 'cap' ? 'Cap' : config.axes[a as keyof typeof config.axes]?.label ?? a);
-const med = axisMedians(v, d.vaults);
-const medianLabel = med.scope === 'asset'
-  ? `Median of the ${med.n} ${asset?.symbol ?? 'same-asset'} vaults on ${chainName(v.chainId)}`
-  : `Median of the ${med.n} tracked vaults (fewer than 5 vaults on this asset)`;
-const v1Names = config.curator.timelock.v1Names.values;
-const v2Names = config.curator.timelock.v2Names.values;
-const effTl = effectiveTimelock(v, v.version === 'v1' ? v1Names : v2Names);
-// Reason for a missing average APY, only when the daily history shows it.
-const apyHistReason = (days: number) => (v.apy.daily.length < days ? `${v.apy.daily.length} d of history` : null);
-const cash = cashShare(v, (k) => d.market(k));
-
-// Same-currency pair (according to the stability grade source): shock, margin, expected loss and collateral at risk do not apply.
-const nonComparable = config.collateral.pharos.nonComparablePegs.values;
-function samePeg(c: AssetData | null, l: AssetData | null): boolean {
-  const pc = c?.pharos?.pegCurrency?.toUpperCase() ?? null;
-  const pl = l?.pharos?.pegCurrency?.toUpperCase() ?? null;
-  return !!pc && !!pl && !nonComparable.includes(pc) && !nonComparable.includes(pl) && pc === pl;
-}
-function shockReason(mk: string, c: AssetData | null, l: AssetData | null): string | null {
-  if (samePeg(c, l)) return 'same-currency pair, not applicable';
-  if (s.markets.find((m) => m.market === mk)?.alerts.some((a) => a.id.startsWith('collateral.history'))) return 'not enough price history';
-  return null;
-}
-const drops = config.collateral.collateralAtRisk.drops.values;
-
-// Exposure grouped by collateral (R11): one expandable row per collateral, sorted by share, opening on
-// every market of that collateral where the vault lends. Idle funds and unreadable shares keep their own rows.
-const collPages = new Set(collateralRowsCached(d).map((x) => x.key));
-type XGroup = { id: string; coll: string | null; rows: typeof rows; share: number; usd: number | null };
-const xgroups: XGroup[] = [];
-for (const r of rows) {
-  const ck = r.kind === 'market' && r.data?.collateral ? r.data.collateral : null;
-  let g = ck ? xgroups.find((x) => x.coll === ck) : undefined;
-  if (!g) { g = { id: `x-${(ck ?? r.id).replace(/[^a-z0-9]+/gi, '-').slice(0, 90)}`, coll: ck, rows: [], share: 0, usd: 0 }; xgroups.push(g); }
-  g.rows.push(r);
-  g.share += r.share;
-  g.usd = g.usd === null || r.supplyUsd === null ? null : g.usd + r.supplyUsd;
-}
-xgroups.sort((x, y) => y.share - x.share);
-const totalShare = rows.reduce((t, r) => t + r.share, 0);
-const lost = (r: (typeof rows)[number]) => (r.score?.alerts ?? []).filter((a) => a.axisPoints > 0.005).sort((x, y) => y.axisPoints - x.axisPoints);
-const collScore = (r: (typeof rows)[number]) => r.score?.collateralScore ?? null;
-const alertMarketLabel = (mk: string | null) => {
-  if (!mk) return null;
-  const m = d.market(mk);
-  if (!m) return null;
-  return `${d.asset(m.collateral)?.symbol ?? '?'}/${d.asset(m.loan)?.symbol ?? '?'}`;
-};
-// Collateral axis: alerts grouped by market, with each market's subtotal.
-function groupAlerts<T extends { market: string | null; finalPoints: number }>(axis: string, alerts: T[]) {
-  if (axis !== 'collateral') return [{ title: null, market: null, info: null, total: 0, alerts }];
-  const groups = new Map<string, { title: string | null; market: string | null; info: string | null; total: number; alerts: T[] }>();
-  for (const x of alerts) {
-    const k = x.market ?? '';
-    let g = groups.get(k);
-    if (!g) {
-      const ms = x.market ? s.markets.find((m) => m.market === x.market) : undefined;
-      g = { title: x.market ? 'market' : 'Vault composition (idle, unreadable allocations)', market: x.market, info: ms ? `${fmtPct(ms.share)} of the vault, market score ${fmtScore(ms.score)}/100` : null, total: 0, alerts: [] };
-      groups.set(k, g);
-    }
-    g.total += x.finalPoints;
-    g.alerts.push(x);
-  }
-  return [...groups.values()].sort((p, q) => q.total - p.total);
-}
-// Guardrails (R9): suspended and not-rated collateral, cap that sets the grade.
-const g = guardrails(d, s);
-const SUS = config.vaultCaps.withdrawalsSuspended;
-const NR = config.vaultCaps.collateralNotRated;
-const dayOf = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : iso; };
-// The stability source is named on the Collateral page only: elsewhere, its links and name become "external source".
-const ext = /pharos/i;
-const clean = (t: string) => neutralSourceText(t.replace(/https?:\/\/\S*pharos\S*/gi, '(external source)'));
-const sourceLink = (x: { title: string; url: string; date: string }) => {
-  const u = safeUrl(x.url);
-  return { title: ext.test(x.title) || (u && ext.test(u)) ? 'External source' : x.title, url: u && !ext.test(u) ? u : null, date: x.date };
-};
-// The published score is the score (R6: it no longer depends on the amount deposited).
-const viewAlerts = s.alerts
-  .map((a, i) => ({ ...a, anchor: a.axis === 'cap' ? 'ax-cap' : `al-${i}`, marketLabel: a.market ? alertMarketLabel(a.market) ?? shortAddr(splitKey(a.market).address) : null }))
-  .sort((a, b) => b.finalPoints - a.finalPoints || a.id.localeCompare(b.id));
-const costly = viewAlerts.filter((a) => a.finalPoints > 0.005);
-const topAlerts = costly.slice(0, 3);
-const otherCount = costly.length - topAlerts.length;
-const otherPts = costly.slice(3).reduce((t, a) => t + a.finalPoints, 0);
-const bindingCap = bd.capLoss > 0.005;
-const crit = s.alerts.filter((a) => a.severity === 'critical').length;
-const radarScores = Object.fromEntries(AXES.map((a) => [a, axisScore(s, a)]));
-const alertsOf = (axis: string) => viewAlerts.filter((a) => a.axis === axis);
-const axisLoss = Object.fromEntries(bd.axes.map((a) => [a.axis, a.alertsLoss])) as Record<string, number>;
-const wfSegments = [
-  ...bd.axes.map((a) => ({ cls: `ax-${a.axis}`, label: axisLabel(a.axis), pts: a.alertsLoss })),
-  { cls: 'ax-cap', label: 'Cap', pts: bd.capLoss },
-].filter((x) => x.pts > 0.005);
-const utilization = (() => {
-  // Allocation-weighted utilization of the lending markets: data only, no points (R6).
-  let w = 0, t = 0;
-  for (const r of rows) if (r.kind === 'market' && r.data && isNum(r.data.utilization)) { w += r.share; t += r.share * r.data.utilization; }
-  return w > 0 ? t / w : null;
-})();
+const { collateral, curator, oracle } = s.axes;
+const w = effectiveWeights(config, s);
+const wd = s.withdrawals;
+const say = note(config, s, currency);
+const weights = (['collateral', 'curator', 'oracle'] as const).filter((id) => w[id] > 0).map((id) => `${config.axes[id].label} ${fmtPct(w[id], 0)}`).join(', ');
+const groups = byQuality(exposure(v, s));
+const max = config.curator.pointsPerCheck.value;
 ---
-<Base title={`${v.name || shortAddr(address)}: ${s.grade}`} description={`Grade ${s.grade} (${fmtScore(s.score)}/100) for the Morpho vault ${v.name} on ${chainName(v.chainId)}, with every point taken off explained.`} current="vaults">
-  <p class="crumbs"><a href={href('')}>Vaults</a> <span class="arrow">›</span> {chainName(v.chainId)} <span class="arrow">›</span> {asset?.symbol ?? '?'}</p>
-  {g.suspended && (
-    <section class="susp-notice" aria-labelledby="susp-h">
-      <h2 id="susp-h">⏸ Instant withdrawals are suspended on {fmtShare(g.suspended.share)} of this vault's collateral</h2>
-      <p>
-        {g.suspended.assets.map((a, i) => <>{i > 0 && ', '}<strong>{a.symbol}</strong> ({fmtShare(a.share)} of the vault)</>)}.
-        This is not a reported loss: the collateral cannot be redeemed or withdrawn instantly for now.
-        {g.suspended.capped
-          ? <> Above {fmtPct(SUS.minShare.value, 0)} of the vault, the grade is capped at <strong>{gradeOf(config, SUS.max.value)}</strong>.</>
-          : g.suspended.share <= SUS.minShare.value ? <> At or below {fmtPct(SUS.minShare.value, 0)} of the vault: shown, no cap.</> : null}
-        {' '}<a href={href('methodology/#r-cap-suspended')}>Rule</a>.
-      </p>
-      <ul class="small">
-        {g.suspended.entries.map((e) => {
-          const age = ageDaysIso(e.checkedAt, d.snapshot.generatedAt);
-          return (
-            <li>
-              {clean(e.summary)} Suspended since <strong>{dayOf(e.since)}</strong>; last checked <strong>{dayOf(e.checkedAt)}</strong>
-              {age !== null && age > SUS.recheckDays.value && <strong class="warnline"> (more than {SUS.recheckDays.value} days ago: to be rechecked)</strong>}.
-              {e.sources.length > 0 && <> Source: {e.sources.map((x, i) => { const l = sourceLink(x); return <>{i > 0 && ', '}{l.url ? <a href={l.url} rel="noopener noreferrer" target="_blank">{clean(l.title)} ↗</a> : clean(l.title)}{l.date && <span class="muted"> ({dayOf(l.date)})</span>}</>; })}.</>}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  )}
-  <div class="head with-radar">
-    <div class="scorebox">
-      <Grade grade={s.grade} size="lg" score={s.score} />
-      <span class="score"><b>{fmtScore(s.score)}</b> / 100</span>
-      {g.binding && <span class="capped" title={`raw score ${fmtScore(s.rawScore)}`}>capped at {g.binding.letter}: {g.binding.label}</span>}
-      {bindingCap && <span class="small binding">raw score {fmtScore(s.rawScore)}</span>}
-      {cash >= siteConfig.cashMarkerMinShare && <span class="tag tag-cash">{fmtPct(cash, 0)} in cash</span>}
-    </div>
-    <div class="main">
-      <h1>{v.name || shortAddr(address)}</h1>
-      <ul class="facts">
-        <li>Morpho <strong>{v.version.toUpperCase()}</strong> vault on <strong>{chainName(v.chainId)}</strong></li>
-        <li>Asset: <AssetRef assetKey={v.asset} /></li>
-        <li>Curator: {cur ? <a href={href(`curators/${cur.slug}/`)}>{cur.data.name}</a> : <ND reason="curator not in the registry" />}</li>
-        <li>Address: {explorer ? <a class="addr" href={explorer} rel="noopener noreferrer">{address}</a> : <span class="addr">{address}</span>}</li>
-        <li>{morphoUrl ? <a href={morphoUrl} rel="noopener noreferrer">View on app.morpho.org</a> : <ND reason="Morpho link unavailable" />}</li>
-      </ul>
-      {cash >= siteConfig.cashMarkerMinShare && <p class="cash-note"><strong>{fmtPct(cash, 0)} of the vault is in cash (not lent).</strong> The grade describes the current allocation, not the markets the curator is allowed to allocate to: it can change as soon as the curator reallocates.</p>}
-      <p class="small muted">{crit} critical alert{crit === 1 ? '' : 's'}, {s.alerts.length} alert{s.alerts.length === 1 ? '' : 's'} in total.</p>
-      {g.notRated && (
-        <p class="nr-notice">
-          ○ <strong>{fmtShare(g.notRated.share)} of the vault</strong> is lent against non-stable collateral that is <strong>not rated</strong>:{' '}
-          {g.notRated.assets.map((a, i) => <>{i > 0 && ', '}{a.symbol} {fmtShare(a.share)}{a.reason && <span class="muted"> ({a.reason})</span>}</>)}.
-          {g.notRated.capped ? <> Above {fmtPct(NR.minShare.value, 0)}, the grade is capped at {gradeOf(config, NR.max.value)}.</> : g.notRated.share <= NR.minShare.value ? <> At or below {fmtPct(NR.minShare.value, 0)}: no cap.</> : null}
-          {' '}<a href={href('methodology/#r-cap-not-rated')}>Rule</a>.
-        </p>
-      )}
-      <p class="small muted">Vault liquidity is not scored for now: a good grade says nothing about how fast you can withdraw from this vault (withdrawable amount and utilization are shown below as data). This is separate from the collateral score, which measures how easily each collateral trades.</p>
-    </div>
-    <div class="radar-col">
-      <Radar scores={radarScores} median={med.values} medianLabel={medianLabel} name={v.name || shortAddr(address)} />
-      {bindingCap && <p class="radar-cap">A cap brings the score down from {fmtScore(s.rawScore)} to {fmtScore(s.score)}: the final score is lower than the shape suggests. <a href="#ax-cap">See the cap</a></p>}
-      <details class="radar-table">
-        <summary>Values as text</summary>
-        <table>
-          <thead><tr><th scope="col">Axis</th><th scope="col" class="num">This vault</th><th scope="col" class="num">Median</th></tr></thead>
-          <tbody>
-            {bd.axes.map((a) => <tr><th scope="row"><a href={`#ax-${a.axis}`}>{axisLabel(a.axis)}</a></th><td class="num">{fmtScore(a.score)}</td><td class="num">{isNum(med.values[a.axis] ?? null) ? fmtScore(med.values[a.axis]!) : <ND short />}</td></tr>)}
-          </tbody>
-        </table>
-      </details>
-    </div>
-    <section class="topal" aria-labelledby="topal-h">
-      <h2 id="topal-h" class="topal-h">Why {s.grade}: what costs the most</h2>
-      <div>
-      {topAlerts.length > 0 ? (
-        <ol>
-          {topAlerts.map((x) => (
-            <li>
-              <span class="pts">−{fmtPts(x.finalPoints)}</span>
-              <span class="what">
-                <Sev severity={x.severity} />{' '}
-                <span class="muted small">{axisLabel(x.axis)}{x.marketLabel ? <> · {x.marketLabel}</> : null}</span>
-                <span class="msg">{clean(x.message)}</span>
-                <a class="small" href={`#${x.anchor}`}>Details</a>
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : <p class="small">No alert takes points off: the score is {fmtScore(s.score)}.</p>}
-      {topAlerts.length > 0 && <p class="small muted">Points taken off the final score (out of 100). {otherCount > 0 ? <>{otherCount} other alert{otherCount === 1 ? ' takes' : 's take'} off {fmtPts(otherPts)} point{otherPts === 1 ? '' : 's'}: <a href="#score">full breakdown</a>.</> : <a href="#score">Full breakdown</a>}</p>}
-      </div>
-    </section>
-    <dl class="kv">
-      <div><dt>TVL</dt><dd>{isNum(v.tvlUsd) ? fmtUsd(v.tvlUsd) : <ND />}</dd></div>
-      <div><dt>Withdrawable now <span class="mkt-ref">data, not scored</span></dt><dd>{isNum(v.withdrawableUsd) ? <>{fmtUsd(v.withdrawableUsd)}{isNum(v.tvlUsd) && v.tvlUsd > 0 && <span class="small muted"> ({fmtPct(v.withdrawableUsd / v.tvlUsd)})</span>}</> : <ND />}</dd></div>
-      <div><dt>Utilization <span class="mkt-ref">data, not scored</span></dt><dd>{utilization !== null ? <>{fmtPct(utilization)} <span class="small muted">(markets, weighted by allocation)</span></> : <ND />}</dd></div>
-      <div><dt>Current net APY</dt><dd>{isNum(v.apy.current) ? fmtPct(v.apy.current, 2) : <ND />}</dd></div>
-      <div><dt>Net APY 30 d / 90 d</dt><dd>{isNum(v.apy.avg30d) ? fmtPct(v.apy.avg30d, 2) : <ND short reason={apyHistReason(30)} />} / {isNum(v.apy.avg90d) ? fmtPct(v.apy.avg90d, 2) : <ND short reason={apyHistReason(90)} />}</dd></div>
-      <div><dt>Rewards share</dt><dd>{isNum(v.apy.rewards) ? fmtPct(v.apy.rewards) : <ND reason={gqlDown ? 'Morpho GraphQL unavailable' : null} />}</dd></div>
-      <div><dt>Idle / unknown</dt><dd>{fmtPct(v.idleShare)} / {fmtPct(v.unknownShare)}</dd></div>
-      <div><dt>Created</dt><dd>{fmtUnixDate(v.createdAt)} <span class="small muted">({ageDays(v.createdAt, now)} d)</span></dd></div>
-      <div><dt>Timelock used</dt><dd>{effTl === null ? <ND reason="no timelock in the data" /> : fmtDuration(effTl)}</dd></div>
-    </dl>
-  </div>
-
-  <h2 id="score">From 100 to {fmtScore(s.score)}: the breakdown</h2>
-  <p>
-    The score starts at 100. Each axis has a weight; whatever an axis loses out of 100 is multiplied by its weight. Each alert below shows
-    the <em>points taken off its axis</em> (out of 100) and the <em>points taken off the final score</em>; the latter add up exactly to the gap from 100.
-    {bindingCap && <span>A cap then applies: it takes off the gap between the raw score and the cap.</span>}
-    Axes and effective weights: {bd.axes.map((a, i) => <>{i > 0 && ', '}{axisLabel(a.axis).toLowerCase()} {fmtPct(a.weight, 1)}</>)}. Liquidity is not scored for now.
-  </p>
-
-  <div class="waterfall" role="img" aria-label={`100-point bar: ${wfSegments.map((w) => `${w.label} ${fmtPts(w.pts)}`).join(', ')}, remaining score ${fmtPts(s.score)}`}>
-    <div class="wf-bar">
-      {wfSegments.map((w) => <span class={w.cls} style={`width:${w.pts}%`} title={`${w.label}: −${fmtPts(w.pts)}`}></span>)}
-      <span class="wf-keep" style={`width:${Math.max(0, s.score)}%`} title={`Score: ${fmtPts(s.score)}`}></span>
-    </div>
-    <ul class="wf-legend" aria-hidden="true">
-      {wfSegments.map((w) => <li><span class:list={['sw', w.cls]}></span>{w.label} −{fmtPts(w.pts)}</li>)}
-      <li><span class="sw wf-keep"></span>Score {fmtPts(s.score)}</li>
-    </ul>
-  </div>
-
-  <div class="arith" aria-label="Score arithmetic">
-    <span class="t">100</span>
-    {bd.axes.map((a) => <>{' '}<span class="t">− {fmtPts(a.alertsLoss)} <span class="muted">({axisLabel(a.axis).toLowerCase()})</span></span></>)}
-    {s.caps.length > 0 && <>{' '}<span class="t">− {fmtPts(bd.capLoss)} <span class="muted">(cap)</span></span></>}
-    {' '}<span class="t">= <b>{fmtPts(bd.computed)}</b></span>
-    <br />
-    {bd.consistent
-      ? <span class="ok">✓ matches the published score {fmtPts(s.score)} (within 0.01).</span>
-      : <span class="warnline">✗ differs from the published score {fmtPts(s.score)}: inconsistent data, please report it.</span>}
-    <br />
-    <span class="muted">Raw score {fmtPts(s.rawScore)} = {bd.axes.map((a, i) => <>{i > 0 && ' + '}<span class="t">{fmtPts(a.score)} × {fmtPct(a.weight, 1)}</span></>)}</span>
-  </div>
-
-  {bd.axes.map((a) => {
-    const list = alertsOf(a.axis);
-    const active = list.filter((x) => x.finalPoints > 0 || x.axisPoints > 0);
-    const zero = list.filter((x) => !(x.finalPoints > 0 || x.axisPoints > 0));
-    const axScore = a.score;
-    const loss = axisLoss[a.axis] ?? 0;
-    return (
-      <section class="axis-block" aria-labelledby={`ax-${a.axis}`}>
-        <div class="axis-head">
-          <h3 id={`ax-${a.axis}`}><span class:list={['sw', `ax-${a.axis}`]} aria-hidden="true"></span>{axisLabel(a.axis)}</h3>
-          <span>axis score <strong>{fmtPts(axScore)}</strong>/100, weight {fmtPct(a.weight, 1)}</span>
-          <span class="calc">(100 − {fmtPts(axScore)}) × {fmtPct(a.weight, 1)} = −{fmtPts((100 - axScore) * a.weight)}</span>
-        </div>
+<Base title={name} description={`Risk rating of the Morpho vault ${name} on ${chainName(v.chainId)}: ${letterText(s.letter)}.`} current="vaults">
+  <div class="hero">
+    <div>
+      <h1>{name}</h1>
+      <p class="name"><Logo chain={v.chainId} /><Logo token={v.asset} />{cur && <a href={href(`curators/${cur.slug}/`)}>{cur.data.name}</a>}{morphoUrl && <a href={morphoUrl} rel="noopener noreferrer">Open on Morpho</a>}</p>
+      <div class="verdict">
+        <Grade letter={s.letter} size="lg" />
         <div>
-        {active.length > 0 ? (
-          <table>
-            <thead><tr><th scope="col">Severity</th><th scope="col">Alert</th><th scope="col" class="num">Axis pts</th><th scope="col" class="num">Score pts</th></tr></thead>
-            {groupAlerts(a.axis, active).map((g) => (
-              <tbody>
-                {g.title && (
-                  <tr class="grp">
-                    <th scope="rowgroup" colspan="3">
-                      {g.market ? <a href={`#${marketAnchor(g.market)}`}>Market {alertMarketLabel(g.market) ?? shortAddr(splitKey(g.market).address)}</a> : g.title}
-                      {g.info && <span class="small muted"> · {g.info}</span>}
-                    </th>
-                    <td class="num">−{fmtPts(g.total)}</td>
-                  </tr>
-                )}
-                {g.alerts.map((x) => (
-                  <tr id={x.anchor}>
-                    <td><Sev severity={x.severity} /></td>
-                    <td class="msg">{clean(x.message)} <a class="rule-ref" href={href(`methodology/#${ruleAnchor(x.id)}`)}>rule</a></td>
-                    <td class="num">−{fmtPts(x.axisPoints)}</td>
-                    <td class="num"><strong>−{fmtPts(x.finalPoints)}</strong></td>
-                  </tr>
-                ))}
-              </tbody>
-            ))}
-            <tfoot><tr><td colspan="3">Axis total on the score</td><td class="num">−{fmtPts(loss)}</td></tr></tfoot>
-          </table>
-        ) : <p class="small" style="padding:8px 10px;margin:0">No points taken off on this axis.</p>}
-        {zero.length > 0 && (
-          <details class="more" style="padding:0 10px 6px">
-            <summary>{zero.length} note{zero.length === 1 ? '' : 's'} with no effect on the score (missing data, thresholds not reached)</summary>
-            <ul class="small">{zero.map((x) => <li><Sev severity={x.severity} /> {clean(x.message)} <a class="rule-ref" href={href(`methodology/#${ruleAnchor(x.id)}`)}>rule</a></li>)}</ul>
-          </details>
-        )}
+          {say && <p>{say}</p>}
+          {s.letter !== null && (
+            <Tip id="how" label="How this letter is set">
+              Weighted average of the three scores out of 100: {weights}.{curator.score === null && ` ${config.axes.curator.label} is ungraded and does not count.`}{` ${letterReason(config, s)}`}
+            </Tip>
+          )}
+        </div>
+      </div>
+      {wd.status === 'blocked' && <p class="alert">Withdrawals are blocked. {(wd.withdrawableUsd ?? 0) < 1 ? 'Nothing' : `Only ${fmtUsd(wd.withdrawableUsd!)}`} can be withdrawn.</p>}
+      <dl class="facts">
+        <div><dt>Deposits</dt><dd>{isNum(v.tvlUsd) ? fmtUsd(v.tvlUsd) : <ND />}</dd></div>
+        {wd.status !== 'blocked' && <div><dt>Available to withdraw</dt><dd>{wd.withdrawableUsd !== null ? fmtUsd(wd.withdrawableUsd) : <ND />}</dd></div>}
+        <div><dt>Net APY, not rated</dt><dd>{isNum(v.apy.current) ? fmtPct(v.apy.current, 2) : <ND />}</dd></div>
+      </dl>
+    </div>
+    <Radar name={name} scores={{ collateral: collateral.score, curator: curator.score, oracle: oracle.score }} />
+  </div>
+
+  {groups.map((g) => {
+    const cut = g.rows.length > siteConfig.groupRows + 1 ? siteConfig.groupRows : g.rows.length;
+    return (
+      <section aria-labelledby={`g-${g.quality}`}>
+        <h2 id={`g-${g.quality}`} class={`q-${g.quality}`}><span class="q-dot" aria-hidden="true"></span>{QUALITY_LABEL[g.quality]} {fmtShare(g.share)}</h2>
+        <div class="panel">
+          {g.rows.slice(0, cut).map((r) => <MarketRow row={r} score={s} rows={g.rows} />)}
+          {cut < g.rows.length && (
+            <details class="rest">
+              <summary>Show {g.rows.length - cut} more</summary>
+              {g.rows.slice(cut).map((r) => <MarketRow row={r} score={s} rows={g.rows} />)}
+            </details>
+          )}
         </div>
       </section>
     );
   })}
 
-  <section class="axis-block" aria-labelledby="ax-cap">
-    <div class="axis-head">
-      <h3 id="ax-cap"><span class="sw ax-cap" aria-hidden="true"></span>Caps</h3>
-      <span class="calc">{bindingCap ? `raw score ${fmtPts(s.rawScore)} − cap ${fmtPts(s.score)} = −${fmtPts(bd.capLoss)}` : 'no cap applies'}</span>
-    </div>
-    {s.caps.length > 0 ? (
-      <table>
-        <thead><tr><th scope="col">Cap</th><th scope="col" class="num">Max score</th><th scope="col">Effect</th></tr></thead>
-        <tbody>
-          {[...s.caps].sort((x, y) => x.max - y.max).map((c) => {
-            const al = s.alerts.find((x) => x.id === c.id && x.axis === 'cap');
-            const binding = !!al && al.finalPoints > 0;
-            return (
-              <tr>
-                <td class="msg">{clean(c.message)} <a class="rule-ref" href={href(`methodology/#${ruleAnchor(c.id)}`)}>rule</a></td>
-                <td class="num">{fmtScore(c.max)}</td>
-                <td>{binding ? <span class="binding">applies: −{fmtPts(al.finalPoints)}</span> : <span class="muted">{c.max >= s.rawScore ? 'raw score already lower' : 'a lower cap applies'}</span>}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    ) : <p class="small" style="padding:8px 10px;margin:0">No cap triggered.</p>}
-    {bd.caps.filter((c) => c.finalPoints === 0 && !s.caps.some((x) => x.id === c.id)).length > 0 && (
-      <details class="more" style="padding:0 10px 6px">
-        <summary>Incomplete cap checks</summary>
-        <ul class="small">{bd.caps.filter((c) => c.finalPoints === 0 && !s.caps.some((x) => x.id === c.id)).map((x) => <li><Sev severity={x.severity} /> {clean(x.message)}</li>)}</ul>
-      </details>
-    )}
+  <section aria-labelledby="curator">
+    <h2 id="curator">Curator checks</h2>
+    <dl class="panel lines">
+      {curator.checks.map((c) => <div><dt>{c.reason}</dt><dd>{c.points === null ? 'Ungraded' : `${fmtNum(c.points, 0)} of ${fmtNum(max, 0)}`}</dd></div>)}
+    </dl>
   </section>
-
-  <h2 id="exposure">Exposure by market</h2>
-  <p class="small">
-    Plausible shock: 99th percentile of the 1-day drop of the collateral/loan asset ratio (365 d). Expected loss: under the severe shock (worst 7-day drop), relative to the market's supply.
-    Liquidatable: share of the debt that becomes liquidatable if the collateral drops by {drops.map((x) => fmtPct(x, 0)).join(', ')}. HHI: borrower concentration (1 = a single borrower).
-    Collateral score: for a non-stable collateral, half 24 h volume and half deposit / volume (volatility is shown as data, not scored; Pendle PTs and assets without a reliable volume are not rated); for a stablecoin, its stability score (external source); two different measures, both out of 100, with the bands of the <a href={href('collateral/')}>Collateral page</a>.
-    Exit slippage, utilization and the liquidatable share are shown for information only: they take no points off.
-    {kyber && kyber.status !== 'ok' && <span> Slippage: KyberSwap source {kyber.status === 'partial' ? 'partial' : 'unavailable'} at this date.</span>}
-  </p>
-  <Expand target="xexp" label="collateral rows" />
-  <div class="tbl-wrap">
-    <table class="xt xexp" id="xexp">
-      <caption class="sr-only">Exposure by collateral; each row opens on the markets of that collateral where the vault lends.</caption>
-      <thead>
-        <tr>
-          <th scope="col">Collateral</th>
-          <th scope="col"><a href={href('collateral/')}>Collateral score</a> <span class="mkt-ref">volume and deposit / volume; stablecoins: stability</span></th>
-          <th scope="col" class="num">Share</th>
-          <th scope="col" class="num">Amount</th>
-          <th scope="col" class="num">Markets</th>
-          <th scope="col">Alerts <span class="mkt-ref">market points lost</span></th>
-        </tr>
-      </thead>
-      {xgroups.map((g) => {
-        const first = g.rows[0]!;
-        if (g.coll === null) {
-          const r = first;
-          const label = r.kind === 'idle' ? 'Idle (not lent)' : r.kind === 'missing' ? `Market missing from the data (${shortAddr(splitKey(r.market ?? '').address)})` : `Unreadable allocation${r.label ? `: ${r.label}` : ''}`;
-          return (
-            <tbody class="xg" id={r.id}>
-              <tr class="xs">
-                <th scope="row" class="x-other">{label}</th>
-                <td class="muted small">{r.kind === 'idle' ? 'Counted as a perfect market (100), minus the stability penalty of the vault asset.' : `Scored ${fmtScore(config.collateral.aggregation.unknownScore.value)}/100 for lack of data.`}</td>
-                <td class="num"><span class="lbl-m">Share</span>{fmtPct(r.share)}</td>
-                <td class="num"><span class="lbl-m">Amount</span>{r.supplyUsd !== null ? fmtUsd(r.supplyUsd) : <ND short />}</td>
-                <td class="num muted">–</td>
-                <td class="muted">–</td>
-              </tr>
-            </tbody>
-          );
-        }
-        const c = d.asset(g.coll);
-        const cs = collScore(first);
-        const stable = !!c?.isStablecoin;
-        const stSc = stable && c?.pharos?.grade && isNum(c.pharos.score) ? c.pharos.score : null;
-        const nAl = g.rows.reduce((t, r) => t + lost(r).length, 0);
-        const nCrit = g.rows.reduce((t, r) => t + lost(r).filter((x) => x.severity === 'critical').length, 0);
-        const worst = Math.min(...g.rows.map((r) => r.score?.score ?? 100));
-        const did = `${g.id}-d`;
-        const sus = d.suspensionOf(g.coll);
-        return (
-          <tbody class="xg">
-            <tr class="xs">
-              <th scope="row">
-                <span class="x-name">
-                  <button type="button" class="xbtn" aria-expanded="false" aria-controls={did} hidden><span class="chev" aria-hidden="true"></span><span class="sr-only">Show the markets of {c?.symbol ?? 'this collateral'}</span></button>
-                  <span>
-                    <span class="xs-sym">{c?.symbol ?? '?'}</span> <span class="mkt-ref">{TYPE_LABEL[collateralType(c)]} · {g.rows.length} market{g.rows.length === 1 ? '' : 's'}</span>
-                    {collPages.has(g.coll) && <a class="x-view" href={href(collateralPath(g.coll))}>View collateral →</a>}
-                    {sus && <span class="tag tag-susp">⏸ withdrawals suspended</span>}
-                  </span>
-                </span>
-              </th>
-              <td>
-                {stable
-                  ? <ScoreMeter score={stSc} grade={stSc !== null ? c!.pharos!.grade : null} measure="Stability score (external source)" reason={!c?.pharos ? 'not covered by the stability source' : 'no stability score'} />
-                  : <ScoreMeter score={cs?.score ?? null} measure="Collateral score (volume and deposit / volume)" reason={notRatedReason(c) ?? 'not scored'} />}
-              </td>
-              <td class="num"><span class="lbl-m">Share</span>{fmtPct(g.share)}</td>
-              <td class="num"><span class="lbl-m">Amount</span>{g.usd !== null ? fmtUsd(g.usd) : <ND short />}</td>
-              <td class="num"><span class="lbl-m">Markets</span>{g.rows.length}</td>
-              <td class="small alerts-c"><span class="lbl-m">Alerts</span>{nAl > 0 ? <>{nAl} alert{nAl === 1 ? '' : 's'}{nCrit > 0 && <strong class="crit-n"> · {nCrit} critical</strong>}<span class="mkt-ref">worst market {fmtScore(worst)}/100</span></> : <span class="muted">none</span>}</td>
-            </tr>
-            <tr class="xd" id={did}>
-              <td colspan="6">
-                <div class="xd-in">
-                  <p class="xd-note">
-                    {stable ? <>Stability score from an external source; grade {c?.pharos?.grade ?? 'none'}.</> : cs?.score != null && c?.volume?.usd24h && isNum(cs.ratio) ? (() => { const pt = liquidityParts(c.volume.usd24h, cs.ratio); return <>Collateral score {fmtNum(pt.score, 1)}: volume {fmtUsd(pt.volumeUsd)} → {fmtNum(pt.volumePart, 0)} · deposit {fmtNum(pt.ratio, pt.ratio >= 10 ? 0 : 1)} d of volume → {fmtNum(pt.ratioPart, 0)}.</>; })() : <>Not rated: {notRatedReason(c) ?? 'not scored'}.</>}
-                    {cs && isNum(cs.annualVol) && <> Volatility {fmtPct(cs.annualVol, cs.annualVol < 0.1 ? 1 : 0)} / yr against the loan asset (data, not scored).</>}
-                    {' '}<AssetRef assetKey={g.coll} />
-                  </p>
-                  <div class="tbl-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th scope="col">Market</th>
-                          <th scope="col"><a href={href('methodology/#r-stability')}>Stability</a> <span class="mkt-ref">external source · coll. / loan</span></th>
-                          <th scope="col" class="num">Share</th>
-                          <th scope="col" class="num">USD</th>
-                          <th scope="col" class="num">Market score</th>
-                          <th scope="col" class="num">LLTV</th>
-                          <th scope="col" class="num">Plausible shock</th>
-                          <th scope="col" class="num">Exp. loss</th>
-                          <th scope="col" class="num">Liquidatable at {drops.map((x) => `−${fmtPct(x, 0)}`).join(' / ')} <span class="mkt-ref">info, not scored</span></th>
-                          <th scope="col" class="num">Exit slippage <span class="mkt-ref">info, not scored</span></th>
-                          <th scope="col" class="num">Supply</th>
-                          <th scope="col" class="num">Borrowed</th>
-                          <th scope="col" class="num">Utilization</th>
-                          <th scope="col" class="num">Available liquidity</th>
-                          <th scope="col" class="num">Borrower HHI</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {g.rows.map((r) => {
-                          const m = r.data!;
-                          const ms = r.score;
-                          const l = d.asset(m.loan);
-                          const mUrl = morphoMarketUrl(m.chainId, m.marketId);
-                          const same = samePeg(c, l);
-                          const pts = lost(r);
-                          return (
-                            <>
-                              <tr id={r.id}>
-                                <td>
-                                  <strong>{c?.symbol ?? '?'}/{l?.symbol ?? '?'}</strong>
-                                  {mUrl && <> <a href={mUrl} rel="noopener noreferrer" target="_blank">Morpho ↗</a></>}
-                                  <span class="mkt-ref">oracle {m.oracle.type ?? <ND short reason={gqlDown ? 'Morpho GraphQL unavailable' : null} />}</span>
-                                  {r.via.length > 0 && <span class="mkt-ref">via {r.via.map((x) => shortAddr(splitKey(x).address)).join(' → ')}</span>}
-                                </td>
-                                <td class="nowrap"><StabilityCell asset={c} /> / <StabilityCell asset={l} /></td>
-                                <td class="num">{fmtPct(r.share)}</td>
-                                <td class="num">{r.supplyUsd !== null ? fmtUsd(r.supplyUsd) : <ND short />}</td>
-                                <td class="num">{ms ? <>{fmtScore(ms.score)}{ms.cap !== null && <span class="mkt-ref">cap {fmtScore(ms.cap)}</span>}</> : <ND short reason="not scored" />}</td>
-                                <td class="num">{fmtPct(m.lltv, 1)}</td>
-                                <td class="num">{ms && isNum(ms.plausibleShock) ? `−${fmtPct(ms.plausibleShock)}` : <ND short reason={shockReason(m.key, c, l)} />}</td>
-                                <td class="num">{ms && isNum(ms.expectedLoss) ? fmtPct(ms.expectedLoss, 2) : <ND short reason={same ? 'same-currency pair, not applicable' : null} />}</td>
-                                <td class="num">{drops.map((x, i) => {
-                                  const cr = ms?.collateralAtRisk.find((y) => Math.abs(y.drop - x) < 1e-9);
-                                  return <>{i > 0 && <span class="muted"> / </span>}{cr && isNum(cr.share) ? fmtPct(cr.share, 0) : <ND short reason={same ? 'same-currency pair' : null} />}</>;
-                                })}</td>
-                                <td class="num">{ms && isNum(ms.exitSlippage) ? fmtPct(ms.exitSlippage, 2) : <ND short reason={m.exitQuotes.some((q) => q.status === 'no_route') ? 'no route' : kyber?.status === 'unavailable' ? 'KyberSwap unavailable' : null} />}</td>
-                                <td class="num">{isNum(m.supplyUsd) ? fmtUsd(m.supplyUsd) : <ND short />}</td>
-                                <td class="num">{isNum(m.borrowUsd) ? fmtUsd(m.borrowUsd) : <ND short />}</td>
-                                <td class="num">{isNum(m.utilization) ? fmtPct(m.utilization) : <ND short />}</td>
-                                <td class="num">{isNum(m.liquidityUsd) ? fmtUsd(m.liquidityUsd) : <ND short />}</td>
-                                <td class="num">{isNum(m.borrowHhi) ? fmtHhi(m.borrowHhi) : <ND short />}</td>
-                              </tr>
-                              <tr class="pts-row">
-                                <td colspan="15">
-                                  {pts.length > 0 ? (
-                                    <>Points lost in this market ({fmtPts(100 - (ms?.score ?? 100))} in all):
-                                      <ul class="pts-list">{pts.map((x) => <li><Sev severity={x.severity} /> −{fmtPts(x.axisPoints)} {clean(x.message)} <a class="rule-ref" href={href(`methodology/#${ruleAnchor(x.id)}`)}>rule</a></li>)}</ul>
-                                    </>
-                                  ) : <span class="muted">No points lost in this market.</span>}
-                                </td>
-                              </tr>
-                            </>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        );
-      })}
-      <tfoot>
-        <tr><th scope="row">Total</th><td></td><td class="num"><span class="lbl-m">Share</span>{fmtPct(totalShare)}</td><td class="num"><span class="lbl-m">Amount</span>{xgroups.every((g) => g.usd !== null) ? fmtUsd(xgroups.reduce((t, g) => t + g.usd!, 0)) : '–'}</td><td class="num"><span class="lbl-m">Markets</span>{rows.filter((r) => r.kind === 'market').length}</td><td></td></tr>
-      </tfoot>
-    </table>
-  </div>
-
-  <h2 id="timelocks">Timelocks</h2>
-  <p class="small">Delay between the curator announcing a change and the change taking effect. The scoring uses {v.version === 'v1' ? <>the vault's <code>timelock</code></> : <>the shortest of {v2Names.map((n, i) => <>{i > 0 && ', '}<code>{n}</code></>)}, excluding abdicated functions</>}.</p>
-  {v.timelocks.length > 0 ? (
-    <div class="tbl-wrap" style="max-width:640px">
-      <table>
-        <thead><tr><th scope="col">Function</th><th scope="col" class="num">Delay</th><th scope="col">Status</th></tr></thead>
-        <tbody>
-          {[...v.timelocks].sort((a, b) => a.seconds - b.seconds).map((t) => (
-            <tr>
-              <td><code>{t.name}</code>{(v.version === 'v1' ? v1Names : v2Names).includes(t.name) && <span class="small muted"> · counted</span>}</td>
-              <td class="num">{fmtDuration(t.seconds)}</td>
-              <td>{t.abdicated ? <span class="tag tag-ok">abdicated (can no longer change)</span> : <span class="muted">active</span>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  ) : <p><ND reason="no timelock in the data" /></p>}
-
-  <h2 id="morpho">Morpho warnings</h2>
-  {v.warnings === null
-    ? <p><ND reason={gqlDown ? 'Morpho GraphQL unavailable at this date' : null} /></p>
-    : v.warnings.length === 0
-      ? <p>Morpho has published no warning for this vault.</p>
-      : <ul>{v.warnings.map((w) => <li><span class:list={['sev', w.level === 'RED' ? 'sev-critical' : 'sev-warning']}>{w.level === 'RED' ? 'red' : 'yellow'}</span> <code>{w.type}</code></li>)}</ul>}
 </Base>
-

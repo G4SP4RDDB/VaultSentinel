@@ -1,0 +1,8 @@
+---
+// Quality of a market or of a check: a coloured mark and the word, never the colour alone.
+import type { Quality } from '@morphowatcher/core/types.ts';
+import { QUALITY_WORD } from '../lib/grade.ts';
+interface Props { quality: Quality }
+const { quality } = Astro.props;
+---
+<span class:list={['q', `q-${quality}`]}><span class="q-dot" aria-hidden="true"></span>{QUALITY_WORD[quality]}</span>

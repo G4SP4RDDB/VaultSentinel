@@ -1,49 +1,20 @@
-// Invariant d'explicabilité : 100 − Σ finalPoints = score, à 0,01 près, plafonds compris.
-// Partie 1 : entrées générées (SYNTHÉTIQUES, PRNG déterministe) qui couvrent les cas non linéaires.
-// Partie 2 : données réelles, si data/snapshot.json existe.
+// Cohérence des notes : parts, axes, score global et lettre se recalculent depuis ce qui est publié.
+// Partie 1 : entrées générées (SYNTHÉTIQUES, PRNG déterministe). Partie 2 : données réelles, si data/snapshot.json existe.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { config } from '../../src/config.js';
-import { scoreSnapshot, type Suspension } from '../../src/scoring/index.js';
-import { invariantErrors as fullErrors } from '../../src/scoring/invariant.js';
-import type { AssetData, ExitQuote, Incident, MarketData, ScoreOutput, Snapshot, VaultData } from '../../src/types.js';
+import { scoreSnapshot } from '../../src/scoring/index.js';
+import { invariantErrors } from '../../src/scoring/invariant.js';
+import type { AssetData, ExitQuote, Incident, MarketData, ScoreOutput, Snapshot, Suspension, VaultData } from '../../src/types.js';
 import { NOW, asset, curator, mkt, pharos, prices, rng, snapshot, vault } from './synthetic.js';
 
-function invariantErrors(out: ScoreOutput): string[] {
-  const errs: string[] = [];
-  for (const v of out.vaults) {
-    const total = v.alerts.reduce((a, b) => a + b.finalPoints, 0);
-    if (!(Math.abs(100 - total - v.score) <= 0.01)) errs.push(`${v.key}: 100 − ${total} ≠ ${v.score}`);
-    if (!(v.score >= -0.01 && v.score <= 100)) errs.push(`${v.key}: note hors bornes ${v.score}`);
-    for (const a of v.alerts) {
-      if (!(Number.isFinite(a.finalPoints) && a.finalPoints >= 0)) errs.push(`${v.key}/${a.id}: points ${a.finalPoints}`);
-      if (a.message.length === 0 || /NaN|undefined|Infinity/.test(a.message)) errs.push(`${v.key}/${a.id}: message « ${a.message} »`);
-    }
-    // Chaque axe : 100 − Σ axisPoints = note d'axe
-    for (const ax of ['collateral', 'liquidity', 'yield', 'curator'] as const) {
-      const s = v.alerts.filter((a) => a.axis === ax).reduce((x, a) => x + a.axisPoints, 0);
-      const axis = v.axes[ax];
-      if (axis === null) { if (s !== 0) errs.push(`${v.key} axe ${ax} coupé mais ${s} points`); continue; }
-      if (!(Math.abs(100 - s - axis.score) <= 0.01)) errs.push(`${v.key} axe ${ax}: 100 − ${s} ≠ ${axis.score}`);
-    }
-    // Plafonds : au plus un plafond porte des points.
-    if (v.alerts.filter((a) => a.axis === 'cap' && a.finalPoints > 0).length > 1) errs.push(`${v.key}: plusieurs plafonds actifs`);
-  }
-  return errs;
-}
+const reasons = (out: ScoreOutput) => [
+  ...[...Object.values(out.markets).flatMap((m) => Object.values(m.checks)), ...out.vaults.map((v) => v.currency)].map((c) => c.reason),
+  ...out.vaults.flatMap((v) => v.axes.curator.checks.map((c) => c.reason)),
+];
 
-/** Les deux états du drapeau R6 : scores de liquidité coupés (config publiée) et rétablis. */
-const liqOn: typeof config = { ...structuredClone(config), useLiquidityScores: true };
-const preR8: typeof config = { ...structuredClone(config), useCollateralLiquidity: false };
-const STATES = [['liquidité coupée (publié)', config], ['liquidité active', liqOn], ['R8 coupé', preR8]] as const;
-
-function checkInvariant(out: ScoreOutput, snap: Snapshot, cfg: typeof config) {
-  // Note de référence, axes, puis (liquidité active) chaque montant publié, recalculé comme sur le site.
-  expect([...invariantErrors(out), ...fullErrors(cfg, out, snap)].slice(0, 10)).toEqual([]);
-}
-
-function generate(seed: number): { snap: Snapshot; incidents: Incident[]; suspensions: Suspension[] | null } {
+function generate(seed: number): { snap: Snapshot; incidents: Incident[]; suspensions: Suspension[] } {
   const R = rng(seed);
   const pick = <T,>(xs: T[]): T => xs[Math.floor(R() * xs.length)]!;
   const maybe = <T,>(p: number, x: T): T | null => (R() < p ? null : x);
@@ -115,8 +86,8 @@ function generate(seed: number): { snap: Snapshot; incidents: Incident[]; suspen
     assets: [{ key: `1:0xcol${Math.floor(R() * 12)}`, symbol: 'X', defaulted: R() < 0.5, sources: [] }],
     sources: [],
   }));
-  const suspensions: Suspension[] | null = R() < 0.1 ? null : Array.from({ length: 3 }, (_, i) => ({
-    id: `susp${i}`, status: pick(['suspended', 'suspended', 'lifted'] as const), since: '2026-11-20', checkedAt: pick(['2026-12-15', '2026-11-01', 'garbage']),
+  const suspensions: Suspension[] = Array.from({ length: 3 }, (_, i) => ({
+    id: `susp${i}`, status: pick(['suspended', 'suspended', 'lifted'] as const), since: '2026-11-20', checkedAt: pick(['2026-12-15', '2026-11-01', '2026-12-01']),
     summary: `Synthetic suspension ${i}.`,
     assets: [{ chainId: 1, address: `0xcol${Math.floor(R() * 12)}`, symbol: 'X', relation: pick(['direct', 'wrapper', 'pt'] as const) }],
     sources: R() < 0.5 ? [] : [{ title: 'Synthetic source', url: 'https://example.org/s', date: '2026-11-20' }],
@@ -124,46 +95,42 @@ function generate(seed: number): { snap: Snapshot; incidents: Incident[]; suspen
   return { snap: snapshot({ assets, markets, vaults, curators }), incidents, suspensions };
 }
 
-describe.each(STATES)('invariant d’explicabilité, %s', (_name, cfg) => {
-  it('tient sur 200 snapshots générés (synthétiques)', () => {
-    let capsSeen = 0, multiCap = 0, clamped = 0, noAlloc = 0, aboveTvl = 0, notRatedCap = 0, suspendedCap = 0, bothR9 = 0;
+describe('cohérence des notes', () => {
+  it('tient sur 200 snapshots générés (synthétiques), qui couvrent toutes les lettres', () => {
+    const letters = new Set<string>();
     for (let seed = 1; seed <= 200; seed++) {
       const { snap, incidents, suspensions } = generate(seed);
-      const out = scoreSnapshot(snap, incidents, cfg, suspensions);
-      checkInvariant(out, snap, cfg);
-      for (const v of out.vaults) {
-        if (v.caps.length > 0) capsSeen++;
-        if (v.caps.length > 1) multiCap++;
-        const nr = v.caps.some((c) => c.id === 'cap.collateral-not-rated'), su = v.caps.some((c) => c.id === 'cap.withdrawals-suspended');
-        if (nr) notRatedCap++;
-        if (su) suspendedCap++;
-        if (nr && su) bothR9++;
-        if (v.alerts.some((a) => a.message.includes('reduced pro rata'))) clamped++;
-        if (v.alerts.some((a) => a.id === 'collateral.no-allocation')) noAlloc++;
-        if (v.positions.some((p) => p.liquidityScore < 30)) aboveTvl++;
-      }
+      const out = scoreSnapshot(snap, incidents, suspensions, config);
+      expect(invariantErrors(config, out)).toEqual([]);
+      expect(reasons(out).filter((r) => /NaN|undefined|Infinity|null/.test(r))).toEqual([]);
+      for (const v of out.vaults) letters.add(String(v.letter));
     }
-    // Le générateur atteint bien les cas non linéaires.
-    expect(capsSeen).toBeGreaterThan(50);
-    expect(multiCap).toBeGreaterThan(10);
-    expect(clamped).toBeGreaterThan(10);
-    expect(noAlloc).toBeGreaterThan(10);
-    if (cfg.useCollateralLiquidity) { expect(notRatedCap).toBeGreaterThan(10); expect(bothR9).toBeGreaterThan(5); }
-    expect(suspendedCap).toBeGreaterThan(10);
-    if (cfg.useLiquidityScores) expect(aboveTvl).toBeGreaterThan(10); // positions très pénalisées (dont prorata de l’axe liquidité)
-    else expect(aboveTvl).toBe(0); // aucune position publiée
+    expect([...letters].sort()).toEqual(['A', 'B', 'C', 'D', 'E', 'null']);
   }, 60_000);
 
+  it('détecte une lettre, une part, un axe, un score ou une qualité faux', () => {
+    const { snap, incidents, suspensions } = generate(3);
+    const good = scoreSnapshot(snap, incidents, suspensions, config);
+    const broken = (f: (o: ScoreOutput) => void) => { const o = structuredClone(good); f(o); return invariantErrors(config, o).length; };
+    const graded = good.vaults.findIndex((v) => v.letter !== null);
+    expect(graded).toBeGreaterThanOrEqual(0);
+    expect(broken(() => {})).toBe(0);
+    expect(broken((o) => { const v = o.vaults[graded]!; v.letter = v.letter === 'A' ? 'B' : 'A'; })).toBeGreaterThan(0);
+    expect(broken((o) => { o.vaults[graded]!.letter = null; })).toBeGreaterThan(0);
+    expect(broken((o) => { o.vaults[graded]!.overall! += 1; })).toBeGreaterThan(0);
+    expect(broken((o) => { o.vaults[graded]!.axes.oracle.score! -= 20; })).toBeGreaterThan(0);
+    expect(broken((o) => { const c = o.vaults[graded]!.axes.curator.checks.find((x) => x.points !== null)!; c.points = c.points === 0 ? 20 : 0; })).toBeGreaterThan(0);
+    expect(broken((o) => { o.vaults[0]!.shares.high += 0.01; })).toBeGreaterThan(0);
+    expect(broken((o) => { const m = Object.values(o.markets)[0]!; m.quality = m.quality === 'low' ? 'high' : 'low'; })).toBeGreaterThan(0);
+  });
+
   const root = new URL('../../../../data/', import.meta.url);
-  const snapPath = new URL('snapshot.json', root);
-  it.skipIf(!existsSync(snapPath))('tient sur les données réelles (data/snapshot.json)', () => {
-    const snap = JSON.parse(readFileSync(snapPath, 'utf8')) as Snapshot;
-    const incPath = new URL('incidents.json', root);
-    const incidents = existsSync(incPath) ? (JSON.parse(readFileSync(incPath, 'utf8')) as Incident[]) : [];
-    const suspPath = new URL('suspensions.json', root);
-    const suspensions = existsSync(suspPath) ? (JSON.parse(readFileSync(suspPath, 'utf8')) as Suspension[]) : null;
-    const out = scoreSnapshot(snap, incidents, cfg, suspensions);
-    expect(out.vaults.length).toBe(snap.vaults.length);
-    checkInvariant(out, snap, cfg);
-  }, 120_000);
+  const read = <T,>(f: string) => JSON.parse(readFileSync(new URL(f, root), 'utf8')) as T;
+  it.skipIf(!existsSync(new URL('snapshot.json', root)))('tient sur les données réelles, de façon déterministe', () => {
+    const snap = read<Snapshot>('snapshot.json');
+    const inputs = [read<Incident[]>('incidents.json'), read<Suspension[]>('suspensions.json')] as const;
+    const out = scoreSnapshot(snap, ...inputs, config);
+    expect(invariantErrors(config, out)).toEqual([]);
+    expect(scoreSnapshot(snap, ...inputs, config)).toEqual(out);
+  }, 60_000);
 });

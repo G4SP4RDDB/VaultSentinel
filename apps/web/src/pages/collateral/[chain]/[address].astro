@@ -1,274 +1,107 @@
 ---
-// One page per collateral (Revision 4, R10): header, how the score is reached (arithmetic that lands on
-// the displayed number), data without points, and where the asset is used. The stability source may be
-// named here and on /collateral/ only (scripts/check-names.mjs).
-import Base from '../../../layouts/Base.astro';
-import ScoreMeter from '../../../components/ScoreMeter.astro';
-import Grade from '../../../components/Grade.astro';
-import ND from '../../../components/ND.astro';
+// One collateral asset: its quality and why, the detail of the measure, and where it is used.
+// The stability source may be named here and on /collateral/ only (scripts/check-names.mjs).
 import { config } from '@morphowatcher/core/config.ts';
 import type { Key } from '@morphowatcher/core/types.ts';
+import Base from '../../../layouts/Base.astro';
+import Logo from '../../../components/Logo.astro';
+import ND from '../../../components/ND.astro';
+import Quality from '../../../components/Quality.astro';
+import SuspensionNote from '../../../components/SuspensionNote.astro';
+import VaultTable from '../../../components/VaultTable.astro';
 import { loadData } from '../../../lib/data.ts';
-import { collateralPath, collateralRowsCached, notRatedReason, ptMaturity, TYPE_LABEL, usdVolatility, volumeSourceUrl } from '../../../lib/collateral.ts';
+import { collateralPath, collateralRowsCached, ptMaturity, volumeSourceUrl } from '../../../lib/collateral.ts';
 import { stabilityRows } from '../../../lib/stability.ts';
-import { nonStableFormula } from '../../../lib/explain.ts';
-import { fmtDate, fmtNum, fmtPct, fmtScore, fmtUsd, isNum, shortAddr } from '../../../lib/format.ts';
-import { chainName, explorerToken, href, morphoMarketUrl, safeUrl, splitKey, vaultPath } from '../../../lib/links.ts';
+import { fmtDate, fmtNum, fmtPct, fmtUsd, isNum, shortAddr } from '../../../lib/format.ts';
+import { chainName, explorerToken, href, morphoMarketUrl, splitKey } from '../../../lib/links.ts';
 
 export function getStaticPaths() {
-  const d = loadData();
-  return collateralRowsCached(d).map((r) => {
+  return collateralRowsCached(loadData()).map((r) => {
     const { chainId, address } = splitKey(r.key);
-    return { params: { chain: String(chainId), address: address.toLowerCase() }, props: { key: r.key } };
+    return { params: { chain: String(chainId), address }, props: { key: r.key } };
   });
 }
-
-interface Props { key: Key }
-const { key } = Astro.props;
+const { key } = Astro.props as { key: Key };
 const d = loadData();
 const rows = collateralRowsCached(d);
 const r = rows.find((x) => x.key === key)!;
-const a = r.asset;
 const { chainId, address } = splitKey(key);
-const name = a?.name ?? '';
-const NS = config.collateral.nonStable;
-const F = nonStableFormula();
 const tokenUrl = explorerToken(chainId, address);
-const asOf = d.snapshot.dataAsOf;
-const dayOf = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : iso; };
-
 // Same asset on other chains (same CoinGecko id).
 const others = r.volume?.id ? rows.filter((x) => x.key !== key && x.volume?.id === r.volume!.id) : [];
-
-// Non-stable: the two parts, their weights and points.
-const wv = NS.volumeWeight.value, wr = NS.ratioWeight.value, wt = wv + wr;
-const parts = r.parts;
-const ptsV = parts ? (wv / wt) * parts.volumePart : null;
-const ptsR = parts ? (wr / wt) * parts.ratioPart : null;
-const marketPen = r.score !== null && !r.stable ? NS.maxPenalty.value * (1 - r.score / 100) : null;
-
-// Not rated: exact reason; for a PT, maturity and days left.
-const reason = r.score === null ? (r.stable ? r.unrated : notRatedReason(a) ?? r.unrated) : null;
 const maturity = r.type === 'pt' ? ptMaturity(r.symbol) : null;
-const daysLeft = maturity ? Math.ceil((Date.parse(maturity) - Date.parse(asOf)) / 86_400_000) : null;
-
-// Stablecoin: external score and its detail (null = unavailable or not from the same publication).
-const ph = a?.pharos ?? null;
-const sb = r.stable ? stabilityRows(a) : null;
-const nrReasons = ph?.nrReasons ?? [];
-const gradePen = r.stable && r.grade ? (config.collateral.pharos.grades.values as Record<string, number>)[r.grade] ?? null : null;
-
-// Data without points.
-const hist = a?.priceHistory ?? [];
-const vol90 = usdVolatility(hist, 90), vol365 = usdVolatility(hist, 365);
-const spark = (() => {
-  const pts = hist.filter((x) => x.p > 0);
-  if (pts.length < 2) return null;
-  const W = 320, H = 70, lo = Math.min(...pts.map((x) => x.p)), hi = Math.max(...pts.map((x) => x.p));
-  const span = hi - lo || hi || 1;
-  const t0 = pts[0]!.t, t1 = pts[pts.length - 1]!.t;
-  const path = pts.map((x, i) => `${i ? 'L' : 'M'}${((x.t - t0) / (t1 - t0 || 1) * (W - 4) + 2).toFixed(1)},${(H - 4 - ((x.p - lo) / span) * (H - 8)).toFixed(1)}`).join(' ');
-  return { W, H, path, lo, hi, from: t0, to: t1, n: pts.length };
-})();
-const fmtPrice = (x: number) => (x >= 1000 ? fmtUsd(x) : `$${x.toPrecision(4)}`);
+const sb = r.stable ? stabilityRows(r.asset) : null;
+const why = r.stable && r.grade === null ? r.asset?.pharos?.nrReasons ?? [] : [];
 const volUrl = volumeSourceUrl(r.volume, chainId);
+const D = config.asset.depth;
 
-// Where it is used: markets with this collateral, vaults lending in them.
 const mkts = Object.values(d.snapshot.markets).filter((m) => m.collateral === key).sort((x, y) => (y.supplyUsd ?? -1) - (x.supplyUsd ?? -1));
 const mkSet = new Set(mkts.map((m) => m.key));
-const sizes = [...new Set(mkts.flatMap((m) => m.exitQuotes.map((q) => q.sizeUsd)))].sort((x, y) => x - y);
-const exitMkts = mkts.filter((m) => m.exitQuotes.some((q) => q.status === 'ok' || q.status === 'stale')).slice(0, 6);
-const vaults = d.vaults
-  .map((v) => {
-    const share = v.score.markets.filter((m) => mkSet.has(m.market) && m.share > 0).reduce((t, m) => t + m.share, 0);
-    const usd = v.data.allocations.filter((al) => al.market !== null && mkSet.has(al.market)).reduce((t, al) => t + al.supplyUsd, 0);
-    return { v, share, usd };
-  })
-  .filter((x) => x.share > 0)
-  .sort((x, y) => y.usd - x.usd);
-const marketScore = (mk: Key) => {
-  for (const v of d.vaults) { const m = v.score.markets.find((x) => x.market === mk); if (m) return m.score; }
-  return null;
-};
-const sus = r.suspension;
-const sourceLinks = (sus?.sources ?? []).map((x) => ({ title: x.title, url: safeUrl(x.url), date: x.date }));
-const title = `${r.symbol} on ${chainName(chainId)}: collateral`;
+const vaults = d.vaults.map((v) => {
+  const share = v.score.markets.filter((m) => mkSet.has(m.market)).reduce((t, m) => t + m.share, 0);
+  return { key: v.data.key, share, usd: v.data.tvlUsd !== null ? share * v.data.tvlUsd : null };
+}).filter((x) => x.share > 0).sort((a, b) => (b.usd ?? -1) - (a.usd ?? -1));
 ---
-<Base title={title} current="collateral" description={`How the collateral score of ${r.symbol} (${chainName(chainId)}) is reached, with its data and the Morpho markets and vaults that use it.`}>
-  <p class="crumbs"><a href={href('collateral/')}>Collateral</a> <span class="arrow">›</span> {chainName(chainId)} <span class="arrow">›</span> {r.symbol}</p>
-
-  <div class="ch-head">
-    <div class="ch-id">
-      <h1>{r.symbol} <span class="ch-name">{name}</span></h1>
-      <p class="small">
-        <span class="tag">{TYPE_LABEL[r.type]}</span> on <strong>{chainName(chainId)}</strong> ·
-        Address: {tokenUrl ? <a class="addr" href={tokenUrl} rel="noopener noreferrer" target="_blank">{address}</a> : <code>{address}</code>}
-      </p>
-      {others.length > 0 && (
-        <p class="small">Same asset on {others.map((o, i) => <>{i > 0 && ', '}<a href={href(collateralPath(o.key))}>{chainName(o.chainId)}</a></>)}.</p>
-      )}
-      <div class="ch-tags">
-        {sus && <span class="tag tag-susp">⏸ Withdrawals suspended since {dayOf(sus.since)}</span>}
-        {r.score === null && <span class="tag tag-nr">○ Not rated: {reason ?? 'no score at this date'}</span>}
-      </div>
-    </div>
-    <div class="ch-score">
-      <ScoreMeter score={r.score} grade={r.grade} measure={r.stable ? 'Stability score (Pharos)' : 'Collateral score (volume and deposit / volume)'} reason={reason} />
-      {r.score !== null && <p class="small muted">{r.stable ? 'Stability score from Pharos, an external source we do not audit.' : 'Measured by MorphoWatcher.'}</p>}
+<Base title={`${r.symbol} on ${chainName(chainId)}`} current="collateral" description={`Quality of ${r.symbol} as collateral on ${chainName(chainId)}, and the Morpho vaults that lend against it.`}>
+  <h1>{r.symbol}</h1>
+  <p class="name">{r.asset?.name && r.asset.name !== r.symbol && <span>{r.asset.name}</span>}<Logo chain={chainId} />{tokenUrl && <a class="mono" href={tokenUrl} rel="noopener noreferrer">{shortAddr(address)}</a>}{others.map((o) => <a href={href(collateralPath(o.key))}>See it on {chainName(o.chainId)}</a>)}</p>
+  <div class="verdict">
+    <span class="big"><Quality quality={r.quality} /></span>
+    <div>
+      {r.reasons.map((x) => <p>{x}</p>)}
+      {why.map((x) => <p>{x}</p>)}
+      {r.suspension && <SuspensionNote entry={r.suspension} named />}
+      {r.extUrl && <p><a href={r.extUrl} rel="noopener noreferrer">See the grade on Pharos</a></p>}
     </div>
   </div>
+  <dl class="facts">
+    {r.parts && <div><dt>Market depth, {fmtNum(D.highMin.value)} needed for high and {fmtNum(D.middleMin.value)} for middle</dt><dd>{fmtNum(r.parts.depth, 1)} of 100</dd></div>}
+    {!r.parts && <div><dt>Deposited as collateral</dt><dd>{r.depositedUsd !== null ? fmtUsd(r.depositedUsd) : <ND />}</dd></div>}
+    {!r.parts && r.volume?.usd24h && <div><dt>Traded in 24 h</dt><dd>{fmtUsd(r.volume.usd24h)}</dd></div>}
+    {maturity && <div><dt>Matures on</dt><dd>{fmtDate(maturity)}</dd></div>}
+    {volUrl && <div><dt>Trading data</dt><dd><a href={volUrl} rel="noopener noreferrer">{r.volume!.source === 'coingecko' ? 'CoinGecko' : 'DexScreener'}</a></dd></div>}
+  </dl>
+  {sb && (
+    <details class="more">
+      <summary>Show how Pharos sets this grade</summary>
+      <div class="panel">
+        <table>
+          <thead><tr><th scope="col">Step</th><th scope="col" class="num">Score</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Total after this step</th></tr></thead>
+          <tbody>
+            {sb.rows.filter((x) => x.kind !== 'cap' || x.binding).map((x) => (
+              <tr>
+                <th scope="row">{x.label}{x.kind === 'cap' && x.reason && `, ${x.reason}`}</th>
+                <td class="num">{x.score !== undefined ? fmtNum(x.score, 0) : ''}</td>
+                <td class="num">{x.weight !== undefined ? fmtPct(x.weight, 0) : ''}</td>
+                <td class="num">{x.after !== undefined ? fmtNum(x.after, 1) : ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )}
 
-  {sus && (
-    <section class="susp-notice" aria-labelledby="susp-h">
-      <h2 id="susp-h">⏸ Instant withdrawals or redemptions are suspended</h2>
-      <p>This is not a reported loss. {sus.summary}</p>
-      <p class="small">Suspended since <strong>{dayOf(sus.since)}</strong>; last checked <strong>{dayOf(sus.checkedAt)}</strong>.
-        {sourceLinks.length > 0 && <> Sources: {sourceLinks.map((x, i) => <>{i > 0 && '; '}{x.url ? <a href={x.url} rel="noopener noreferrer" target="_blank">{x.title} ↗</a> : x.title}{x.date && <span class="muted"> ({dayOf(x.date)})</span>}</>)}.</>}
-        {' '}A vault with more than {fmtPct(config.vaultCaps.withdrawalsSuspended.minShare.value, 0)} on such collateral is capped (<a href={href('methodology/#r-cap-suspended')}>rule</a>).
-      </p>
+  {vaults.length > 0 && (
+    <section>
+      <h2>Vaults that lend against {r.symbol}</h2>
+      <div class="panel"><VaultTable amount="Lent" rows={vaults} /></div>
     </section>
   )}
 
-  <h2 id="breakdown">How the score is reached</h2>
-  {!r.stable && parts && r.score !== null ? (
-    <>
-      <p>Non-stable collateral: {F.score} (<a href={href('methodology/#r-non-stable')}>rule</a>). The score belongs to the asset and is the same in every market where it backs loans.</p>
-      <div class="tbl-wrap">
-        <table class="bd-table">
-          <thead><tr><th scope="col">Part</th><th scope="col">Input</th><th scope="col">Formula</th><th scope="col">Part score</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Points</th></tr></thead>
-          <tbody>
-            <tr>
-              <th scope="row">24 h volume</th>
-              <td>V = {fmtUsd(parts.volumeUsd)}{r.volume?.source && <span class="mkt-ref">{r.volume.source === 'coingecko' ? 'CoinGecko, CEX and DEX' : 'DexScreener, DEX only'}</span>}</td>
-              <td><code>{F.volume}</code></td>
-              <td><ScoreMeter score={parts.volumePart} measure="Volume part" /></td>
-              <td class="num">{fmtPct(wv / wt, 0)}</td>
-              <td class="num">{fmtNum(ptsV!, 1)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Deposit / volume</th>
-              <td>R = {r.totalUsd !== null ? fmtUsd(r.totalUsd) : '?'} / {fmtUsd(parts.volumeUsd)} = <strong>{fmtNum(parts.ratio, parts.ratio >= 10 ? 1 : 2)} days</strong>{r.chainsOfAsset > 1 && <span class="mkt-ref">deposits summed on all chains</span>}</td>
-              <td><code>{F.ratio}</code></td>
-              <td><ScoreMeter score={parts.ratioPart} measure="Deposit / volume part" /></td>
-              <td class="num">{fmtPct(wr / wt, 0)}</td>
-              <td class="num">{fmtNum(ptsR!, 1)}</td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr><th scope="row" colspan="5">Collateral score = {fmtNum(ptsV!, 1)} + {fmtNum(ptsR!, 1)}</th><td class="num"><strong>{fmtNum(r.score, 1)}</strong></td></tr>
-          </tfoot>
-        </table>
-      </div>
-      <p class="small">In each market where it backs loans, this score costs the market {fmtNum(NS.maxPenalty.value, 0)} × (1 − {fmtNum(r.score, 1)} / 100) = <strong>{fmtNum(marketPen!, 1)} points</strong> out of 100. Volatility is not part of the score; price risk is carried by the margin and the expected loss of each market.</p>
-    </>
-  ) : r.stable ? (
-    <>
-      {ph && ph.score !== null ? (
-        <p>Stablecoin: the score is the stability score published by Pharos{ph.asOf && <> on {fmtDate(ph.asOf)}</>}, grade <strong>{r.grade ?? 'none'}</strong>. {r.extUrl && <a href={r.extUrl} rel="noopener noreferrer" target="_blank">Pharos page ↗</a>}</p>
-      ) : (
-        <div class="nr-notice">
-          <p><strong>Not rated</strong> by Pharos: {nrReasons.length > 0 ? nrReasons.join('; ') : reason ?? 'no stability score at this date'}. It is never counted as 0.</p>
-        </div>
-      )}
-      {sb ? (
-        <>
-          <p class="small">Pharos methodology {sb.b.methodology}, report cards of {dayOf(sb.b.asOf)}. Each line shows the points it adds or takes off and the running score.</p>
-          <div class="tbl-wrap">
-            <table class="bd-table">
-              <thead><tr><th scope="col">Step</th><th scope="col">Score</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Points</th><th scope="col" class="num">Running score</th></tr></thead>
-              <tbody>
-                {sb.rows.filter((x) => x.kind !== 'final').map((x) => (
-                  <tr class={x.kind === 'subtotal' ? 'bd-sub' : x.kind === 'cap' && x.binding ? 'bd-cap' : undefined}>
-                    <th scope="row">{x.label}{x.kind === 'unknown-pillar' && <span class="mkt-ref">unknown, counted at a fixed score{x.reason && <>: {x.reason}</>}</span>}{x.detail && <span class="mkt-ref">{x.detail}</span>}{x.kind === 'cap' && x.reason && <span class="mkt-ref">{x.reason}</span>}</th>
-                    <td>{x.score !== undefined ? <ScoreMeter score={x.score} measure={`${x.label} pillar`} /> : x.kind === 'cap' ? (x.binding ? <strong>▾ active: sets the score</strong> : <span class="muted">no effect</span>) : null}</td>
-                    <td class="num">{x.weight !== undefined ? fmtPct(x.weight, 0) : ''}</td>
-                    <td class="num">{x.points !== undefined ? `${x.kind === 'pillar' || x.kind === 'unknown-pillar' ? '' : x.points >= 0 ? '+' : '−'}${fmtNum(x.kind === 'pillar' || x.kind === 'unknown-pillar' ? x.points : Math.abs(x.points), 2)}` : ''}</td>
-                    <td class="num">{x.after !== undefined && (x.kind !== 'cap' || x.binding) ? fmtNum(x.after, 2) : ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot><tr><th scope="row" colspan="4">Final stability score{sb.b.bindingCap ? <> (capped: {sb.b.bindingCap.reason})</> : ' (rounded)'}</th><td class="num"><strong>{fmtNum(sb.b.finalScore, 0)}</strong></td></tr></tfoot>
-            </table>
-          </div>
-        </>
-      ) : ph && ph.score !== null ? (
-        <p class="small muted">The detail of this score (pillars, adjustments, caps) is unavailable at this date: only the published score and grade are shown.</p>
-      ) : null}
-      <p class="small">In MorphoWatcher, the grade is what counts: in each market where it backs loans, grade {r.grade ?? '–'} {gradePen !== null ? <>costs <strong>{fmtNum(gradePen, 0)} points</strong></> : <>costs {fmtNum(config.collateral.pharos.notRated.value, 0)} points (no grade)</>} (<a href={href('methodology/#r-stability')}>rule</a>).</p>
-    </>
-  ) : (
-    <div class="nr-notice">
-      <p><strong>Not rated</strong>: {reason ?? 'no score at this date'}. No score and no points for the asset itself; it is never counted as 0.</p>
-      {r.type === 'pt' && (
-        <p>Pendle principal token: it is not rated whatever its volume{maturity && <>. Maturity <strong>{dayOf(maturity)}</strong>{daysLeft !== null && <> ({daysLeft > 0 ? `${daysLeft} days left` : daysLeft === 0 ? 'matures today' : `matured ${-daysLeft} days ago`})</>}</>}.</p>
-      )}
-      <p class="small">A vault with more than {fmtPct(config.vaultCaps.collateralNotRated.minShare.value, 0)} on non-stable collateral that is not rated is capped (<a href={href('methodology/#r-cap-not-rated')}>rule</a>).</p>
-    </div>
-  )}
-
-  <h2 id="data">Data without points</h2>
-  <dl class="kv">
-    <div><dt>Price</dt><dd>{a && isNum(a.priceUsd) ? fmtPrice(a.priceUsd) : <ND />}</dd></div>
-    <div><dt>USD volatility 90 d / 365 d</dt><dd>{vol90 !== null ? fmtPct(vol90, 0) : '–'} / {vol365 !== null ? fmtPct(vol365, 0) : '–'} <span class="small muted">annualized</span></dd></div>
-    <div><dt>24 h volume</dt><dd>{r.volume?.usd24h ? <>{fmtUsd(r.volume.usd24h)}{volUrl ? <> <a class="small" href={volUrl} rel="noopener noreferrer" target="_blank">{r.volume.source === 'coingecko' ? 'CoinGecko' : 'DexScreener'} ↗</a></> : null}{r.volume.status === 'stale' && <span class="small muted"> (cached)</span>}</> : <ND reason={r.volume?.status === 'none' ? 'no trading volume found' : null} />}</dd></div>
-    <div><dt>Deposited, {chainName(chainId)}</dt><dd>{r.depositedUsd !== null ? fmtUsd(r.depositedUsd) : <ND />}</dd></div>
-    <div><dt>Deposited, all chains</dt><dd>{r.totalUsd !== null ? fmtUsd(r.totalUsd) : <ND />}</dd></div>
-    <div><dt>Ratio R</dt><dd>{isNum(r.ratio) ? <>{fmtNum(r.ratio, r.ratio >= 10 ? 0 : 2)} <span class="small muted">days of volume</span></> : '–'}</dd></div>
-  </dl>
-  {spark ? (
-    <figure class="spark">
-      <svg viewBox={`0 0 ${spark.W} ${spark.H}`} role="img" aria-label={`USD price of ${r.symbol}, ${spark.n} daily points: low ${fmtPrice(spark.lo)}, high ${fmtPrice(spark.hi)}`}>
-        <path class="ln" d={spark.path} />
-      </svg>
-      <figcaption class="small muted">USD price, daily, {new Date(spark.from * 1000).toISOString().slice(0, 10)} to {new Date(spark.to * 1000).toISOString().slice(0, 10)}: low {fmtPrice(spark.lo)}, high {fmtPrice(spark.hi)}.</figcaption>
-    </figure>
-  ) : <p class="small muted">No price history at this date.</p>}
-  {exitMkts.length > 0 && sizes.length > 0 && (
-    <>
-      <h3>Resale loss by size (DEX quotes, information only)</h3>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th scope="col">Sold for</th>{sizes.map((s) => <th scope="col" class="num">{fmtUsd(s)}</th>)}</tr></thead>
-          <tbody>{exitMkts.map((m) => (
-            <tr><th scope="row">{d.asset(m.loan)?.symbol ?? '?'}</th>{sizes.map((s) => { const q = m.exitQuotes.find((x) => x.sizeUsd === s); return <td class="num">{q && isNum(q.slippage) ? <>{fmtPct(q.slippage, q.slippage < 0.01 ? 2 : 1)}{q.status === 'stale' && '*'}</> : <span class="muted">{q?.status === 'no_route' ? 'no route' : '–'}</span>}</td>; })}</tr>
-          ))}</tbody>
-        </table>
-      </div>
-      <p class="small muted">Loss against the market price when selling that amount of {r.symbol} for the loan asset. * cached quote.</p>
-    </>
-  )}
-
-  <h2 id="used">Where it is used</h2>
-  <h3>Markets ({mkts.length})</h3>
-  <div class="tbl-wrap">
-    <table>
-      <thead><tr><th scope="col">Loan asset</th><th scope="col" class="num">LLTV</th><th scope="col" class="num">Supply</th><th scope="col" class="num">Borrowed</th><th scope="col" class="num">Utilization</th><th scope="col" class="num">Market score</th><th scope="col">Morpho</th></tr></thead>
-      <tbody>{mkts.map((m) => { const u = morphoMarketUrl(m.chainId, m.marketId); const ms = marketScore(m.key); return (
-        <tr>
-          <td>{d.asset(m.loan)?.symbol ?? '?'}</td>
-          <td class="num">{fmtPct(m.lltv, 1)}</td>
-          <td class="num">{isNum(m.supplyUsd) ? fmtUsd(m.supplyUsd) : <ND short />}</td>
-          <td class="num">{isNum(m.borrowUsd) ? fmtUsd(m.borrowUsd) : <ND short />}</td>
-          <td class="num">{isNum(m.utilization) ? fmtPct(m.utilization, 1) : <ND short />}</td>
-          <td class="num">{ms !== null ? fmtScore(ms) : <span class="muted">not in a vault</span>}</td>
-          <td>{u ? <a href={u} rel="noopener noreferrer" target="_blank">{shortAddr(m.marketId)} ↗</a> : shortAddr(m.marketId)}</td>
-        </tr>); })}</tbody>
-    </table>
-  </div>
-  <h3>Vaults exposed ({vaults.length})</h3>
-  {vaults.length > 0 ? (
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr><th scope="col">Vault</th><th scope="col">Grade</th><th scope="col" class="num">Share of the vault</th><th scope="col" class="num">Amount</th></tr></thead>
-        <tbody>{vaults.map((x) => (
+  <section>
+    <h2>Markets</h2>
+    <div class="panel">
+      <table class="rows ext">
+        <thead><tr><th scope="col">Lent asset</th><th scope="col">Market quality</th><th scope="col" class="num">Loan limit</th><th scope="col" class="num">Lent</th></tr></thead>
+        <tbody>{mkts.map((m) => { const u = morphoMarketUrl(m.chainId, m.marketId); const q = d.rating(m.key); const loan = d.asset(m.loan)?.symbol ?? '?'; return (
           <tr>
-            <td><a href={href(vaultPath(x.v.data.key))}>{x.v.data.name || shortAddr(x.v.data.address)}</a> <span class="mkt-ref">{d.asset(x.v.data.asset)?.symbol ?? ''} · {chainName(x.v.data.chainId)}</span></td>
-            <td><Grade grade={x.v.score.grade} score={x.v.score.score} /> <span class="small">{fmtScore(x.v.score.score)}</span></td>
-            <td class="num">{fmtPct(x.share, x.share < 0.01 ? 2 : 1)}</td>
-            <td class="num">{fmtUsd(x.usd)}</td>
-          </tr>
-        ))}</tbody>
+            <td>{u ? <a class="row-link" href={u} rel="noopener noreferrer">{loan}</a> : loan}</td>
+            <td>{q ? <Quality quality={q.quality} /> : <ND />}</td>
+            <td class="num">{fmtPct(m.lltv, 1)}</td>
+            <td class="num go">{isNum(m.supplyUsd) ? fmtUsd(m.supplyUsd) : <ND />}</td>
+          </tr>); })}</tbody>
       </table>
     </div>
-  ) : <p class="small muted">No tracked vault lends against it at this date.</p>}
+  </section>
 </Base>

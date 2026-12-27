@@ -1,15 +1,13 @@
-// "Collateral" view: one row per asset (address + chain) used as collateral in a tracked market.
-// Non-stable (Pendle PTs excluded): collateral score from the scoring, half 24 h volume and half
-// deposit / volume (R8); stable: stability score and grade from an external source. Two different measures on 0-100.
-import type { AssetData, Key, MarketScore } from '@morphowatcher/core/types.ts';
+// "Collateral" view: one row per asset (address + chain) used as collateral in a tracked market, with the
+// quality given by the scoring (asset check). Non-stable: detail of the market depth measure (24 h volume
+// and deposit / volume). Stable: stability score and grade from an external source.
+import type { AssetData, Key, Quality, Suspension } from '@morphowatcher/core/types.ts';
 import { config } from '@morphowatcher/core/config.ts';
-import { collateralLiquidityScore } from '@morphowatcher/core/scoring/collateral.ts';
-import type { Suspension } from '@morphowatcher/core/scoring/context.ts';
 import { isPendlePT } from '@morphowatcher/core/scoring/pt.ts';
+import { combine, marketDepth } from '@morphowatcher/core/scoring/quality.ts';
 import type { Data } from './data.ts';
+import { fmtNum, fmtUsd } from './format.ts';
 import { CHAINS, isAddress } from './links.ts';
-
-type CS = NonNullable<MarketScore['collateralScore']>;
 
 /** Asset types of the breakdown, in display order. */
 export const TYPES = ['stable', 'btc', 'eth', 'pt', 'other'] as const;
@@ -37,33 +35,23 @@ export function collateralType(a: AssetData | null): CollateralType {
   return 'other';
 }
 
-/** The two parts of a non-stable collateral score (R8), with the config weights. Same function as the scoring. */
-export interface LiquidityParts { score: number; volumePart: number; ratioPart: number; volumeUsd: number; ratio: number }
-export function liquidityParts(volumeUsd: number, ratio: number): LiquidityParts {
-  const r = collateralLiquidityScore(config, volumeUsd, ratio);
-  return { ...r, volumeUsd, ratio };
+/** The two parts of the market depth of a non-stable asset. Same function as the scoring. */
+export interface DepthParts { depth: number; volumePart: number; ratioPart: number; volumeUsd: number; ratio: number }
+export function depthParts(volumeUsd: number, ratio: number): DepthParts {
+  return { ...marketDepth(config, volumeUsd, ratio), volumeUsd, ratio };
 }
 
-/**
- * Why a non-stable collateral is "Not rated" (R8), in the order the scoring checks it; null if it is rated.
- * Mirrors scoring/collateral.ts nonStableScore, for display only (the score itself comes from scores.json).
- */
-export function notRatedReason(a: AssetData | null): string | null {
-  if (!a) return 'asset missing from the data';
-  if (a.isStablecoin) return null;
-  const v = a.volume;
-  if (isPendlePT(a)) return 'Pendle principal token (PT)';
-  // Same order as the scoring (scoring/collateral.ts nonStableScore).
-  if (!v || v.status === 'unavailable') return '24 h volume unavailable';
-  if (v.status === 'none') return 'no trading volume found';
-  if (v.status === 'stale') return 'only a cached 24 h volume, not reliable';
-  if (v.usd24h === null) return '24 h volume unavailable';
-  if (a.collateralTotalUsd === null) return 'total deposited unavailable';
-  if (v.usd24h <= 0) return 'zero 24 h volume reported';
-  return null;
+/** The depth formula in words, with the parameters of the config. */
+export function depthFormula(): { depth: string; volume: string; ratio: string } {
+  const D = config.asset.depth;
+  const w = D.volumeWeight.value + D.ratioWeight.value;
+  const pct = (x: number) => `${fmtNum((x / w) * 100, 0)}%`;
+  return {
+    depth: `${pct(D.volumeWeight.value)} volume part + ${pct(D.ratioWeight.value)} deposit / volume part`,
+    volume: `100 × log(V / ${fmtUsd(D.volumeFloorUsd.value)}) / log(${fmtUsd(D.volumeCeilingUsd.value)} / ${fmtUsd(D.volumeFloorUsd.value)}), kept between 0 and 100`,
+    ratio: `100 × 0.5 ^ ((R / ${fmtNum(D.ratioHalfDays.value, 0)}) ^ ${fmtNum(D.ratioExponent.value, 2)})`,
+  };
 }
-
-export interface CollateralMarket { market: Key; loanSymbol: string; lltv: number | null; supplyUsd: number | null; cs: CS | null }
 
 export interface CollateralRow {
   key: Key;
@@ -81,26 +69,19 @@ export interface CollateralRow {
   volume: AssetData['volume'] | null;
   /** Total deposited on all chains / 24 h volume. */
   ratio: number | null;
-  /** Score shown: non-stable = collateral score (volume and deposit / volume, R8); stable = external stability score. */
-  score: number | null;
-  /** Non-stable, rated: the two parts of the score. */
-  parts: LiquidityParts | null;
+  /** Quality of the asset check, all its markets combined, with the reasons given by the scoring. */
+  quality: Quality;
+  reasons: string[];
+  /** Non-stable, measured: the two parts of the market depth. */
+  parts: DepthParts | null;
   /** Active entry of the withdrawal suspension registry. */
   suspension: Suspension | null;
-  /** Stable: external stability grade (letter). */
+  /** Stable: external stability score (0-100) and grade (letter). */
+  stability: number | null;
   grade: string | null;
-  /** Why there is no score. */
-  unrated: string | null;
-  annualVol: number | null;
-  loanSymbol: string | null;
   /** Stable: page of the external source (validated https URL, trailing slash). */
   extUrl: string | null;
-  /** Tracked markets of the asset, by decreasing supply. */
-  markets: CollateralMarket[];
-  vaults: Key[];
 }
-
-const cs = (m: MarketScore): CS | null => (m as { collateralScore?: CS | null }).collateralScore ?? null;
 
 /** Page of the stability source for a stablecoin: https on the expected host only, with a trailing slash. */
 export function stabilityPageUrl(raw: unknown): string | null {
@@ -115,7 +96,7 @@ export function stabilityPageUrl(raw: unknown): string | null {
 /** Same asset on several chains: CoinGecko id (the key the data uses to add up across chains). */
 const groupOf = (a: AssetData | null, key: Key) => (a?.volume?.source === 'coingecko' && a.volume.id ? `cg:${a.volume.id}` : key);
 
-/** Page of one collateral (R10), relative to the site base: collateral/{chainId}/{address}/. */
+/** Page of one collateral, relative to the site base: collateral/{chainId}/{address}/. */
 export function collateralPath(key: Key): string {
   const [c, a] = key.split(':');
   return `collateral/${Number(c)}/${(a ?? '').toLowerCase()}/`;
@@ -134,17 +115,6 @@ export function ptMaturity(symbol: string): string | null {
   return new Date(t).toISOString().slice(0, 10);
 }
 
-/** Annualized volatility of the USD price over the last `days` daily points (log returns); null below 20 returns. */
-export function usdVolatility(h: { t: number; p: number }[], days: number): number | null {
-  const pts = h.slice(-(days + 1)).filter((x) => x.p > 0);
-  if (pts.length < 21) return null;
-  const r: number[] = [];
-  for (let i = 1; i < pts.length; i++) r.push(Math.log(pts[i]!.p / pts[i - 1]!.p));
-  const m = r.reduce((t, x) => t + x, 0) / r.length;
-  const v = r.reduce((t, x) => t + (x - m) ** 2, 0) / (r.length - 1);
-  return Math.sqrt(v * 365);
-}
-
 const rowsCache = new WeakMap<Data, CollateralRow[]>();
 /** collateralRows, computed once per data load (one page per collateral reads it). */
 export function collateralRowsCached(d: Data): CollateralRow[] {
@@ -154,27 +124,18 @@ export function collateralRowsCached(d: Data): CollateralRow[] {
 }
 
 export function collateralRows(d: Data): CollateralRow[] {
-  // Every asset used as collateral in a tracked market, with its markets and the vaults lending to them.
-  const byAsset = new Map<Key, { markets: Map<Key, CS | null>; vaults: Set<Key>; marketUsd: number | null }>();
+  // Every asset used as collateral in a tracked market, with its markets.
+  const byAsset = new Map<Key, { markets: Set<Key>; marketUsd: number | null }>();
   const entry = (k: Key) => {
     let g = byAsset.get(k);
-    if (!g) { g = { markets: new Map(), vaults: new Set(), marketUsd: null }; byAsset.set(k, g); }
+    if (!g) { g = { markets: new Set(), marketUsd: null }; byAsset.set(k, g); }
     return g;
   };
   for (const m of Object.values(d.snapshot.markets)) {
     if (!m.collateral) continue;
     const g = entry(m.collateral);
-    if (!g.markets.has(m.key)) g.markets.set(m.key, null);
+    g.markets.add(m.key);
     if (m.collateralUsd !== null && Number.isFinite(m.collateralUsd)) g.marketUsd = (g.marketUsd ?? 0) + m.collateralUsd;
-  }
-  for (const { data: v, score: s } of d.vaults) {
-    for (const ms of s.markets) {
-      const m = d.market(ms.market);
-      if (!m || !m.collateral) continue;
-      const g = entry(m.collateral);
-      if (g.markets.get(ms.market) == null) g.markets.set(ms.market, cs(ms));
-      if (ms.share > 0) g.vaults.add(v.key);
-    }
   }
   const groups = new Map<string, Key[]>();
   for (const k of byAsset.keys()) {
@@ -185,12 +146,6 @@ export function collateralRows(d: Data): CollateralRow[] {
     const asset = d.asset(key);
     const type = collateralType(asset);
     const stable = type === 'stable';
-    const markets: CollateralMarket[] = [...g.markets.entries()].map(([market, c]) => {
-      const m = d.market(market);
-      return { market, loanSymbol: m ? d.asset(m.loan)?.symbol ?? '?' : '?', lltv: m?.lltv ?? null, supplyUsd: m?.supplyUsd ?? null, cs: c };
-    }).sort((a, b) => (b.supplyUsd ?? -1) - (a.supplyUsd ?? -1));
-    // Main market: the largest supply among those with a score; otherwise the largest supply.
-    const main = markets.find((x) => x.cs?.score != null) ?? markets[0] ?? null;
     const volume = asset?.volume ?? null;
     const totalUsd = asset?.collateralTotalUsd ?? null;
     const siblings = groups.get(groupOf(asset, key)) ?? [key];
@@ -198,36 +153,16 @@ export function collateralRows(d: Data): CollateralRow[] {
     const depositedUsd = siblings.length > 1 ? g.marketUsd : totalUsd ?? g.marketUsd;
     const ratio = totalUsd !== null && volume?.usd24h ? totalUsd / volume.usd24h : null;
     const ph = asset?.pharos ?? null;
-    let score: number | null;
-    let unrated: string | null = null;
-    if (stable) {
-      score = ph?.grade && ph.score !== null && Number.isFinite(ph.score) ? ph.score : null;
-      if (score === null) unrated = !ph ? 'not covered by the stability source' : ph.ratingStatus === 'not-rated' ? 'not rated by the stability source' : 'no stability score published';
-    } else {
-      // R8: the score belongs to the asset (volume and deposits), the same in all its markets.
-      score = main?.cs?.score ?? null;
-      if (score === null) unrated = notRatedReason(asset) ?? 'not scored at this date';
-    }
-    const parts = !stable && score !== null && volume?.usd24h && totalUsd !== null ? liquidityParts(volume.usd24h, totalUsd / volume.usd24h) : null;
+    const checks = [...g.markets].map((k) => d.rating(k)?.checks.asset).filter((c) => c !== undefined);
+    const quality = checks.length > 0 ? combine(...checks.map((c) => c.quality)) : 'ungraded';
+    const parts = !stable && ratio !== null && volume?.usd24h && volume.status === 'ok' && type !== 'pt' ? depthParts(volume.usd24h, ratio) : null;
     return {
       key, asset, symbol: asset?.symbol ?? key, type, stable, chainId: Number(key.split(':')[0]),
       depositedUsd, totalUsd, chainsOfAsset: siblings.length, volume, ratio,
-      score, parts, suspension: d.suspensionOf(key), grade: stable ? ph?.grade ?? null : null, unrated,
-      annualVol: stable ? null : main?.cs?.annualVol ?? null,
-      loanSymbol: stable ? null : main?.loanSymbol ?? null,
+      quality, reasons: [...new Set(checks.filter((c) => c.quality === quality).map((c) => c.reason))], parts,
+      suspension: d.suspensionOf(key), stability: stable && ph?.grade ? ph.score : null, grade: stable ? ph?.grade ?? null : null,
       extUrl: stable ? stabilityPageUrl(ph?.url) : null,
-      markets, vaults: [...g.vaults],
     };
-  });
-}
-
-export interface Breakdown<K extends string> { key: K; n: number; usd: number; unknownUsd: number }
-
-/** Count and dollars per key; rows without a known amount are counted, their dollars are not. */
-export function breakdownBy<K extends string>(rows: CollateralRow[], keys: readonly K[], keyOf: (r: CollateralRow) => K): Breakdown<K>[] {
-  return keys.map((key) => {
-    const rs = rows.filter((r) => keyOf(r) === key);
-    return { key, n: rs.length, usd: rs.reduce((t, r) => t + (r.depositedUsd ?? 0), 0), unknownUsd: rs.filter((r) => r.depositedUsd === null).length };
   });
 }
 

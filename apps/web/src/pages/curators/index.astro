@@ -1,53 +1,34 @@
 ---
+import type { Letter } from '@morphowatcher/core/types.ts';
+import { LETTERS } from '@morphowatcher/core/scoring/quality.ts';
 import Base from '../../layouts/Base.astro';
-import Grade from '../../components/Grade.astro';
 import ND from '../../components/ND.astro';
-import { config } from '@morphowatcher/core/config.ts';
-import { gradeRank, loadData } from '../../lib/data.ts';
-import { ageDays, fmtScore, fmtUsd, isNum } from '../../lib/format.ts';
+import { loadData } from '../../lib/data.ts';
+import { fmtUsd, isNum } from '../../lib/format.ts';
+import { letterText } from '../../lib/grade.ts';
 import { href } from '../../lib/links.ts';
 
 const d = loadData();
-const grades = [...config.grades.boundaries].sort((a, b) => b.min - a.min).map((b) => b.grade).concat(config.grades.lowest);
+const letters: (Letter | null)[] = [...LETTERS, null];
 const rows = d.curators.map((c) => {
   const vs = c.data.vaults.map((k) => d.vaultByKey.get(k)).filter((x) => x !== undefined);
-  const worst = vs.reduce<string | null>((w, v) => (w === null || gradeRank(grades, v.score.grade) > gradeRank(grades, w) ? v.score.grade : w), null);
-  const best = vs.reduce<string | null>((w, v) => (w === null || gradeRank(grades, v.score.grade) < gradeRank(grades, w) ? v.score.grade : w), null);
-  const inc = d.incidents.filter((i) => i.curators.some((x) => x.id === c.data.id));
-  return { c, vs, worst, best, inc };
-}).filter((r) => r.vs.length > 0)
+  const dist = letters.map((l) => ({ l, n: vs.filter((v) => v.score.letter === l).length })).filter((x) => x.n > 0);
+  return { c, dist, loss: d.incidents.some((i) => i.curators.some((x) => x.id === c.data.id && x.impact === 'loss')) };
+}).filter((r) => r.dist.length > 0)
   .sort((a, b) => (isNum(b.c.data.aumUsd) ? b.c.data.aumUsd : -1) - (isNum(a.c.data.aumUsd) ? a.c.data.aumUsd : -1));
 ---
-<Base title="Curators" current="curators">
+<Base title="Curators" current="curators" description="The teams that manage the tracked Morpho vaults, and the ratings of their vaults.">
   <h1>Curators</h1>
-  <p class="lede">{rows.length} curators manage the tracked vaults. Assets under management add up the TVL of their tracked vaults, without double counting V2 vaults that invest in V1 vaults. The curator score is the curator axis score, before each vault's own timelock.</p>
-  <div class="tbl-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Curator</th>
-          <th scope="col">Status</th>
-          <th scope="col" class="num">AUM</th>
-          <th scope="col" class="num">Track record</th>
-          <th scope="col" class="num">Vaults</th>
-          <th scope="col">Vault grades at $10k (best → worst)</th>
-          <th scope="col" class="num">Curator score</th>
-          <th scope="col" class="num">Unrealized bad debt</th>
-          <th scope="col" class="num">Incidents</th>
-        </tr>
-      </thead>
+  <p>The teams that choose where each vault lends.</p>
+  <div class="panel">
+    <table class="rows">
+      <thead><tr><th scope="col">Curator</th><th scope="col">Vault ratings</th><th scope="col" class="num">Deposits</th></tr></thead>
       <tbody>
-        {rows.map(({ c, vs, worst, best, inc }) => (
+        {rows.map(({ c, dist, loss }) => (
           <tr>
-            <td><a href={href(`curators/${c.slug}/`)}>{c.data.name}</a></td>
-            <td>{c.data.verified ? <span class="tag tag-ok">verified</span> : <span class="tag tag-bad">not verified</span>}{!c.data.known && <span class="tag"> not in registry</span>}</td>
-            <td class="num">{isNum(c.data.aumUsd) ? fmtUsd(c.data.aumUsd) : <ND short reason="not in the registry" />}</td>
-            <td class="num">{c.data.oldestVaultAt !== null ? `${ageDays(c.data.oldestVaultAt, d.snapshot.generatedAt)} d` : <ND short reason="creation date unknown" />}</td>
-            <td class="num">{vs.length}</td>
-            <td class="nowrap">{best && <Grade grade={best} />}{worst && worst !== best && <> → <Grade grade={worst} /></>}</td>
-            <td class="num">{c.score ? fmtScore(c.score.score) : <ND short reason="not scored" />}</td>
-            <td class="num">{c.score ? fmtUsd(c.score.unrealizedBadDebtUsd) : <ND short reason="not scored" />}</td>
-            <td class="num">{inc.length > 0 ? <strong>{inc.length}</strong> : <span class="muted">0</span>}</td>
+            <td><span class="name"><a class="row-link" href={href(`curators/${c.slug}/`)}>{c.data.name}</a>{!c.data.verified && <span class="tag tag-bad">Not verified by Morpho</span>}{loss && <span class="tag tag-bad">Past loss</span>}</span></td>
+            <td>{dist.map((x) => `${x.n}\u00a0${letterText(x.l)}`).join(', ')}</td>
+            <td class="num go">{isNum(c.data.aumUsd) ? fmtUsd(c.data.aumUsd) : <ND />}</td>
           </tr>
         ))}
       </tbody>

@@ -2,21 +2,23 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { VaultScore } from '@morphowatcher/core/types.ts';
-import { fmtPct, fmtUsd, fmtDuration } from '../src/lib/format.ts';
-import { explorerAddress, morphoVaultUrl, safeUrl, slug } from '../src/lib/links.ts';
-import { breakdown } from '../src/lib/vault.ts';
+import { config } from '@morphowatcher/core/config.ts';
+import type { Letter, Quality, Shares, VaultScore } from '@morphowatcher/core/types.ts';
+import { fmtPct, fmtShare, fmtUsd } from '../src/lib/format.ts';
+import { explorerToken, morphoVaultUrl, safeUrl, slug } from '../src/lib/links.ts';
+import { chainLogo, LOGO_FILES, tokenLogo } from '../src/lib/logos.ts';
+import { letterText } from '../src/lib/grade.ts';
+import { neutral, sourceLink } from '../src/lib/registry.ts';
+import { byQuality, effectiveWeights, letterReason, note, type ExposureRow } from '../src/lib/vault.ts';
 import { DataError, loadData } from '../src/lib/data.ts';
-import { curvePath, fmtUnit } from '../src/lib/methodology.ts';
+import { fmtUnit } from '../src/lib/methodology.ts';
 
 describe('format', () => {
   it('formats in English', () => {
     expect(fmtUsd(12_345_678)).toBe('$12.3M');
     expect(fmtUsd(950)).toBe('$950');
     expect(fmtPct(0.1234)).toBe('12.3%');
-    expect(fmtDuration(0)).toBe('none');
-    expect(fmtDuration(259200)).toBe('3 d');
-    expect(fmtUnit(0.005, 'apyPoints')).toBe('0.5 APY pt');
+    expect(fmtUnit(0.2, 'ratio')).toBe('20%');
   });
 });
 
@@ -28,41 +30,80 @@ describe('links', () => {
     expect(safeUrl('https://example.com/a')).toBe('https://example.com/a');
   });
   it('builds an explorer link only for a valid address', () => {
-    expect(explorerAddress(1, '0x' + 'a'.repeat(40))).toBe('https://etherscan.io/address/0x' + 'a'.repeat(40));
-    expect(explorerAddress(1, '0x123"><script>')).toBeNull();
-    expect(explorerAddress(10, '0x' + 'a'.repeat(40))).toBeNull();
+    expect(explorerToken(1, '0x' + 'a'.repeat(40))).toBe('https://etherscan.io/token/0x' + 'a'.repeat(40));
+    expect(explorerToken(1, '0x123"><script>')).toBeNull();
+    expect(explorerToken(10, '0x' + 'a'.repeat(40))).toBeNull();
     expect(morphoVaultUrl(8453, '0x' + 'B'.repeat(40))).toBe('https://app.morpho.org/base/vault/0x' + 'b'.repeat(40));
     expect(slug('Steakhouse <Financial>')).toBe('steakhouse-financial');
   });
 });
 
-describe('score breakdown', () => {
-  const alert = (axis: VaultScore['alerts'][number]['axis'], finalPoints: number) => ({ id: `${axis}.${finalPoints}`, axis, severity: 'info' as const, message: '', value: null, axisPoints: finalPoints, finalPoints, market: null });
-  it('100 − Σ finalPoints = score', () => {
-    const s: VaultScore = {
-      key: '1:0x', score: 70, grade: 'B', rawScore: 75,
-      axes: { collateral: { score: 80, weight: 0.35 / 0.75 }, liquidity: null, yield: { score: 87, weight: 0.2 / 0.75 }, curator: { score: 75, weight: 0.2 / 0.75 } },
-      caps: [{ id: 'cap.x', max: 70, message: '' }],
-      alerts: [alert('collateral', 7), alert('curator', 5), alert('cap', 5), alert('yield', 0)], markets: [], positions: [],
-    };
-    const b = breakdown(s);
-    expect(b.computed).toBeCloseTo(83);
-    expect(b.consistent).toBe(false);
-    s.alerts.push(alert('yield', 13));
-    const b2 = breakdown(s);
-    expect(b2.computed).toBeCloseTo(70);
-    expect(b2.consistent).toBe(true);
-    expect(b2.capLoss).toBe(5);
-    expect(b2.axes.find((a) => a.axis === 'collateral')!.expectedLoss).toBeCloseTo(20 * 0.35 / 0.75);
-    expect(b2.axes.map((a) => a.axis)).toEqual(['collateral', 'yield', 'curator']);
+const zero: Shares = { high: 0, middle: 0, low: 0, ungraded: 0 };
+const check = (quality: Quality, reason = quality as string) => ({ quality, reason, value: null });
+const axis = (letter: Letter | null, score: number | null) => ({ letter, score, shares: { ...zero } });
+const score = (x: Partial<VaultScore> = {}): VaultScore => ({
+  key: '1:0x', letter: 'A', overall: 100, letterBeforeLimit: 'A',
+  axes: { collateral: axis('A', 100), curator: { score: 100, checks: [] }, oracle: axis('A', 100) },
+  shares: { ...zero, high: 1 }, currency: check('high'), idleShare: 0, unreadableShare: 0,
+  markets: [{ market: '1:0xm', share: 1, quality: 'high', marketQuality: 'high' }],
+  withdrawals: { status: 'open', withdrawableUsd: 1, shareOfTvl: 1 }, ...x,
+});
+
+describe('vault wording', () => {
+  it('adds a note only when the headings do not say it', () => {
+    const n = (x: Partial<VaultScore>) => note(config, score(x), 'USDC');
+    expect(n({})).toBeNull();
+    expect(n({ letter: 'E', shares: { ...zero, low: 0.27, high: 0.73 } })).toBeNull();
+    expect(n({ letter: null })).toMatch(/ungraded to give it a letter \(over 20%\)/);
+    expect(n({ unreadableShare: 1, letter: null })).toMatch(/could not read/);
+    expect(n({ idleShare: 0.8 })).toMatch(/cash/);
+    expect(n({ currency: check('low', 'USDC defaulted.') })).toMatch(/lends USDC\. USDC defaulted\./);
+  });
+  it('explains the letter, and the limit when it applies', () => {
+    expect(letterReason(config, score())).toBe('The average is 100, which gives A.');
+    const limited = score({ letter: 'C', overall: 76, axes: { collateral: axis('C', 60), curator: { score: 100, checks: [] }, oracle: axis('A', 100) } });
+    expect(letterReason(config, limited)).toBe('The average is 76, which gives B. A vault never gets a better letter than its collateral quality, which is C.');
+    expect(letterReason(config, score({ letter: null, overall: null }))).toBe('');
+  });
+  it('shares the weight of an ungraded curator axis between the other two', () => {
+    const w = effectiveWeights(config, score({ axes: { collateral: axis('A', 100), curator: { score: null, checks: [] }, oracle: axis('A', 100) } }));
+    expect(w.curator).toBe(0);
+    expect(w.collateral + w.oracle).toBeCloseTo(1);
+    expect(w.collateral).toBeCloseTo(0.8);
+  });
+  it('groups the lines Low, Middle, Ungraded, High and leaves empty groups out', () => {
+    const row = (quality: Quality, share: number): ExposureRow => ({ kind: 'cash', market: null, share, quality, supplyUsd: null });
+    const g = byQuality([row('ungraded', 0.1), row('high', 0.5), row('low', 0.4)]);
+    expect(g.map((x) => x.quality)).toEqual(['low', 'ungraded', 'high']);
+    expect(g[0]!.share).toBeCloseTo(0.4);
+  });
+  it('names letters and shares without ever showing missing data as 0', () => {
+    expect(letterText(null)).toBe('Ungraded');
+    expect(fmtShare(0.0004)).toBe('<0.1%');
+    expect(fmtShare(0.9996)).toBe('>99.9%');
+    expect(fmtShare(0.27)).toBe('27%');
+    expect(fmtShare(0)).toBe('0%');
   });
 });
 
-describe('curves', () => {
-  it('draws a curve inside its box', () => {
-    const p = curvePath([[0, 0], [1, 10]]);
-    expect(p.dots).toHaveLength(2);
-    expect(p.d.startsWith('M')).toBe(true);
+describe('logos', () => {
+  it('gives a token its logo by address, never by symbol', () => {
+    expect(tokenLogo('1:0xA0b86991c6218b36c1d19d4a2e9eb0ce3606eb48')).toBe('usdc');
+    expect(tokenLogo('1:0x' + '1'.repeat(40))).toBeNull();
+    expect(chainLogo(10)).toBeNull();
+  });
+  it('serves plain SVG drawings, without script or link', () => {
+    for (const s of Object.values(LOGO_FILES)) { expect(s).toMatch(/^<svg /); expect(s).not.toMatch(/<script|href|\son\w+=/i); }
+  });
+});
+
+describe('registries', () => {
+  it('neutralises the stability source outside the collateral pages', () => {
+    const s = { title: 'Pharos report', url: 'https://pharos.watch/x', date: '2026-12-01' };
+    expect(sourceLink(s)).toEqual({ title: 'External source', url: null, date: '2026-12-01' });
+    expect(sourceLink(s, true).url).toBe('https://pharos.watch/x');
+    expect(sourceLink({ title: 'x', url: 'javascript:alert(1)', date: '' }).url).toBeNull();
+    expect(neutral('see https://pharos.watch/a and Pharos')).not.toMatch(/pharos/i);
   });
 });
 
@@ -89,8 +130,7 @@ describe('data', () => {
 });
 
 import type { AssetData } from '@morphowatcher/core/types.ts';
-import { collateralType, liquidityParts, notRatedReason, stabilityPageUrl } from '../src/lib/collateral.ts';
-import { bandOf } from '../src/lib/score-band.ts';
+import { collateralType, depthParts, stabilityPageUrl } from '../src/lib/collateral.ts';
 describe('collateral', () => {
   const asset = (x: Partial<AssetData>): AssetData => ({ key: '1:0x', chainId: 1, address: '0x', symbol: '', name: '', decimals: 18, tags: [], priceUsd: null, priceHistory: [], isStablecoin: false, pharos: null, volume: null, collateralTotalUsd: null, ...x });
   it('types an asset from its address data, never from the symbol alone', () => {
@@ -107,22 +147,12 @@ describe('collateral', () => {
     expect(collateralType(asset({ isStablecoin: true, symbol: 'sUSDat', tags: ['eth'] }))).toBe('stable');
     expect(collateralType(asset({ isStablecoin: true, symbol: 'X', tags: ['btc'] }))).toBe('stable');
   });
-  it('splits the non-stable score into its two parts with the config parameters (R8)', () => {
-    const at = (vol: number, r: number) => liquidityParts(vol, r);
-    expect(at(1e5, 0).volumePart).toBeCloseTo(0, 6);
-    expect(at(1e8, 0).volumePart).toBeCloseTo(100, 6);
-    expect(at(1e10, 0).volumePart).toBeCloseTo(100, 6);
-    expect(at(1e3, 0).volumePart).toBeCloseTo(0, 6);
-    expect(at(1e8, 30).ratioPart).toBeCloseTo(50, 6);
-    expect(at(1e8, 30).score).toBeCloseTo(75, 6);
-  });
-  it('gives the not-rated reason, Pendle PTs first', () => {
-    const vol = (status: 'ok' | 'stale' | 'none' | 'unavailable', usd24h: number | null) => ({ usd24h, status } as unknown as AssetData['volume']);
-    expect(notRatedReason(asset({ symbol: 'PT-sUSDe-25FEB2027', name: 'PT Ethena sUSDE 25FEB2027', volume: vol('ok', 1e9), collateralTotalUsd: 1 }))).toMatch(/Pendle principal token/);
-    expect(notRatedReason(asset({ symbol: 'X', volume: vol('stale', 1e6), collateralTotalUsd: 1 }))).toMatch(/cached/);
-    expect(notRatedReason(asset({ symbol: 'X', volume: null }))).toMatch(/unavailable/);
-    expect(notRatedReason(asset({ symbol: 'X', volume: vol('ok', 1e6), collateralTotalUsd: 1e6 }))).toBeNull();
-    expect(notRatedReason(asset({ isStablecoin: true, symbol: 'USDC' }))).toBeNull();
+  it('splits the market depth into its two parts with the config parameters', () => {
+    expect(depthParts(1e5, 0).volumePart).toBeCloseTo(0, 6);
+    expect(depthParts(1e8, 0).volumePart).toBeCloseTo(100, 6);
+    expect(depthParts(1e10, 0).volumePart).toBeCloseTo(100, 6);
+    expect(depthParts(1e8, 30).ratioPart).toBeCloseTo(50, 6);
+    expect(depthParts(1e8, 30).depth).toBeCloseTo(75, 6);
   });
   it('links to a stability page only over https on the expected host, with a trailing slash', () => {
     expect(stabilityPageUrl('https://pharos.watch/stablecoin/usdt-tether')).toBe('https://pharos.watch/stablecoin/usdt-tether/');
@@ -133,21 +163,12 @@ describe('collateral', () => {
     expect(stabilityPageUrl('https://pharos.watch/stablecoin/a"onmouseover=x')).toBeNull();
     expect(stabilityPageUrl(null)).toBeNull();
   });
-  it('bands a score on the number displayed, with no score never counted as 0', () => {
-    expect(bandOf(null)).toBe('none');
-    expect(bandOf(Number.NaN)).toBe('none');
-    expect(bandOf(0)).toBe('low');
-    expect(bandOf(49.4)).toBe('low');
-    expect(bandOf(49.5)).toBe('mid');
-    expect(bandOf(74.6)).toBe('high');
-    expect(bandOf(100)).toBe('high');
-  });
 });
 
 import { collateralPath, ptMaturity } from '../src/lib/collateral.ts';
 import { stabilityRows } from '../src/lib/stability.ts';
 import type { PharosBreakdown, PharosInfo } from '@morphowatcher/core/types.ts';
-describe('collateral page (R10)', () => {
+describe('collateral page', () => {
   it('builds the page path from chain and lowercase address', () => {
     expect(collateralPath('1:0xABCdef0000000000000000000000000000000001')).toBe('collateral/1/0xabcdef0000000000000000000000000000000001/');
   });

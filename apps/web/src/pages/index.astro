@@ -1,292 +1,97 @@
 ---
+import type { Letter } from '@morphowatcher/core/types.ts';
+import { LETTERS } from '@morphowatcher/core/scoring/quality.ts';
 import Base from '../layouts/Base.astro';
+import Filter from '../components/Filter.astro';
 import Grade from '../components/Grade.astro';
+import Logo from '../components/Logo.astro';
 import ND from '../components/ND.astro';
-import { config } from '@morphowatcher/core/config.ts';
-import { criticalCount, gradeFamily, gradeRank, loadData } from '../lib/data.ts';
-import { fmtPct, fmtScore, fmtUsd, isNum, shortAddr } from '../lib/format.ts';
+import { loadData } from '../lib/data.ts';
+import { fmtPct, fmtShare, fmtUsd, isNum, shortAddr } from '../lib/format.ts';
+import { letterText } from '../lib/grade.ts';
 import { chainName, href, splitKey, vaultPath } from '../lib/links.ts';
 import { siteConfig } from '../lib/site-config.ts';
-import { AXES, WEIGHTS, axisScore, cashShare } from '../lib/vault.ts';
-import { fmtShare, guardrails } from '../lib/guardrails.ts';
 
 const d = loadData();
-const grades = [...config.grades.boundaries].sort((a, b) => b.min - a.min).map((b) => b.grade).concat(config.grades.lowest);
-// Scored axes only (R6: no liquidity axis while liquidity scores are off).
-const axes = AXES;
-const axisShort: Record<string, string> = { collateral: 'Collat.', liquidity: 'Liquid.', yield: 'Yield', curator: 'Curat.' };
-const axisList = axes.map((a) => `${config.axes[a].label.toLowerCase()} (${fmtPct(WEIGHTS[a], 0)})`);
-
-// Initial order = default sort (TVL descending, missing values last), also without JavaScript.
+const letters: (Letter | null)[] = [...LETTERS, null];
+// Default order: deposits, largest first. By letter, small or empty vaults would come first, like a recommendation.
 const tvlOf = (x: number | null) => (isNum(x) ? x : -1);
 const rows = [...d.vaults]
-  .sort((a, b) => tvlOf(b.data.tvlUsd) - tvlOf(a.data.tvlUsd) || b.score.score - a.score.score)
-  .map(({ data, score }) => {
-    const asset = d.asset(data.asset);
-    const cur = d.curatorById.get(data.curatorId);
-    const { address } = splitKey(data.key);
-    const cash = cashShare(data, (k) => d.market(k));
-    return { data, score, asset, cur, address, crit: criticalCount(score), cash, g: guardrails(d, score) };
-  });
-
-const chains = [...new Set(rows.map((r) => r.data.chainId))].sort((a, b) => a - b);
-const assetOpts = [...new Map(rows.map((r) => [r.data.asset, r] as const)).values()]
-  .map((r) => ({ key: r.data.asset, label: `${r.asset?.symbol ?? '?'} · ${chainName(r.data.chainId)} · ${shortAddr(splitKey(r.data.asset).address)}`, n: rows.filter((x) => x.data.asset === r.data.asset).length }))
-  .sort((a, b) => a.label.localeCompare(b.label, 'en'));
-const curatorOpts = d.curators
-  .map((c) => ({ id: c.data.id, name: c.data.name, n: rows.filter((r) => r.data.curatorId === c.data.id).length }))
-  .filter((c) => c.n > 0)
-  .sort((a, b) => a.name.localeCompare(b.name, 'en'));
-const gradeCounts = new Map<string, number>();
-for (const r of rows) gradeCounts.set(r.score.grade, (gradeCounts.get(r.score.grade) ?? 0) + 1);
-const totalTvl = rows.reduce((s, r) => s + (isNum(r.data.tvlUsd) ? r.data.tvlUsd : 0), 0);
-const tvlMissing = rows.filter((r) => !isNum(r.data.tvlUsd)).length;
-const sortNum = (x: number | null) => (isNum(x) ? String(x) : '');
-const nSusp = rows.filter((r) => r.g.suspended).length;
-const nNr = rows.filter((r) => r.g.notRated).length;
-const nCapped = rows.filter((r) => r.g.binding).length;
-const guardOf = (r: (typeof rows)[number]) => [r.g.suspended ? 'susp' : '', r.g.notRated ? 'nr' : '', r.g.binding ? 'capped' : ''].filter(Boolean).join(' ');
+  .sort((a, b) => tvlOf(b.data.tvlUsd) - tvlOf(a.data.tvlUsd) || a.data.key.localeCompare(b.data.key))
+  .map(({ data, score }) => ({ data, score, symbol: d.asset(data.asset)?.symbol ?? '?', cur: d.curatorById.get(data.curatorId), address: splitKey(data.key).address }));
+const chains = [...new Set(rows.map((r) => r.data.chainId))].sort((a, b) => a - b).map((c) => ({ value: String(c), label: chainName(c) }));
+const symbols = [...new Set(rows.map((r) => r.symbol))].sort((a, b) => a.localeCompare(b, 'en')).map((s) => ({ value: s, label: s }));
+const curators = d.curators.filter((c) => rows.some((r) => r.data.curatorId === c.data.id)).map((c) => ({ value: c.data.id, label: c.data.name })).sort((a, b) => a.label.localeCompare(b.label, 'en'));
+const k = (x: number | null) => (isNum(x) ? String(x) : '');
 ---
 <Base title="MorphoWatcher" current="vaults">
-  <h1>Risk grades for Morpho vaults</h1>
-  <p class="lede">
-    {rows.length} vaults on {chains.map(chainName).join(' and ')}, graded A+ to F on {axes.length} axes: {axisList.slice(0, -1).join(', ')} and {axisList[axisList.length - 1]}.
-    Every score starts at 100; each vault's page lists the points taken off, alert by alert.
-    Vault liquidity is not scored for now: a good grade says nothing about how fast you can withdraw.
-    Tracked TVL: {fmtUsd(totalTvl)}{tvlMissing > 0 && <span> (excluding {tvlMissing} vault{tvlMissing === 1 ? '' : 's'} with no known TVL)</span>}.
-  </p>
-  <p class="small">
-    Guardrails: <span class="tag tag-susp">⏸ Withdrawals suspended</span> {nSusp} vault{nSusp === 1 ? '' : 's'}{d.suspensions === null && <> (registry unavailable at this date)</>},{' '}
-    <span class="tag tag-nr">○ Not rated</span> {nNr} vault{nNr === 1 ? '' : 's'} with non-stable collateral not rated (share of the vault shown),
-    {' '}<span class="capped-inline">capped at X</span>: grade set by a cap ({nCapped}). <a href={href('methodology/#caps')}>Rules</a>.
-  </p>
-  <p class="small muted">
-    Grade distribution: <span id="grade-dist">{grades.filter((g) => gradeCounts.has(g)).map((g) => `${g} ${gradeCounts.get(g)}`).join(' · ')}</span>
-  </p>
-
-  <noscript><p class="noscript">Filters and sorting require JavaScript. Without it, the full table is still readable, sorted by TVL descending.</p></noscript>
-
-  <form class="filters" id="filters" role="search" aria-label="Filter the vaults" hidden>
-    <label class="f-search">Search
-      <input type="search" name="q" placeholder="name, symbol, curator, address" autocomplete="off" spellcheck="false" />
-    </label>
-    <label>Chain
-      <select name="chain">
-        <option value="">All</option>
-        {chains.map((c) => <option value={String(c)}>{chainName(c)}</option>)}
-      </select>
-    </label>
-    <label>Asset
-      <select name="asset">
-        <option value="">All</option>
-        {assetOpts.map((a) => <option value={a.key}>{a.label} ({a.n})</option>)}
-      </select>
-    </label>
-    <label>Grade
-      <select name="grade">
-        <option value="">All</option>
-        {['a', 'b', 'c'].map((f) => <option value={`fam-${f}`}>{f.toUpperCase()}+ to {f.toUpperCase()}-</option>)}
-        {grades.map((g) => <option value={g}>{g} ({gradeCounts.get(g) ?? 0})</option>)}
-      </select>
-    </label>
-    <label>Curator
-      <select name="curator">
-        <option value="">All</option>
-        {curatorOpts.map((c) => <option value={c.id}>{c.name} ({c.n})</option>)}
-      </select>
-    </label>
-    <label>Guardrail
-      <select name="guard">
-        <option value="">All</option>
-        <option value="susp">Withdrawals suspended ({nSusp})</option>
-        <option value="nr">Collateral not rated ({nNr})</option>
-        <option value="capped">Grade set by a cap ({nCapped})</option>
-      </select>
-    </label>
-    <label>Sort
-      <select name="sort">
-        <option value="tvl:desc">TVL, highest first</option>
-        <option value="score:desc">Best scores</option>
-        <option value="score:asc">Worst scores</option>
-        <option value="apy:desc">Net APY, highest first</option>
-        <option value="crit:desc">Critical alerts</option>
-        {axes.map((a) => <option value={`${a}:asc`}>{config.axes[a].label} axis, worst first</option>)}
-        <option value="name:asc">Name, A → Z</option>
-      </select>
-    </label>
-    <button type="reset" id="reset">Clear</button>
-  </form>
-  <p class="count" id="count" aria-live="polite">{rows.length} vaults</p>
-
-  <div class="tbl-wrap vt-wrap">
-    <table class="vt" id="vt" data-default-sort={siteConfig.defaultSort}>
-      <caption class="sr-only">Morpho vaults and their grades. Values: score out of 100, axis scores out of 100, TVL in dollars, net APY excluding rewards.</caption>
-      <thead>
-        <tr>
-          <th scope="col" data-key="score"><button type="button" class="sort">Grade</button></th>
-          <th scope="col" data-key="name"><button type="button" class="sort">Vault</button></th>
-          {axes.map((a) => <th scope="col" class="num" data-key={a}><button type="button" class="sort" title={`${config.axes[a].label} axis, out of 100, weight ${fmtPct(WEIGHTS[a], 1)}`}>{axisShort[a]}</button></th>)}
-          <th scope="col" class="num" data-key="tvl" aria-sort="descending"><button type="button" class="sort">TVL</button></th>
-          <th scope="col" class="num" data-key="apy"><button type="button" class="sort" title="Current net APY, excluding rewards">Net APY</button></th>
-          <th scope="col">Curator</th>
-          <th scope="col" class="num" data-key="crit"><button type="button" class="sort" title="Number of critical alerts">Crit.</button></th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr
-            class="row-click"
-            data-chain={String(r.data.chainId)}
-            data-asset={r.data.asset}
-            data-grade={r.score.grade}
-            data-fam={gradeFamily(r.score.grade)}
-            data-grank={String(gradeRank(grades, r.score.grade))}
-            data-curator={r.data.curatorId}
-            data-guard={guardOf(r)}
-            data-q={[r.data.name, r.data.symbol, r.asset?.symbol ?? '', r.cur?.data.name ?? r.data.curatorId, r.address, chainName(r.data.chainId)].join(' ').toLowerCase()}
-            data-score={String(r.score.score)}
-            data-name={r.data.name.toLowerCase()}
-            {...Object.fromEntries(axes.map((a) => [`data-${a === 'curator' ? 'curatoraxis' : a}`, sortNum(axisScore(r.score, a))]))}
-            data-tvl={sortNum(r.data.tvlUsd)}
-            data-apy={sortNum(r.data.apy.current)}
-            data-crit={String(r.crit)}
-          >
-            <td class="grade-cell"><Grade grade={r.score.grade} score={r.score.score} /><span class="sub">{fmtScore(r.score.score)}</span>{r.g.binding && <span class="capped" title={`The grade is set by a cap: ${r.g.binding.label}`}>capped at {r.g.binding.letter}</span>}</td>
-            <td class="name">
-              <a class="row-link" href={href(vaultPath(r.data.key))}>{r.data.name || shortAddr(r.address)}</a>
-              <span class="go" aria-hidden="true">See details →</span>
-              <span class="sub">{r.asset?.symbol ?? '?'} · {chainName(r.data.chainId)} · {r.data.version.toUpperCase()} · <span class="mono">{shortAddr(r.address)}</span></span>
-              {r.g.suspended && <span class="tag tag-susp" title={`Instant withdrawals of this collateral are suspended (${r.g.suspended.assets.map((a) => a.symbol).join(', ')}); this is not a reported loss.`}>⏸ Withdrawals suspended: {fmtShare(r.g.suspended.share)} of the vault</span>}
-              {r.g.notRated && <span class="tag tag-nr" title={`Non-stable collateral not rated: ${r.g.notRated.assets.map((a) => a.symbol).join(', ')}`}>○ Not rated: {fmtShare(r.g.notRated.share)}</span>}
-              {r.cash >= siteConfig.cashMarkerMinShare && <span class="tag tag-cash" title="Share not lent: the grade describes the current allocation, not the markets the curator is allowed to allocate to">{fmtPct(r.cash, 0)} in cash</span>}
-            </td>
-            {axes.map((a) => { const x = axisScore(r.score, a); return (
-              <td class="num axis-cell"><span class="lbl-m" title={`${config.axes[a].label} axis`}>{config.axes[a].label}</span>{isNum(x) ? fmtScore(x) : <ND short />}<span class="bar" aria-hidden="true"><span style={`width:${isNum(x) ? Math.max(0, Math.min(100, x)) : 0}%`}></span></span></td>
-            ); })}
-            <td class="num"><span class="lbl-m">TVL</span>{isNum(r.data.tvlUsd) ? fmtUsd(r.data.tvlUsd) : <ND short />}</td>
-            <td class="num"><span class="lbl-m">Net APY</span>{isNum(r.data.apy.current) ? fmtPct(r.data.apy.current, 2) : <ND short />}</td>
-            <td class="curator"><span class="lbl-m">Curator</span>{r.cur ? <a href={href(`curators/${r.cur.slug}/`)}>{r.cur.data.name}</a> : <ND reason="unknown curator" short />}</td>
-            <td class="num"><span class="lbl-m">Critical</span><span class={r.crit > 0 ? 'crit-n' : 'crit-0'}>{r.crit}</span></td>
+  <h1>Morpho vault risk ratings</h1>
+  <p>A is the safest rating, E the riskiest.</p>
+  <div data-list-root>
+    <form class="filters" role="search" aria-label="Filter the vaults" hidden>
+      <label class="wide">Search<input type="search" name="q" autocomplete="off" spellcheck="false" /></label>
+      <Filter name="letter" label="Rating" options={letters.map((l) => ({ value: letterText(l), label: letterText(l) }))} />
+      <Filter name="chain" label="Chain" options={chains} />
+      <Filter name="asset" label="Currency" options={symbols} />
+      <Filter name="curator" label="Curator" options={curators} />
+      <Filter name="sort" label="Sort" class="m-only" options={[
+        { value: 'tvl:desc', label: 'Deposits, largest first' }, { value: 'tvl:asc', label: 'Deposits, smallest first' },
+        { value: 'letter:asc', label: 'Rating, A first' }, { value: 'letter:desc', label: 'Rating, E first' },
+        { value: 'low:asc', label: 'Low quality, smallest first' }, { value: 'low:desc', label: 'Low quality, largest first' },
+        { value: 'apy:desc', label: 'Net APY, highest first' }, { value: 'apy:asc', label: 'Net APY, lowest first' },
+        { value: 'name:asc', label: 'Name, A to Z' }, { value: 'name:desc', label: 'Name, Z to A' },
+      ]} />
+      <button type="reset">Clear filters</button>
+    </form>
+    <div class="panel">
+      <table class="rows vaults" data-list={siteConfig.listRows} data-sort="tvl:desc">
+        <thead>
+          <tr>
+            <th scope="col" data-key="letter" data-first="asc"><button type="button">Rating</button></th>
+            <th scope="col" data-key="name" data-type="text" data-first="asc"><button type="button">Vault</button></th>
+            <th scope="col">Curator</th>
+            <th scope="col" class="num" data-key="low"><button type="button">Low quality</button></th>
+            <th scope="col" class="num" data-key="apy"><button type="button">Net APY</button></th>
+            <th scope="col" class="num" data-key="tvl" aria-sort="descending"><button type="button">Deposits</button></th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr
+              data-f-letter={letterText(r.score.letter)}
+              data-f-chain={String(r.data.chainId)}
+              data-f-asset={r.symbol}
+              data-f-curator={r.data.curatorId}
+              data-q={[r.data.name, r.data.symbol, r.symbol, r.cur?.data.name ?? '', r.address, chainName(r.data.chainId)].join(' ').toLowerCase()}
+              data-k-letter={r.score.letter === null ? '' : String(LETTERS.indexOf(r.score.letter))}
+              data-k-name={r.data.name.toLowerCase()}
+              data-k-low={r.score.letter === null && r.score.shares.low === 0 ? '' : String(r.score.shares.low)}
+              data-k-apy={k(r.data.apy.current)}
+              data-k-tvl={k(r.data.tvlUsd)}
+            >
+              <td><Grade letter={r.score.letter} ungraded={r.score.shares.ungraded} /></td>
+              <td>
+                <span class="name">
+                  <a class="row-link" href={href(vaultPath(r.data.key))}>{r.data.name || shortAddr(r.address)}</a>
+                  <Logo chain={r.data.chainId} /><Logo token={r.data.asset} />
+                  {r.score.withdrawals.status === 'blocked' && <span class="tag tag-bad">Withdrawals blocked</span>}
+                  {r.score.idleShare >= siteConfig.cashMarkerMinShare && <span class="tag">{fmtPct(r.score.idleShare, 0)} cash</span>}
+                </span>
+              </td>
+              <td class="cur">{r.cur?.data.name ?? <ND />}</td>
+              <td class="num" data-l="Low quality">{r.score.letter === null && r.score.shares.low === 0 ? <ND /> : fmtShare(r.score.shares.low)}</td>
+              <td class="num" data-l="Net APY">{isNum(r.data.apy.current) ? fmtPct(r.data.apy.current, 2) : <ND />}</td>
+              <td class="num go" data-l="Deposits">{isNum(r.data.tvlUsd) ? fmtUsd(r.data.tvlUsd) : <ND />}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="none" role="status" hidden>No vault matches these filters.</p>
+    <button type="button" class="show-all" data-what="vaults" hidden></button>
   </div>
-  <p class="small muted">Net APY: current yield derived from the share price, after fees, excluding rewards (30- and 90-day averages on each vault's page). "n/a": data not available (hover for the reason), never treated as zero.</p>
 </Base>
 
 <script>
-  import { rowClick } from '../scripts/row-click.ts';
-  rowClick(document.querySelector('table.vt tbody'));
-
-  type SortKey = 'score' | 'name' | 'tvl' | 'apy' | 'crit' | 'collateral' | 'liquidity' | 'yield' | 'curator';
-  const AXIS_KEYS = ['collateral', 'liquidity', 'yield', 'curator'];
-  const form = document.getElementById('filters') as HTMLFormElement | null;
-  const table = document.getElementById('vt') as HTMLTableElement | null;
-  const count = document.getElementById('count');
-  if (form && table && count) {
-    const tbody = table.tBodies[0]!;
-    const rows = Array.from(tbody.rows);
-    const total = rows.length;
-    const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
-    const names = ['q', 'chain', 'asset', 'grade', 'curator', 'guard', 'sort'] as const;
-    const DEFAULT_SORT = table.dataset['defaultSort'] || 'tvl:desc';
-    const attr: Record<SortKey, string> = { score: 'score', name: 'name', tvl: 'tvl', apy: 'apy', crit: 'crit', collateral: 'collateral', liquidity: 'liquidity', yield: 'yield', curator: 'curatoraxis' };
-
-    // Reading the URL: only values present in the menus are accepted.
-    const params = new URLSearchParams(location.search);
-    for (const n of names) {
-      const v = params.get(n);
-      if (v === null) continue;
-      const el = field(n);
-      if (el instanceof HTMLSelectElement) {
-        if (Array.from(el.options).some((o) => o.value === v)) el.value = v;
-      } else el.value = v.slice(0, 100);
-    }
-
-    const apply = () => {
-      const q = field('q').value.trim().toLowerCase();
-      const terms = q.split(/\s+/).filter(Boolean);
-      const chain = field('chain').value, asset = field('asset').value, grade = field('grade').value, curator = field('curator').value, guard = field('guard').value;
-      const [keyRaw, dirRaw] = (field('sort').value || DEFAULT_SORT).split(':');
-      const key = (keyRaw ?? 'score') as SortKey;
-      const dir = dirRaw === 'asc' ? 1 : -1;
-      let shown = 0;
-      for (const tr of rows) {
-        const ds = tr.dataset;
-        const ok = (!chain || ds['chain'] === chain)
-          && (!asset || ds['asset'] === asset)
-          && (!grade || (grade.startsWith('fam-') ? ds['fam'] === grade.slice(4) : ds['grade'] === grade))
-          && (!curator || ds['curator'] === curator)
-          && (!guard || (ds['guard'] ?? '').split(' ').includes(guard))
-          && terms.every((t) => (ds['q'] ?? '').includes(t));
-        tr.hidden = !ok;
-        if (ok) shown++;
-      }
-      const a = attr[key];
-      const sorted = [...rows].sort((x, y) => {
-        if (key === 'name') return dir * (x.dataset['name'] ?? '').localeCompare(y.dataset['name'] ?? '', 'en');
-        const vx = x.dataset[a] ?? '', vy = y.dataset[a] ?? '';
-        if (vx === '' && vy === '') return 0;
-        if (vx === '') return 1; // missing values always last
-        if (vy === '') return -1;
-        return dir * (Number(vx) - Number(vy)) || (Number(y.dataset['score']) - Number(x.dataset['score']));
-      });
-      tbody.append(...sorted);
-      for (const th of Array.from(table.tHead!.rows[0]!.cells)) {
-        const k = th.dataset['key'];
-        if (!k) continue;
-        if (k === key) th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
-        else th.removeAttribute('aria-sort');
-      }
-      count.textContent = shown === total ? `${total} vaults` : `${shown} of ${total} vaults shown`;
-      const out = new URLSearchParams();
-      for (const n of names) {
-        const v = field(n).value.trim();
-        if (v && !(n === 'sort' && v === DEFAULT_SORT)) out.set(n, v);
-      }
-      const qs = out.toString();
-      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
-    };
-
-    form.hidden = false;
-    form.addEventListener('input', apply);
-    form.addEventListener('change', apply);
-    form.addEventListener('submit', (e) => e.preventDefault());
-    form.addEventListener('reset', () => setTimeout(apply, 0));
-    for (const th of Array.from(table.tHead!.rows[0]!.cells)) {
-      const btn = th.querySelector('button.sort');
-      const k = th.dataset['key'];
-      if (!btn || !k) continue;
-      btn.addEventListener('click', () => {
-        const [cur, d] = field('sort').value.split(':');
-        const natural = k === 'name' || AXIS_KEYS.includes(k) ? 'asc' : 'desc';
-        const next = cur === k ? (d === 'asc' ? 'desc' : 'asc') : natural;
-        const sel = field('sort') as HTMLSelectElement;
-        const val = `${k}:${next}`;
-        if (!Array.from(sel.options).some((o) => o.value === val)) {
-          const o = document.createElement('option');
-          o.value = val;
-          o.textContent = `${th.textContent?.trim() ?? k} (${next === 'asc' ? 'ascending' : 'descending'})`;
-          sel.append(o);
-        }
-        sel.value = val;
-        apply();
-      });
-    }
-    // Sort values from the URL that are not in the menu (sorting by clicking a header).
-    const s = params.get('sort');
-    // Only columns that are on the page (an old link may name the liquidity axis, which is not scored for now).
-    if (s && /^(score|name|tvl|apy|crit|collateral|liquidity|yield|curator):(asc|desc)$/.test(s) && table.tHead?.querySelector(`th[data-key="${s.split(':')[0]}"]`) && field('sort').value !== s) {
-      const sel = field('sort') as HTMLSelectElement;
-      const o = document.createElement('option');
-      o.value = s;
-      o.textContent = s.replace(':', ' ');
-      sel.append(o);
-      sel.value = s;
-    }
-    apply();
-
-  }
-
+  import '../scripts/list.ts';
 </script>

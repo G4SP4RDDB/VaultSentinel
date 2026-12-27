@@ -1,582 +1,136 @@
 ---
-// Detailed methodology. Every rule number comes from packages/core/src/config.ts;
-// the worked example comes from data/scores.json at build time.
+// Short methodology. Every number is read from packages/core/src/config.ts, the example from data/scores.json.
+import { config } from '@morphowatcher/core/config.ts';
+import { LETTERS, scoreLetter } from '@morphowatcher/core/scoring/quality.ts';
 import Base from '../layouts/Base.astro';
 import Grade from '../components/Grade.astro';
-import ConfigNode from '../components/ConfigNode.astro';
-import AssetRef from '../components/AssetRef.astro';
-import ND from '../components/ND.astro';
-import Sev from '../components/Sev.astro';
-import Rule from '../components/Rule.astro';
-import FnChart from '../components/FnChart.astro';
-import { config } from '@morphowatcher/core/config.ts';
-import type { Param } from '@morphowatcher/core/config.ts';
+import Quality from '../components/Quality.astro';
+import { depthFormula } from '../lib/collateral.ts';
 import { loadData } from '../lib/data.ts';
-import { fmtDateTime, fmtNum, fmtPct, fmtPts, fmtUsd, shortAddr } from '../lib/format.ts';
-import { GROUP_TITLES, displayPath, fmtUnit, neutralSourceText } from '../lib/methodology.ts';
-import { explainScore, pickAggregationExample, pickExample, pickThresholdEscape, ruleAnchor } from '../lib/explain.ts';
-import { chainName, href, splitKey, vaultPath } from '../lib/links.ts';
-import { AXES, WEIGHTS } from '../lib/vault.ts';
-import { collateralRows, liquidityParts } from '../lib/collateral.ts';
-import { nonStableFormula } from '../lib/explain.ts';
-import { gradeOf } from '@morphowatcher/core/scoring/position.ts';
-import { siteConfig } from '../lib/site-config.ts';
+import { fmtNum, fmtPct, fmtScore, fmtShare } from '../lib/format.ts';
+import { href, vaultPath } from '../lib/links.ts';
+import { fmtUnit } from '../lib/methodology.ts';
 
 const d = loadData();
-const C = config.collateral;
-const Y = config.yield;
-const K = config.curator;
-const V = config.vaultCaps;
-const NS = C.nonStable;
-const v = (p: Param) => fmtUnit(p.value, p.unit);
-const pct0 = (x: number) => fmtPct(x, 0);
-// Scored axes and effective weights from the config (R6: liquidity off, the other weights scaled up to 100%).
-const axes = AXES;
-const W = (a: (typeof AXES)[number]) => WEIGHTS[a];
-const pct1 = (x: number) => fmtPct(x, 1);
-const axisWords = axes.map((a) => `${config.axes[a].label.toLowerCase()} ${pct1(W(a))}`);
-const numWords = ['zero', 'one', 'two', 'three', 'four'];
-const bounds = [...config.grades.boundaries].sort((a, b) => b.min - a.min);
-
-// LIF and margin for a few common LLTVs (Morpho formula, config parameters).
-const lifOf = (lltv: number) => Math.min(C.lif.max.value, 1 / (C.lif.cursor.value * lltv + (1 - C.lif.cursor.value)));
-const lltvs = [0.77, 0.86, 0.915, 0.945, 0.965];
-const tranches = C.history.severeWindowDays.value * C.exit.tranchesPerDay.value;
-
-// Non-stable rule (R8): notable points and real assets, computed with the config parameters (core's function).
-const NF = nonStableFormula();
-const volPts = [1e5, 1e6, 1e7, 1e8, 1e9];
-const ratioPts = [1, 5, 30, 100, 300];
-const volPart = (x: number) => liquidityParts(x, 0).volumePart;
-const ratioPart = (r: number) => liquidityParts(NS.volumeCeilingUsd.value, r).ratioPart;
-const nsMax = NS.maxPenalty.value;
-const anchorSyms = ['WETH', 'WBTC', 'cbBTC', 'wstETH', 'weETH', 'kBTC', 'PRIME', 'FXRP'];
-const nsRows = collateralRows(d).filter((r) => !r.stable && r.parts !== null);
-const anchors = anchorSyms.map((sym) => nsRows.filter((r) => r.symbol === sym).sort((a, b) => (b.depositedUsd ?? 0) - (a.depositedUsd ?? 0))[0]).filter((r) => r !== undefined);
-const capNR = V.collateralNotRated, capSus = V.withdrawalsSuspended;
-
-// Real example.
-// Aggregation: made-up example (computed with the config weights), real example, threshold limit.
-const AG = C.aggregation;
-const mW = AG.meanWeight.value, wW = AG.worstWeight.value, minS = AG.worstMinShare.value;
-const toy = { a: { w: 0.9, s: 95 }, b: { w: 0.1, s: 10 } };
-const toyMean = toy.a.w * toy.a.s + toy.b.w * toy.b.s;
-const toyWorst = toy.b.w >= minS ? toy.b.s : toy.a.s;
-const toyMix = mW * toyMean + wW * toyWorst;
-const agEx = pickAggregationExample(d.vaults, mW, wW, minS);
-const agEsc = pickThresholdEscape(d.vaults, mW, wW, minS, /RockawayX USDC Yield/i);
-const ex = pickExample(d.vaults);
-const exE = ex ? explainScore(ex.score) : null;
-const exName = ex ? ex.data.name || shortAddr(splitKey(ex.data.key).address) : '';
-const exAlertsTotal = exE ? exE.axes.reduce((s, a) => s + a.lossOnScore, 0) + exE.caps.reduce((s, a) => s + a.finalPoints, 0) : 0;
-const marketLabel = (k: string | null) => {
-  if (!k) return null;
-  const m = d.market(k);
-  return m ? `${d.asset(m.collateral)?.symbol ?? '?'}/${d.asset(m.loan)?.symbol ?? '?'}` : shortAddr(splitKey(k).address);
-};
-const marketShare = (k: string) => ex?.score.markets.find((m) => m.market === k)?.share ?? null;
-
-// Sources: labels and expected freshness.
-const sourceInfo: Record<string, { label: string; fresh: string; credit?: string }> = {
-  'morpho-rest': { label: 'Morpho REST API: vaults, allocations, markets, positions, oracles, curators', fresh: 'read at every update (daily)' },
-  'morpho-gql': { label: 'Morpho GraphQL API: warnings, oracle type, rewards, price history seeding', fresh: 'read at every update, until it shuts down on Jan 31, 2027' },
-  'price-history': { label: 'Price history (data/history/prices)', fresh: 'one point a day, added at every update, 365 days kept' },
-  pharos: { label: 'Stablecoin stability grades (external source): grades, early warning and depegs', fresh: 'published once a day' },
-  kyberswap: { label: 'KyberSwap: exit slippage quotes (information, no effect on the score)', fresh: 'at every update; a quote less than 7 days old can be used as a fallback ("stale")' },
-  coingecko: { label: 'CoinGecko: 24 h trading volume (CEX and DEX)', fresh: 'at every update', credit: 'CoinGecko' },
-  dexscreener: { label: 'DexScreener: 24 h DEX volume, when CoinGecko has none', fresh: 'at every update', credit: 'DexScreener' },
-};
-const statusLabel = { ok: 'working', partial: 'partial', unavailable: 'unavailable' } as const;
-const noteParts = (n: string | null) => (n ? n.split(' | ').map((x) => x.trim()).filter(Boolean) : []);
-const uncovered = [...d.snapshot.uncoveredStablecoins].sort((a, b) => b.exposureUsd - a.exposureUsd);
-const knownTop = new Set(['version', 'axes', 'grades', 'collateral', 'liquidity', 'yield', 'curator', 'vaultCaps', 'severity', 'rounding']);
-// Internal switches (usePharos, useLiquidityScores) are not parameters of the score.
-const otherTop = Object.entries(config as Record<string, unknown>).filter(([k, x]) => !knownTop.has(k) && typeof x !== 'boolean');
-const paramSections = (['collateral', 'liquidity', 'yield', 'curator', 'vaultCaps', 'rounding'] as const).filter((k) => k !== 'liquidity' || config.useLiquidityScores);
-const incidentCount = d.incidents.length;
-const incidentSources = d.incidents.reduce((s, i) => s + i.sources.length, 0);
-
-const toc = [
-  { id: 'summary', t: 'In short' },
-  { id: 'steps', t: 'How a score is built' },
-  { id: 'example', t: 'Full example on a real vault' },
-  { id: 'letters', t: 'Letter scale' },
-  { id: 'axis-collateral', t: `Collateral axis (${pct1(W('collateral'))})`, sub: [['r-aggregation', '70/30 mean and worst market'], ['r-shock', 'Plausible and severe shocks'], ['r-margin', 'Real margin and LIF'], ['r-loss', 'Expected loss'], ['r-two-rules', 'Two rules: stable and non-stable'], ['r-non-stable', 'Non-stable collateral: volume and deposit / volume'], ['r-stability', 'Stablecoins: stability grade'], ['r-tranches', 'Slippage and sales in tranches (information)'], ['r-market-caps', 'Market caps']] },
-  { id: 'axis-yield', t: `Yield axis (${pct1(W('yield'))})` },
-  { id: 'axis-curator', t: `Curator axis (${pct1(W('curator'))})` },
-  { id: 'liquidity-not-scored', t: 'Liquidity: not scored for now' },
-  { id: 'caps', t: 'Vault caps', sub: [['r-cap-suspended', 'Withdrawals suspended'], ['r-cap-not-rated', 'Collateral not rated']] },
-  { id: 'missing-data', t: 'Missing data' },
-  { id: 'r-idle', t: 'Vaults in cash (idle)' },
-  { id: 'severity', t: 'Alert severity' },
-  { id: 'sources', t: 'Sources and freshness' },
-  { id: 'incidents', t: 'Incident registry' },
-  { id: 'limits', t: 'Known limits' },
-  { id: 'parameters', t: 'All parameters' },
-  { id: 'credits', t: 'Credits and disclaimers' },
-];
+const { axes: AX, letters: LT, shares: SH, curator: CU, asset: AS, crashLoss: CL, withdrawals: WD } = config;
+const v = (p: { value: number; unit: Parameters<typeof fmtUnit>[1] }) => fmtUnit(p.value, p.unit);
+const F = depthFormula();
+const range = (xs: readonly string[]) => (xs.length > 1 ? `${xs[0]} to ${xs[xs.length - 1]}` : xs[0]);
+const three = ['collateral', 'curator', 'oracle'] as const;
+// Worked example: the largest rated vault whose letter is lowered by the limit and that has some low quality money.
+const ex = [...d.vaults].filter(({ score: s }) => s.letter !== null && s.axes.curator.score !== null && s.axes.collateral.shares.low > SH.lowForC.value && s.letter !== scoreLetter(config, s.overall!))
+  .sort((a, b) => (b.data.tvlUsd ?? 0) - (a.data.tvlUsd ?? 0))[0] ?? null;
+const SOURCE: Record<string, string> = { 'morpho-rest': 'Morpho', 'morpho-gql': 'Morpho warnings and oracle types', 'price-history': 'price history', pharos: 'stablecoin grades', kyberswap: 'KyberSwap', coingecko: 'CoinGecko', dexscreener: 'DexScreener' };
+const down = d.snapshot.sources.filter((s) => s.status === 'unavailable').map((s) => SOURCE[s.id] ?? s.id);
 ---
-<Base title="Methodology" current="methodology" description="How MorphoWatcher grades Morpho vaults: every rule, its formula, its curve, and an example you can redo by hand.">
+<Base title="Methodology" current="methodology" description="How MorphoWatcher rates Morpho vaults: three checks per market, three axes, one letter from A to E.">
   <h1>Methodology</h1>
-  <p class="lede">
-    Everything you need to redo a score by hand. Every rule number below is read from the scoring configuration
-    (version <code>{config.version}</code>) when the site is built; it cannot differ from the one that produced the scores.
-  </p>
-
-  <nav aria-label="Methodology contents">
-    <ol class="toc-d">
-      {toc.map((x) => (
-        <li><a href={`#${x.id}`}>{x.t}</a>{x.sub && <ul>{x.sub.map(([id, t]) => <li><a href={`#${id}`}>{t}</a></li>)}</ul>}</li>
-      ))}
-    </ol>
-  </nav>
-
-  <h2 id="summary">In short</h2>
-  <ul>
-    <li>Every vault starts at <strong>100</strong>. {numWords[axes.length]?.replace(/^./, (c) => c.toUpperCase()) ?? axes.length} axes take points off, with these effective weights: {axisWords.join(', ')}.</li>
-    <li><strong>Vault liquidity is not scored for now, so a good score says nothing about how fast you can withdraw.</strong> This is separate from the collateral's own liquidity, which the collateral score measures. <a href="#liquidity-not-scored">Details</a>.</li>
-    <li>Two guardrails: a vault with more than {pct0(capSus.minShare.value)} on collateral whose <a href="#r-cap-suspended">withdrawals are suspended</a> is capped at {gradeOf(config, capSus.max.value)}; more than {pct0(capNR.minShare.value)} on <a href="#r-cap-not-rated">collateral that is not rated</a>, at {gradeOf(config, capNR.max.value)}.</li>
-    <li>Every point taken off comes from an <strong>alert</strong> written in plain words, with its measured value. The points taken off add up exactly to the gap from 100.</li>
-    <li>Two rules for collateral: a <strong>non-stable asset</strong> is scored on how easily it trades (24 h volume and deposit / volume; Pendle PTs and assets without a reliable volume are "not rated"); a <strong>stablecoin</strong> on its stability grade, which comes from an external source that we do not audit.</li>
-    <li>A few serious situations <strong>cap</strong> the score, whatever the rest looks like.</li>
-    <li>The score (0 to 100) becomes a <strong>letter grade</strong>, from A+ to F.</li>
-    <li>Missing data is never replaced with zero: it is flagged, and penalized only when the rule says so.</li>
-  </ul>
-
-  <h2 id="steps">How a score is built</h2>
-  <ol class="steps">
-    <li><strong>Every market the vault lends in is scored out of 100.</strong> It starts at 100 and loses the collateral penalties: margin against the plausible shock, expected loss under the severe shock, collateral score (non-stable: volume and deposit / volume; stable: stability grade), oracle, bad debt. If they add up to more than 100, they are scaled down pro rata.</li>
-    <li><strong>The collateral axis combines the markets</strong>: {pct0(C.aggregation.meanWeight.value)} of the allocation-weighted mean, plus {pct0(C.aggregation.worstWeight.value)} of the worst market. <a href="#r-aggregation">Details</a>.</li>
-    <li><strong>The other {numWords[axes.length - 1] ?? axes.length - 1} axes</strong> start at 100 and lose their penalties, capped at 100 in total per axis.</li>
-    <li><strong>Raw score</strong> = sum of axis scores × effective weights ({axisWords.join(', ')}). In other words, every point lost on an axis costs "weight" points on the score: one curator point costs {fmtNum(W('curator'), 3)} points.</li>
-    <li><strong>Caps</strong>: if a serious situation is detected, the score cannot exceed a maximum. The lowest cap that bites takes off the remaining gap.</li>
-    <li><strong>Letter</strong>: the first threshold reached on the scale, from top to bottom.</li>
-  </ol>
-  <p class="formula">score = 100 − Σ (points of each alert on the score) = Σ (axis score × weight) − cap gap</p>
-  <p>Points are kept to {config.rounding.decimals.value} decimals; the equality holds within 0.01. Every vault page shows this arithmetic and checks the equality.</p>
-
-  <h2 id="example">Full example on a real vault</h2>
-  {ex && exE ? (
-    <div class="example">
-      <p>
-        Vault <a href={href(vaultPath(ex.data.key))}><strong>{exName}</strong></a> ({chainName(ex.data.chainId)}, {ex.data.version.toUpperCase()},
-        TVL {ex.data.tvlUsd !== null ? fmtUsd(ex.data.tvlUsd) : 'n/a'}), picked automatically from the data of {fmtDateTime(d.snapshot.generatedAt)}:
-        the largest vault where all {numWords[axes.length] ?? axes.length} axes lose points, with no cap. Published score: <strong>{fmtPts(ex.score.score)}</strong>, which is <Grade grade={ex.score.grade} />.
-      </p>
-
-      <p class="lbl">Step 1: the {numWords[axes.length] ?? axes.length} axes</p>
-      <div class="tbl-wrap">
+  <div class="doc">
+    <h2 id="letter">The letter</h2>
+    <div>
+      <p>A vault gets three scores out of 100. Their weighted average gives the letter: {three.map((id, i) => `${i > 0 ? ', ' : ''}${AX[id].label.toLowerCase()} ${v(AX[id].weight)}`).join('')}. We chose these weights ourselves.</p>
+      <p>The letter can never be better than the letter of the collateral or of the oracles, so a good curator cannot hide bad collateral.</p>
+      <div class="panel">
         <table>
-          <thead><tr><th scope="col">Axis</th><th scope="col" class="num">Score</th><th scope="col" class="num">Weight</th><th scope="col" class="num">(100 − score) × weight</th></tr></thead>
+          <thead><tr><th scope="col">Letter</th><th scope="col">Average</th></tr></thead>
+          <tbody>{LETTERS.map((l) => <tr><td><Grade letter={l} /></td><td>{l === 'E' ? `below ${fmtNum(LT.D.value)}` : `${fmtNum(LT[l].value)} or more`}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2 id="checks">Market quality</h2>
+    <div>
+      <p>Each market passes three checks, and takes the worst result. If a check cannot be made and no other is low, the market is ungraded.</p>
+      <div class="panel">
+        <table>
+          <thead><tr><th scope="col">Check</th><th scope="col"><Quality quality="high" /></th><th scope="col"><Quality quality="middle" /></th><th scope="col"><Quality quality="low" /></th></tr></thead>
           <tbody>
-            {exE.axes.map((a) => (
-              <tr><td>{config.axes[a.axis].label}</td><td class="num">{fmtPts(a.score)}</td><td class="num">{fmtPct(a.weight, 1)}</td><td class="num"><strong>−{fmtPts(a.lossOnAxis * a.weight)}</strong></td></tr>
-            ))}
+            <tr><th scope="row">Stablecoin, by stability grade</th><td>{range(AS.stable.highGrades.values)}</td><td>{range(AS.stable.middleGrades.values)}</td><td>{AS.stable.lowGrades.values.join(', ')}, or below its peg</td></tr>
+            <tr><th scope="row">Other asset, by market depth</th><td>{fmtNum(AS.depth.highMin.value)} or more</td><td>{fmtNum(AS.depth.middleMin.value)} or more</td><td>below {fmtNum(AS.depth.middleMin.value)}</td></tr>
+            <tr><th scope="row">Crash loss for lenders</th><td>below {v(CL.highBelow)}</td><td>below {v(CL.middleBelow)}</td><td>{v(CL.middleBelow)} or more</td></tr>
+            <tr><th scope="row">Oracle, which gives the price</th><td>standard</td><td>custom or unknown</td><td>flagged by Morpho</td></tr>
           </tbody>
-          <tfoot><tr><td colspan="3">Raw score = 100 − sum</td><td class="num">{fmtPts(ex.score.rawScore)}</td></tr></tfoot>
         </table>
       </div>
-
-      <p class="lbl">Step 2: where these points come from</p>
-      <p>Each row is one of the vault's alerts. "On the axis": points taken off the axis score; "on the score": the same points, multiplied by the axis weight.</p>
-      {exE.axes.filter((a) => a.alerts.length > 0).map((a) => (
-        <div class="axis-block">
-          <table>
-            <caption>{config.axes[a.axis].label}: −{fmtPts(a.lossOnAxis)} on the axis, −{fmtPts(a.lossOnScore)} on the score</caption>
-            <thead><tr><th scope="col">Alert</th><th scope="col">Rule</th><th scope="col" class="num">On the axis</th><th scope="col" class="num">On the score</th></tr></thead>
-            <tbody>
-              {a.alerts.map((x) => (
-                <tr>
-                  <td class="msg"><Sev severity={x.severity} /> {x.message}
-                    {a.axis === 'collateral' && x.market && exE.marketCoef.has(x.market) && (
-                      <span class="mkt-ref">market {marketLabel(x.market)}: {fmtPct(marketShare(x.market) ?? 0)} of the vault, coefficient {fmtNum(exE.marketCoef.get(x.market)!, 3)}</span>
-                    )}
-                  </td>
-                  <td><a href={`#${ruleAnchor(x.id)}`}>rule</a></td>
-                  <td class="num">−{fmtPts(x.axisPoints)}</td>
-                  <td class="num">−{fmtPts(x.finalPoints)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
-      {exE.marketCoef.size > 0 && (
-        <p class="small">For collateral, a market's penalty is multiplied by its coefficient: {fmtNum(C.aggregation.meanWeight.value, 1)} × its normalized share, plus {fmtNum(C.aggregation.worstWeight.value, 1)} if it is the worst market. The worst market therefore has the largest coefficient. <a href="#r-aggregation">See the rule</a>.</p>
-      )}
-
-      <p class="lbl">Step 3: caps, total and letter</p>
-      <p class="formula">
-        100 {exE.axes.map((a) => <>− {fmtPts(a.lossOnScore)} </>)}{exE.caps.length > 0 && <>− {fmtPts(exE.caps.reduce((s, c) => s + c.finalPoints, 0))} (cap) </>}= {fmtPts(100 - exAlertsTotal)}
-      </p>
-      <p>
-        No cap applies to this vault. {fmtPts(ex.score.score)} is at least {bounds.find((b) => ex.score.score >= b.min)?.min ?? '–'}:
-        the letter is <Grade grade={ex.score.grade} />. The same arithmetic is on <a href={href(vaultPath(ex.data.key))}>the vault's page</a>, along with every zero-point alert.
-      </p>
+      <p>Any asset that has defaulted, whose withdrawals are suspended, or that Morpho does not recognize is low. We keep the lists of defaults and suspensions by hand.</p>
+      <p>The currency of the vault is checked too, and no market is rated better than it. A currency that is not a stablecoin is high unless it has defaulted or its withdrawals are suspended. Cash has the quality of the currency.</p>
     </div>
-  ) : <p><ND reason="no usable vault in the data" /></p>}
 
-  <h2 id="letters">{config.grades.label}</h2>
-  <p>{config.grades.description}</p>
-  <div class="tbl-wrap" style="max-width:520px">
-    <table>
-      <thead><tr><th scope="col">Letter</th><th scope="col" class="num">Minimum score</th><th scope="col" class="num">Vaults</th></tr></thead>
-      <tbody>
-        {bounds.map((b) => <tr><td><Grade grade={b.grade} /></td><td class="num">{b.min}</td><td class="num">{d.vaults.filter((x) => x.score.grade === b.grade).length}</td></tr>)}
-        <tr><td><Grade grade={config.grades.lowest} /></td><td class="num">below {bounds[bounds.length - 1]?.min}</td><td class="num">{d.vaults.filter((x) => x.score.grade === config.grades.lowest).length}</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="small">The letter is always written out; a five-step gauge (A = 5 … F = 1) repeats it, D has a dashed frame and F an inverted background: color is never the only signal.</p>
-
-  <!-- ===================== COLLATERAL AXIS ===================== -->
-  <h2 id="axis-collateral">Collateral axis ({pct1(W('collateral'))})</h2>
-  <p class="callout"><strong>Question:</strong> if the borrowers' collateral falls, do the vault's depositors lose money?</p>
-  <p class="lbl">Inputs and sources</p>
-  <div class="tbl-wrap">
-    <table>
-      <thead><tr><th scope="col">Input</th><th scope="col">Source</th></tr></thead>
-      <tbody>
-        <tr><td>Vault allocations by market</td><td>Morpho REST API (V1 allocations, V2 caps unfolded)</td></tr>
-        <tr><td>LLTV, supply, debt, borrower positions (each one's LTV)</td><td>Morpho REST API (markets, positions)</td></tr>
-        <tr><td>Daily price history, 365 days</td><td>data/history/prices (seeded from Morpho GraphQL, extended daily from REST)</td></tr>
-        <tr><td>Collateral sale slippage (information, no points)</td><td>KyberSwap, several sale sizes</td></tr>
-        <tr><td>24 h trading volume, total collateral deposited (information, no points)</td><td>CoinGecko (global, CEX and DEX), otherwise DexScreener (DEX); total summed over the tracked markets</td></tr>
-        <tr><td>Oracle type, warnings</td><td>Morpho GraphQL</td></tr>
-        <tr><td>Realized and unrealized bad debt</td><td>Morpho REST API (liquidations, positions)</td></tr>
-        <tr><td>Stablecoin stability grade, early warning and depegs</td><td>external source (not audited by us)</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <Rule id="r-aggregation" title="Market aggregation: mean and worst market" nodes={[{ node: AG, path: 'collateral.aggregation' }]}>
-    <p><strong>What it is for:</strong> a vault lends in several markets, and each market has its own collateral score out of 100. Aggregation turns these scores into <em>a single</em> collateral axis score for the vault.</p>
-    <p class="formula">axis = {fmtNum(mW, 1)} × allocation-weighted mean + {fmtNum(wW, 1)} × worst market score<br />(only markets weighing at least {pct0(minS)} of the vault can be "the worst market")</p>
-    <p class="lbl">Made-up example, to understand it</p>
-    <p>A vault puts {pct0(toy.a.w)} in a market scored {toy.a.s} and {pct0(toy.b.w)} in a market scored {toy.b.s}.</p>
-    <div class="tbl-wrap" style="max-width:560px">
-      <table>
-        <thead><tr><th scope="col">Method</th><th scope="col">Calculation</th><th scope="col" class="num">Axis score</th></tr></thead>
-        <tbody>
-          <tr><td>Mean only</td><td class="small">{fmtNum(toy.a.w, 1)} × {toy.a.s} + {fmtNum(toy.b.w, 1)} × {toy.b.s}</td><td class="num">{fmtNum(toyMean, 1)}</td></tr>
-          <tr><td>Worst market only</td><td class="small">{toyWorst}</td><td class="num">{fmtNum(toyWorst, 1)}</td></tr>
-          <tr><td><strong>Rule used</strong></td><td class="small">{fmtNum(mW, 1)} × {fmtNum(toyMean, 1)} + {fmtNum(wW, 1)} × {toyWorst}</td><td class="num"><strong>{fmtNum(toyMix, 1)}</strong></td></tr>
-        </tbody>
-      </table>
+    <h2 id="depth">Market depth</h2>
+    <div>
+      <p>Can the collateral be sold in time? The depth is out of 100: {F.depth}. V is the 24 h trading volume. R is the collateral deposited, divided by V.</p>
+      <p class="mono">volume part = {F.volume}</p>
+      <p class="mono">deposit / volume part = {F.ratio}</p>
     </div>
-    <p>The mean alone says "almost perfect" while a tenth of the vault is heavily exposed; the worst market alone ignores the healthy 90%. The rule keeps both.</p>
 
-    <p class="lbl">Real example, from today's data</p>
-    {agEx ? (
-      <>
-        <p>Vault <a href={href(vaultPath(agEx.v.data.key))}>{agEx.v.data.name}</a> ({chainName(agEx.v.data.chainId)}): the largest vault where the worst market costs at least 3 axis points compared with the mean.</p>
-        <div class="tbl-wrap" style="max-width:640px">
-          <table>
-            <thead><tr><th scope="col">Market</th><th scope="col" class="num">Share</th><th scope="col" class="num">Score</th><th scope="col">Role</th></tr></thead>
-            <tbody>
-              {agEx.a.markets.filter((m) => m.w >= 0.0005).map((m) => (
-                <tr><td>{marketLabel(m.market)}</td><td class="num">{fmtPct(m.w)}</td><td class="num">{fmtNum(m.score, 1)}</td><td class="small">{m === agEx.a.worst ? <strong>worst market</strong> : m.eligible ? '' : `below ${pct0(minS)}`}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p class="formula">mean = {fmtNum(agEx.a.mean, 2)} · worst market = {fmtNum(agEx.a.worst?.score ?? agEx.a.mean, 2)}<br />axis = {fmtNum(mW, 1)} × {fmtNum(agEx.a.mean, 2)} + {fmtNum(wW, 1)} × {fmtNum(agEx.a.worst?.score ?? agEx.a.mean, 2)} = <strong>{fmtNum(agEx.a.computed, 2)}</strong> (published: {fmtNum(agEx.a.published, 2)})</p>
-        <p>Here the worst-market term takes off {fmtNum(agEx.a.worstCost, 2)} axis points, or {fmtNum(agEx.a.worstCost * W('collateral'), 2)} points of the final score.</p>
-      </>
-    ) : <p>No vault fits in today's data.</p>}
-
-    <p class="lbl">Limit: the {pct0(minS)} threshold</p>
-    {agEsc ? (
-      <p>
-        A market weighing just under {pct0(minS)} escapes the worst-market term, even if it has the lowest score. A real case today:{' '}<a href={href(vaultPath(agEsc.v.data.key))}>{agEsc.v.data.name}</a>, where {agEsc.escaped.map((m, i) => <>{i > 0 && (i === agEsc.escaped.length - 1 ? ' and ' : ', ')}{marketLabel(m.market)} ({fmtPct(m.w, 2)} of the vault, score {fmtNum(m.score, 0)})</>)}{' '}only count in the mean; the worst market used is {marketLabel(agEsc.a.worst?.market ?? null) ?? '–'} (score {fmtNum(agEsc.a.worst?.score ?? 0, 0)}).
-      </p>
-    ) : <p>A market weighing just under {pct0(minS)} escapes the worst-market term, even if it has the lowest score: it only counts in the mean, in proportion to its share.</p>}
-    <p class="small">The threshold keeps a tiny market from dragging down the whole vault; the trade-off is that a curator can spread a risk over several small markets. The vault caps (defaulted asset from {pct0(V.defaultedAsset.minShare.value)}, active depeg from {pct0(V.activeDepeg.minShare.value)}) catch the most serious cases.</p>
-
-    <p>Money that is not lent (idle) counts as a market scored {fmtNum(AG.idleScore.value, 0)}, minus the stability penalty of the vault's asset (see <a href="#r-idle">vaults in cash</a>). An allocation we cannot read counts as a market scored {fmtNum(AG.unknownScore.value, 0)}.</p>
-    <p>What this means for alerts: a market penalty p costs p × ({fmtNum(mW, 1)} × share + {fmtNum(wW, 1)} if it is the worst market) axis points.</p>
-  </Rule>
-
-  <Rule id="r-shock" title="Plausible and severe shocks" nodes={[{ node: C.history, path: 'collateral.history' }]}>
-    <p>We track the <strong>ratio</strong> collateral price / loan asset price, day by day, over {v(C.history.lookbackDays)}. This ratio is what triggers liquidations, not the dollar price.</p>
-    <ul>
-      <li><strong>Plausible shock</strong>: the {fmtNum(C.history.plausibleQuantile.value * 100, 0)}th percentile of 1-day drops. A bad day, not the worst one.</li>
-      <li><strong>Severe shock</strong>: the worst drop over a rolling {v(C.history.severeWindowDays)} observed in the window.</li>
-    </ul>
-    <p>Fewer than {fmtNum(C.history.minPoints.value, 0)} days of shared prices: the shocks are not measured, and the "not enough history" penalty ({v(C.history.insufficientPenalty)}) applies.</p>
-    <p><strong>Shocks fitted to each asset</strong>: both shocks come from each pair's own history, not from a fixed percentage. A calm collateral gets a small shock, a jumpy one a large shock. Drops of {C.collateralAtRisk.drops.values.map((x) => fmtPct(x, 0)).join(', ')} are still shown on vault pages, with no points.</p>
-    <p class="why">the plausible shock tests the everyday margin; the severe shock tests losses in a real crisis. A fixed −20% shock would be too harsh for staked ETH and too soft for a thinly traded token.</p>
-  </Rule>
-
-  <Rule id="r-margin" title="Real margin and liquidation incentive (LIF)" nodes={[{ node: C.lif, path: 'collateral.lif' }, { node: C.margin, path: 'collateral.margin' }]}>
-    <p>When a position goes above the LLTV, a liquidator repays the debt and receives collateral at a premium, the LIF. Morpho formula:</p>
-    <p class="formula">LIF = min({fmtNum(C.lif.max.value, 2)}; 1 / ({fmtNum(C.lif.cursor.value, 1)} × LLTV + {fmtNum(1 - C.lif.cursor.value, 1)}))<br />real margin = 1 − LLTV × LIF<br />penalty = curve(plausible shock / real margin)</p>
-    <p>The real margin is how far the collateral can still fall, after liquidation, before the debt is no longer covered.</p>
-    <div class="tbl-wrap" style="max-width:520px">
-      <table>
-        <thead><tr><th scope="col" class="num">LLTV</th><th scope="col" class="num">LIF</th><th scope="col" class="num">Premium</th><th scope="col" class="num">Real margin</th></tr></thead>
-        <tbody>{lltvs.map((x) => <tr><td class="num">{fmtPct(x, 1)}</td><td class="num">{fmtNum(lifOf(x), 4)}</td><td class="num">{fmtPct(lifOf(x) - 1, 2)}</td><td class="num">{fmtPct(1 - x * lifOf(x), 2)}</td></tr>)}</tbody>
-      </table>
+    <h2 id="crash">Crash loss</h2>
+    <div>
+      <p>We take the worst {fmtNum(CL.windowDays.value)}-day price fall of the past {v(CL.lookbackDays)} and apply it to today's borrowers, as if nobody were liquidated meanwhile. The loss is what the collateral no longer covers, or the debt already unpaid if that is larger. If both assets follow the same currency, only unpaid debt counts.</p>
     </div>
-    <p class="why">a high LLTV leaves little margin: an ordinary shock is then enough to make a liquidation lose money.</p>
-  </Rule>
 
-  <Rule id="r-loss" title="Expected loss under the severe shock" nodes={[{ node: C.expectedLoss, path: 'collateral.expectedLoss' }]}>
-    <p>The severe shock is applied to every borrower position (LTV histogram, 1-point buckets, weighted by debt). For each bucket:</p>
-    <p class="formula">loss = max(0; 1 − (1 − shock) / (LTV × LIF))</p>
-    <p>Losses are summed, weighted by debt, then divided by the total deposited in the market. Only the price shock counts: sale slippage does not enter the score.</p>
-    <p class="why">this is the most direct measure: how much lenders lose if the worst week of the year happened again today.</p>
-  </Rule>
-
-  <Rule id="r-tranches" title="Slippage and hourly sales in tranches (information, no points)" nodes={[{ node: C.exit.floorUsd, path: 'collateral.exit.floorUsd' }, { node: C.exit.tranchesPerDay, path: 'collateral.exit.tranchesPerDay' }]}>
-    <p><strong>Shown on vault pages for information, with no effect on the score.</strong> The collateral to sell under the severe shock is not sold in one block: it is split into {fmtNum(C.exit.tranchesPerDay.value, 0)} tranches a day for {v(C.history.severeWindowDays)}, so {fmtNum(tranches, 0)} tranches, each of at least {v(C.exit.floorUsd)}. The slippage shown is that of one tranche, read from KyberSwap quotes (interpolated between the quoted sizes).</p>
-    <p class="formula">tranche = max({v(C.exit.floorUsd)}; liquidatable collateral / {fmtNum(tranches, 0)})</p>
-    <p class="lbl">Real liquidations recorded on Dec 16, 2026</p>
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr><th scope="col">Market (Base)</th><th scope="col" class="num">1-day peak</th><th scope="col" class="num">1-hour peak</th><th scope="col" class="num">Largest transaction</th><th scope="col" class="num">Bad debt</th></tr></thead>
-        <tbody>
-          <tr><td>cbBTC/USDC</td><td class="num">$120.5M (Dec 5, 2026)</td><td class="num">$33.2M</td><td class="num">$5.0M</td><td class="num">$0</td></tr>
-          <tr><td>cbXRP/USDC</td><td class="num">$7.8M (Dec 4, 2026)</td><td class="num">$2.4M</td><td class="num">$0.2M</td><td class="num">$0</td></tr>
-          <tr><td>WETH/USDC</td><td class="num">$7.8M (Dec 5, 2026)</td><td class="num">$6.4M</td><td class="num">$1.0M</td><td class="num">$0</td></tr>
-          <tr><td>cbETH/USDC</td><td class="num">$2.1M (Dec 4, 2026)</td><td class="num">$1.1M</td><td class="num">$0.15M</td><td class="num">$0</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>Liquidators split their sales and DEX liquidity comes back within an hour: $120M liquidated in one day with no bad debt, and no transaction above $5M.</p>
-    <p class="why">assuming a single-block sale would overstate slippage by a factor of 10 to 100 for large markets. <strong>Limit:</strong> shown for heavily traded assets; for a thinly traded collateral the assumption is optimistic, and nothing guarantees that liquidity comes back as fast in a deeper crisis.</p>
-  </Rule>
-
-
-  <section class="rule" id="r-two-rules">
-    <h3>Two rules for collateral</h3>
-    <div class="cols-2">
-      <div class="callout">
-        <p><strong>Non-stable asset</strong> (ETH, BTC, staking, other tokens): score = {NF.score}, measured by us from trading volume and deposits. Volatility is shown as data. Pendle PTs are not rated. <a href="#r-non-stable">Rule</a>.</p>
-      </div>
-      <div class="callout">
-        <p><strong>Stablecoin</strong>: stability grade, recent depegs and early warning, published by an <strong>external source</strong> that we do not audit. Volume and ratio are shown for information. <a href="#r-stability">Rule</a>.</p>
-      </div>
-    </div>
-    <p>Both rules add to the rules shared by every market: margin against the plausible shock, expected loss under the severe shock, oracle, bad debt. List of collateral assets and their scores: <a href={href('collateral/')}>Collateral</a>.</p>
-  </section>
-
-  <Rule id="r-non-stable" title="Non-stable collateral: volume and deposit / volume" nodes={[{ node: NS, path: 'collateral.nonStable' }]}>
-    <p>For collateral that is not a stablecoin (ETH, BTC, LSTs, other tokens), the score out of 100 measures how easily it trades. It belongs to the asset: the same in every market where it backs loans.</p>
-    <p class="formula">score = {NF.score}<br />
-      volume part = {NF.volume},  V = 24 h trading volume<br />
-      deposit / volume part = {NF.ratio},  R = total collateral deposited / 24 h volume, in days of volume<br />
-      market penalty = {fmtNum(nsMax, 0)} × (1 − score / 100), one alert</p>
-    <ul>
-      <li>The volume part rewards depth: an asset traded for {fmtUsd(NS.volumeCeilingUsd.value)} or more a day gets 100, {fmtUsd(NS.volumeFloorUsd.value)} or less gets 0, on a log scale in between.</li>
-      <li>The deposit / volume part compares what is deposited with what trades: {fmtNum(NS.ratioHalfDays.value, 0)} days of volume gives 50.</li>
-      <li>Volume comes from CoinGecko (global, CEX and DEX), otherwise DexScreener (DEX only). Total collateral is summed across chains for the same CoinGecko asset.</li>
-      <li><strong>Not rated</strong> (no score, no points, never 0): {NS.notRated.values.map((x, i) => <>{i > 0 && ' '}{x}</>)} A vault with more than {pct0(capNR.minShare.value)} on such collateral is <a href="#r-cap-not-rated">capped</a>.</li>
-      <li><strong>Volatility does not count</strong> in this score; it is shown on vault pages as data. Price risk is still carried by the <a href="#r-margin">real margin</a> and the <a href="#r-loss">expected loss</a>.</li>
-    </ul>
-    <div class="cols-2">
-      <div class="charts">
-        <FnChart f={volPart} xs={volPts} xmin={1e4} xmax={1e10} log label="Volume part by 24 h volume (log scale)" fmtX={(x) => fmtUsd(x)} ticks={[1e6, 1e8]} />
-        <FnChart f={ratioPart} xs={ratioPts.filter((x) => x <= 180)} xmin={0} xmax={180} label="Deposit / volume part by R (days of volume)" fmtX={(x) => `${fmtNum(x, 0)} d`} ticks={[NS.ratioHalfDays.value, 90]} />
-      </div>
-      <div class="tbl-wrap">
+    <h2 id="scores">Collateral and oracle scores</h2>
+    <div>
+      <p>The first line that matches the vault's money gives the score. The oracle score uses the oracle check alone, on the money that is lent. The collateral score uses everything else.</p>
+      <div class="panel">
         <table>
-          <caption>Notable points</caption>
-          <thead><tr><th scope="col" class="num">24 h volume</th><th scope="col" class="num">Volume part</th><th scope="col" class="num">R (days)</th><th scope="col" class="num">Deposit / volume part</th></tr></thead>
-          <tbody>{volPts.map((x, i) => <tr><td class="num">{fmtUsd(x)}</td><td class="num">{fmtNum(volPart(x), 0)}</td><td class="num">{fmtNum(ratioPts[i]!, 0)}</td><td class="num">{fmtNum(ratioPart(ratioPts[i]!), 0)}</td></tr>)}</tbody>
+          <thead><tr><th scope="col">Money in the vault</th><th scope="col">Letter</th><th scope="col" class="num">Score</th></tr></thead>
+          <tbody>
+            <tr><td>more than {v(SH.lowForE)} low</td><td>E</td><td class="num">{fmtNum(SH.points.E.value)}</td></tr>
+            <tr><td>more than {v(SH.lowForD)} low</td><td>D</td><td class="num">{fmtNum(SH.points.D.value)}</td></tr>
+            <tr><td>more than {v(SH.lowForC)} low or {v(SH.middleForC)} middle</td><td>C</td><td class="num">{fmtNum(SH.points.C.value)}</td></tr>
+            <tr><td>more than {v(SH.middleForB)} middle</td><td>B</td><td class="num">{fmtNum(SH.points.B.value)}</td></tr>
+            <tr><td>anything else</td><td>A</td><td class="num">{fmtNum(SH.points.A.value)}</td></tr>
+          </tbody>
         </table>
       </div>
     </div>
-    <p class="lbl">Real assets, data of {fmtDateTime(d.snapshot.dataAsOf)}</p>
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr><th scope="col">Asset</th><th scope="col" class="num">24 h volume</th><th scope="col" class="num">Volume part</th><th scope="col" class="num">Deposited (all chains)</th><th scope="col" class="num">R (days)</th><th scope="col" class="num">Deposit / volume part</th><th scope="col" class="num">Score</th><th scope="col" class="num">Market penalty</th></tr></thead>
-        <tbody>{anchors.map((r) => { const p = r.parts!; return (
-          <tr><td><AssetRef assetKey={r.key} showChain /></td><td class="num">{fmtUsd(p.volumeUsd)}</td><td class="num">{fmtNum(p.volumePart, 0)}</td><td class="num">{r.totalUsd !== null ? fmtUsd(r.totalUsd) : '–'}</td><td class="num">{fmtNum(p.ratio, p.ratio >= 10 ? 0 : 2)}</td><td class="num">{fmtNum(p.ratioPart, 0)}</td><td class="num"><strong>{fmtNum(r.score ?? p.score, 0)}</strong></td><td class="num">{fmtNum(nsMax * (1 - (r.score ?? p.score) / 100), 1)}</td></tr>
-        ); })}</tbody>
-      </table>
+
+    <h2 id="curator">Curator score</h2>
+    <div>
+      <p>Each answer is worth {fmtNum(CU.pointsPerCheck.value)} points.</p>
+      <ul>
+        <li>Verified by Morpho.</li>
+        <li>Oldest vault at least {v(CU.minAgeDays)} old.</li>
+        <li>At least {v(CU.minManagedUsd)} managed.</li>
+        <li>No loss in our list of incidents. Being exposed to one, without a known loss, keeps {fmtNum(CU.exposedPoints.value)} points.</li>
+        <li>At least {v(CU.minTimelockDays)} of delay before taking more risk.</li>
+      </ul>
     </div>
-    <p class="why">collateral that trades little compared with what is deposited cannot be liquidated without breaking the price. <strong>Limit:</strong> volume sees neither an asset's reserves nor its issuer, and 24 h volume can be inflated or thin on a given day; that is why stablecoins follow a different rule.</p>
-  </Rule>
 
+    <h2 id="ungraded">Ungraded</h2>
+    <div>
+      <p>Ungraded means that data is missing, for example for a new asset or a Pendle PT. It says nothing about the risk. Above {v(SH.maxUngraded)} ungraded, a vault gets no letter. Below, the letter comes from the rest.</p>
+      <p>A curator question without data is left out. With more than {fmtNum(CU.maxMissing.value)} left out, the curator score is ungraded and the two other scores share its weight.</p>
+    </div>
 
-   <Rule id="r-at-risk" title="Collateral at risk (information, no points)" nodes={[{ node: C.collateralAtRisk, path: 'collateral.collateralAtRisk' }]}>
-    <p>Share of the debt that becomes liquidatable if the collateral falls by {C.collateralAtRisk.drops.values.map((x) => fmtPct(x, 0)).join(', ')}. Shown on vault pages, <strong>with no points</strong>: price risk is carried by the real margin and the expected loss, both drawn from each asset's history.</p>
-  </Rule>
+    {ex && (
+      <>
+        <h2 id="example">Example</h2>
+        <div>
+          <p><a href={href(vaultPath(ex.data.key))}>{ex.data.name}</a> has {fmtShare(ex.score.axes.collateral.shares.low)} of its graded money in low quality collateral and {fmtShare(ex.score.axes.collateral.shares.middle)} in middle, so its collateral score is {fmtScore(ex.score.axes.collateral.score!)}. Its oracles score {fmtScore(ex.score.axes.oracle.score!)} and its curator {fmtScore(ex.score.axes.curator.score!)}.</p>
+          <p class="mono">{three.map((id, i) => `${i > 0 ? ' + ' : ''}${fmtPct(AX[id].weight.value, 0)} × ${fmtScore(ex.score.axes[id].score!)}`).join('')} = {fmtScore(ex.score.overall!)}</p>
+          <p>That average gives {scoreLetter(config, ex.score.overall!)}. The limit brings the vault down to {ex.score.letter}.</p>
+        </div>
+      </>
+    )}
 
-  <Rule id="r-oracle" title="Oracle" nodes={[{ node: C.oracle, path: 'collateral.oracle' }]}>
-    <p>Penalties for Morpho warnings about the market's oracle, and for an oracle that is custom, unknown or unpublished.</p>
-    <p class="why">a misconfigured oracle can trigger unfair liquidations, or none at all.</p>
-  </Rule>
-
-  <Rule id="r-bad-debt" title="Market bad debt" nodes={[{ node: C.badDebt, path: 'collateral.badDebt' }]}>
-    <p>Unrealized: sum of the debts that exceed their collateral today. Realized: losses booked during past liquidations. Both are divided by the market's supply.</p>
-    <p class="why">unrealized bad debt is a pending loss for lenders; realized bad debt shows that the market has already failed once.</p>
-  </Rule>
-
-  <Rule id="r-stability" title="Stablecoins: stability grade (external source)" nodes={[{ node: C.pharos, path: 'collateral.pharos' }]}>
-    <p>An asset is a stablecoin if the external stability grade source tracks it, or if Morpho tags it as a stablecoin. Stable collateral is not scored on its volatility or its volume: we use what this source publishes, <strong>which we do not audit</strong>:</p>
+    <h2 id="limits">Limits</h2>
     <ul>
-      <li>the <strong>stability grade</strong>, a letter (we work with the letter, since the source's numeric scale is different);</li>
-      <li>the worst <strong>downward depeg</strong> over {v(C.pharos.depegLookbackDays)} (a premium above the peg does not count);</li>
-      <li>the depeg <strong>early-warning</strong> band published by the same source.</li>
+      <li>A letter is not a probability of loss. An A can lose money.</li>
+      <li>The thresholds are judgment calls. They were not calibrated on past losses.</li>
+      <li>Two almost identical vaults can sit on either side of a threshold and get different letters.</li>
+      <li>The letter describes the vault today. The curator can lend elsewhere tomorrow.</li>
+      <li>Yield has no effect on the letter. Neither has the money available to withdraw: withdrawals are shown as blocked below {v(WD.blockedBelow)} of the vault.</li>
+      <li>Stability grades come from a third party that we do not audit. Trading volumes can be inflated.</li>
+      <li>Our lists of defaults, suspensions and incidents can be incomplete.</li>
+      <li>We do not look for flaws in smart contracts.</li>
+      <li>Morpho closes the service that gives oracle types on January 31, 2027. Without a replacement, every vault that lends becomes ungraded.</li>
     </ul>
-    <p>For the loan asset, these penalties apply at {pct0(C.pharos.loanFactor.value)}. A stablecoin missing from the source is "not covered", penalty {v(C.pharos.notCovered)}.</p>
-    <p id="r-same-currency"><strong>Same-currency pair</strong> (USDC lent against another dollar, for example): margin, expected loss and collateral at risk do not apply; the risk comes from the stability grade, the oracle and bad debt.</p>
-    <p>A stablecoin's trading volume and ratio R are shown on the <a href={href('collateral/')}>Collateral</a> page for information: they do not count in its score.</p>
-    <p class="why">for a stablecoin, the risk is not volatility but losing the peg, which depends on reserves and the issuer; a specialized source tracks those, our market measurements don't. <strong>This grade comes from a third party</strong>: we do not audit it, and an error at the source ends up in our scores.</p>
-  </Rule>
 
-  <Rule id="r-market-caps" title="Market caps" nodes={[{ node: C.marketCaps, path: 'collateral.marketCaps' }]}>
-    <p>A market whose collateral is a stablecoin with a D or F stability grade, or in an active depeg, cannot score above these caps, whatever the rest looks like.</p>
-  </Rule>
-
-  <!-- ===================== YIELD AXIS ===================== -->
-  <h2 id="axis-yield">Yield axis ({pct1(W('yield'))})</h2>
-  <p class="callout"><strong>Question:</strong> is this yield normal, or is it hiding a risk?</p>
-  <p>Inputs: daily net APY derived from the share price (Morpho REST API, after fees, excluding rewards), rewards share (Morpho GraphQL), borrower positions.</p>
-  <Rule id="r-rewards" title="Rewards share" nodes={[{ node: Y.rewardsShare, path: 'yield.rewardsShare' }]}>
-    <p class="why">a subsidized yield can disappear overnight.</p>
-  </Rule>
-  <Rule id="r-spike" title="Yield spike" nodes={[{ node: Y.spike, path: 'yield.spike' }]}>
-    <p class="formula">spike = current APY / average (30 d and 90 d, the worse of the two), ignored if the gap is below {v(Y.spike.minGap)}</p>
-    <p class="why">an APY that suddenly triples often signals a borrower in trouble or a market under stress.</p>
-  </Rule>
-  <Rule id="r-surplus" title="Surplus over peers" nodes={[{ node: Y.surplus, path: 'yield.surplus' }]}>
-    <p>30-day APY minus the median of the vaults on the same asset (same address, same chain), if there are at least {fmtNum(Y.surplus.minPeers.value, 0)} peers.</p>
-    <p class="why">paying clearly more than others for the same asset usually means lending against riskier collateral.</p>
-  </Rule>
-  <Rule id="r-hhi" title="Borrower concentration" nodes={[{ node: Y.hhi, path: 'yield.hhi' }]}>
-    <p class="formula">HHI = Σ (each borrower's share of the debt)², allocation-weighted; 1 = a single borrower</p>
-    <p class="why">a dominant borrower sets the yield and can lock up liquidity.</p>
-  </Rule>
-  <Rule id="r-vol-apy" title="Yield volatility" nodes={[{ node: Y.volatility, path: 'yield.volatility' }]}>
-    <p class="why">an unstable yield reveals unstable utilization.</p>
-  </Rule>
-
-  <!-- ===================== CURATOR AXIS ===================== -->
-  <h2 id="axis-curator">Curator axis ({pct1(W('curator'))})</h2>
-  <p class="callout"><strong>Question:</strong> who manages this vault, with what track record and what safeguards?</p>
-  <p>Inputs: curator registry and timelocks (Morpho REST API), market bad debt, <a href="#incidents">incident registry</a>.</p>
-  <Rule id="r-aum" title="Curator assets under management" nodes={[{ node: K.aum, path: 'curator.aum' }]}><p class="why">a curator managing little money has fewer resources and less to lose.</p></Rule>
-  <Rule id="r-age" title="Track record" nodes={[{ node: K.age, path: 'curator.age' }]}><p>Age of the curator's oldest tracked vault, at the data date.</p></Rule>
-  <Rule id="r-verified" title="Verification and registry" nodes={[{ node: K.unverified, path: 'curator.unverified' }, { node: K.unknown, path: 'curator.unknown' }]}><p class="why">Morpho verifies the identity of the curators in its registry; an unknown curator puts no reputation on the line.</p></Rule>
-  <Rule id="r-curator-bad-debt" title="Curator bad debt" nodes={[{ node: K.badDebtUnrealized, path: 'curator.badDebtUnrealized' }, { node: K.badDebtRealized, path: 'curator.badDebtRealized' }]}><p>Bad debt of the markets the curator lends in, pro rata to its deposits, divided by its assets under management.</p></Rule>
-  <Rule id="r-incidents" title="Incidents" nodes={[{ node: K.incidents, path: 'curator.incidents' }]}>
-    <p class="formula">penalty = Σ penalty(impact) × 0.5^(age / {v(K.incidents.halfLifeDays)}), at most {v(K.incidents.max)}</p>
-    <p class="why">an old incident weighs less than a recent one, but does not vanish all at once.</p>
-  </Rule>
-  <Rule id="r-timelock" title="Timelock" nodes={[{ node: K.timelock, path: 'curator.timelock' }]}>
-    <p>V1: the vault's <code>timelock</code>. V2: the shortest of {K.timelock.v2Names.values.map((n, i) => <>{i > 0 && ', '}<code>{n}</code></>)}, excluding abdicated functions.</p>
-    <p class="why">the timelock is the time depositors have to get out before a change in risk takes effect.</p>
-  </Rule>
-
-  <h2 id="liquidity-not-scored">Liquidity: not scored for now</h2>
-  <p><strong>Vault liquidity is currently not scored, so a good score says nothing about how fast you can withdraw.</strong> This is separate from the collateral's own liquidity (how easily it trades), which the <a href="#r-non-stable">collateral score</a> measures. The amount withdrawable right now and market utilization are still shown on each vault page, as data with no points; the collateral's trading volume and ratio R are on the <a href={href('collateral/')}>Collateral</a> page. The other axes keep their proportions: {axisWords.join(', ')}.</p>
-
-  <!-- ===================== CAPS ===================== -->
-  <h2 id="caps">Vault caps</h2>
-  <p>Some situations cannot be offset by good points elsewhere. When one is detected, the score cannot exceed a maximum. If several apply, the lowest wins and carries the whole gap on its own (one "cap" alert).</p>
-  <Rule id="r-cap-red" title="Morpho red warning" nodes={[{ node: V.redWarning, path: 'vaultCaps.redWarning' }, { node: V.redInfoOnly, path: 'vaultCaps.redInfoOnly' }]}><p>Exceptions, flagged by an info alert with no cap: {V.redInfoOnly.values.map((x, i) => <>{i > 0 && ', '}<code>{x}</code></>)}.</p><p class="why">Morpho itself flags a serious problem with the vault; closed deposits, on the other hand, don't put the funds already deposited at risk.</p></Rule>
-  <Rule id="r-cap-unrecognized" title="Unrecognized collateral" nodes={[{ node: V.unrecognizedCollateral, path: 'vaultCaps.unrecognizedCollateral' }]}><p class="why">collateral that Morpho does not recognize has neither a reliable price nor a history.</p></Rule>
-  <Rule id="r-cap-bad-debt" title="Unrealized bad debt" nodes={[{ node: V.unrealizedBadDebt, path: 'vaultCaps.unrealizedBadDebt' }]}><p class="why">part of the deposits is already lost, even if the share price doesn't show it yet.</p></Rule>
-  <Rule id="r-cap-defaulted" title="Defaulted asset" nodes={[{ node: V.defaultedAsset, path: 'vaultCaps.defaultedAsset' }]}><p>Asset marked as defaulted in the <a href="#incidents">incident registry</a>, or a stablecoin with an F stability grade; the vault's own asset counts at 100%.</p></Rule>
-  <Rule id="r-cap-suspended" title="Withdrawals suspended" nodes={[{ node: capSus, path: 'vaultCaps.withdrawalsSuspended' }]}>
-    <p>Share of the vault (sum of its allocations) lent against collateral listed in our <strong>withdrawal suspension registry</strong> (<code>data/suspensions.json</code>), kept by hand from public sources, never inferred from a symbol. Only entries with the status "suspended" count.</p>
-    <p class="formula">share &gt; {pct0(capSus.minShare.value)} → score at most {fmtNum(capSus.max.value, 2)} (grade {gradeOf(config, capSus.max.value)}); at or below: info alert with the share, no points</p>
-    <p>Each vault page shows the assets, the share of the vault, the date of the suspension, when it was last checked and the source. An entry checked more than {fmtNum(capSus.recheckDays.value, 0)} days ago is flagged as to be rechecked.</p>
-    <p class="why">a collateral that cannot be redeemed or withdrawn instantly is hard to liquidate at a fair price. A suspension is not a reported loss.</p>
-  </Rule>
-  <Rule id="r-cap-not-rated" title="Collateral not rated" nodes={[{ node: capNR, path: 'vaultCaps.collateralNotRated' }]}>
-    <p>Share of the vault lent against non-stable collateral that is <a href="#r-non-stable">not rated</a>, Pendle PTs included. Unrated stablecoins keep their own rule (<a href="#r-stability">stability grade</a>), with no double penalty.</p>
-    <p class="formula">share &gt; {pct0(capNR.minShare.value)} → score at most {fmtNum(capNR.max.value, 2)} (grade {gradeOf(config, capNR.max.value)}); at or below: info alert with the share, no points</p>
-    <p class="why">an unrated collateral loses no points by itself; this cap keeps a vault built mostly on it from showing a top grade.</p>
-  </Rule>
-  <Rule id="r-cap-depeg" title="Stablecoin in active depeg" nodes={[{ node: V.activeDepeg, path: 'vaultCaps.activeDepeg' }]}><p class="why">a depeg in progress can turn into a permanent loss while you are reading this page.</p></Rule>
-
-  <h2 id="missing-data">Missing data</h2>
-  <ul>
-    <li>A missing value shows as "n/a" on the site, never 0. The reason is given when the data shows it (source down, history too short, same-currency pair).</li>
-    <li>The scoring then produces a "data unavailable" alert. It only takes points off if the rule sets an explicit penalty: not enough history ({v(C.history.insufficientPenalty)}), stablecoin not covered ({v(C.pharos.notCovered)}), unreadable allocation (scored {fmtNum(C.aggregation.unknownScore.value, 0)}).</li>
-    <li>A non-stable collateral without a reliable 24 h volume is "Not rated": no score, no points, never 0; the <a href="#r-cap-not-rated">not-rated cap</a> applies above {pct0(capNR.minShare.value)} of a vault.</li>
-    <li id="r-missing">A market missing from the data, or an adapter we cannot unfold, is scored as an unknown allocation, at {fmtNum(C.aggregation.unknownScore.value, 0)}.</li>
-  </ul>
-
-  <h2 id="r-idle">Vaults in cash (idle)</h2>
-  <p>Money that is not lent is worth {fmtNum(C.aggregation.idleScore.value, 0)} on the collateral axis, minus the stability penalty of the vault's asset at {pct0(C.pharos.loanFactor.value)}: cash in a fragile stablecoin is not risk-free.</p>
-  <p>From {pct0(siteConfig.cashMarkerMinShare)} not lent, the site shows "x% in cash". <strong>The grade describes the current allocation</strong>, not the markets the curator is allowed to allocate to: it can change as soon as the curator reallocates. The vault list is sorted by TVL, not by score, so that it doesn't read as a recommendation.</p>
-
-  <h2 id="severity">Alert severity</h2>
-  <ConfigNode node={config.severity} name="severity" depth={1} path="severity" />
-  <p><Sev severity="critical" /> <Sev severity="warning" /> <Sev severity="info" />: the word and the shape are enough, without the color.</p>
-
-  <h2 id="sources">Sources and freshness</h2>
-  <p>Data collected {fmtDateTime(d.snapshot.generatedAt)}. Status of each source at that date:</p>
-  <div class="tbl-wrap">
-    <table>
-      <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col">Frequency</th><th scope="col">Note</th></tr></thead>
-      <tbody>
-        {d.snapshot.sources.map((s) => (
-          <tr>
-            <td>{sourceInfo[s.id]?.label ?? s.id}</td>
-            <td><span class={`status-${s.status}`}>{statusLabel[s.status] ?? s.status}</span></td>
-            <td class="nowrap">{fmtDateTime(s.asOf)}</td>
-            <td class="small">{sourceInfo[s.id]?.fresh ?? '–'}</td>
-            <td class="small">{(() => {
-              const parts = noteParts(s.note === null ? null : neutralSourceText(s.note));
-              if (parts.length === 0) return <span class="muted">–</span>;
-              if (parts.length <= 2) return parts.join(' · ');
-              return <details class="more"><summary>{parts[0]} (+{parts.length - 1})</summary><ul>{parts.slice(1).map((x) => <li>{x}</li>)}</ul></details>;
-            })()}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-  <h3 id="not-covered">Stablecoins not covered by the stability grade source</h3>
-  {uncovered.length === 0 ? <p>None at this date.</p> : (
-    <div class="tbl-wrap" style="max-width:760px">
-      <table>
-        <thead><tr><th scope="col">Asset (address and chain)</th><th scope="col" class="num">Exposure of the tracked vaults</th></tr></thead>
-        <tbody>{uncovered.map((u) => <tr><td><AssetRef assetKey={u.key} showChain fallbackSymbol={u.symbol} /></td><td class="num">{Number.isFinite(u.exposureUsd) ? fmtUsd(u.exposureUsd) : <ND short />}</td></tr>)}</tbody>
-      </table>
+    <h2 id="sources">Sources</h2>
+    <div>
+      <p>Vaults and markets come from Morpho, trading volumes from <a href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a> and <a href="https://dexscreener.com" rel="noopener noreferrer">DexScreener</a>. The source of the stability grades is named on the <a href={href('collateral/')}>collateral page</a>.</p>
+      {down.length > 0 && <p>Unavailable for this update: {down.join(', ')}.</p>}
     </div>
-  )}
-
-  <h2 id="incidents">Incident registry</h2>
-  <p>{incidentCount} documented incident{incidentCount === 1 ? '' : 's'}, {incidentSources} sources cited. Registry rules:</p>
-  <ul>
-    <li>Every entry cites at least one public source, with an excerpt.</li>
-    <li>Every curator named is named on the strength of its own sources, with an impact: <strong>loss</strong> (losses or bad debt reported), <strong>exposed</strong> (exposure with no quantified loss), <strong>no loss</strong> (no loss reported, info alert only).</li>
-    <li>An asset can be marked <strong>defaulted</strong> there; exposure to that asset triggers the <a href="#r-cap-defaulted">defaulted asset cap</a>.</li>
-    <li>The registry is editorial and not exhaustive. Each curator's incidents are on its page.</li>
-  </ul>
-
-  <h2 id="limits">Known limits</h2>
-  <ul>
-    <li><strong>The Morpho GraphQL API shuts down on Jan 31, 2027.</strong> After that, Morpho warnings, oracle type and rewards become unavailable ("n/a", with the planned "data unavailable" penalties). Price history continues from the REST API.</li>
-    <li><strong>Stability grades from an external source, daily, not audited by us</strong>: a depeg that happened since may not show, and an error at the source ends up in the score.</li>
-    <li><strong>Ethereum and Base only.</strong></li>
-    <li><strong>Liquidity is not scored for now</strong>: a good score says nothing about how fast you can withdraw. The withdrawable amount shown changes by the hour, and in a panic even a small position can get stuck.</li>
-    <li><strong>Non-stable assets: volume sees neither reserves nor the issuer.</strong> An asset backed by fragile reserves can be heavily traded until the day it breaks down. Pendle PTs are not rated until their own method is adopted.</li>
-    <li>The withdrawal suspension registry is kept by hand: a suspension can be missed or lifted between two checks.</li>
-    <li>24 h volume (shown, not scored) can be inflated by wash trading, or low on a quiet day; it is global and doesn't say how much would be available during a crisis.</li>
-    <li>A recent asset has a short history: its shocks are not measured, and it is penalized for that.</li>
-    <li>The slippage shown (no points) is an aggregator quote at a given moment, not a guarantee of execution in a crisis.</li>
-    <li>The score measures risks that can be observed in public data: neither unpublished smart contract flaws nor a curator's intentions.</li>
-  </ul>
-
-  <h2 id="parameters">All parameters</h2>
-  <p>The full configuration, in file order. Any parameter added to the scoring shows up here automatically.</p>
-  <details class="more">
-    <summary>Show the {paramSections.length + otherTop.length} parameter sections</summary>
-    {paramSections.map((k) => (
-      <section><h3>{GROUP_TITLES[k] ?? config.axes[k as keyof typeof config.axes]?.label ?? k}</h3><ConfigNode node={config[k]} name={k} depth={0} path={k} /></section>
-    ))}
-    {otherTop.map(([k, n]) => <section><h3>{GROUP_TITLES[k] ?? displayPath(k)}</h3><ConfigNode node={n} name={GROUP_TITLES[k] ?? displayPath(k)} depth={0} path={k} /></section>)}
-  </details>
-
-  <h2 id="credits">Credits and disclaimers</h2>
-  <p>Stablecoin stability grades, early warnings and depegs: external source under the MIT license, credited in the project README. Trading volumes: <a href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a> and <a href="https://dexscreener.com" rel="noopener noreferrer">DexScreener</a>. Slippage: KyberSwap. Market data: Morpho API. Thanks to their authors.</p>
-  <p>MorphoWatcher is an independent project, <strong>not affiliated with Morpho</strong>. Nothing here is financial advice.</p>
+  </div>
 </Base>

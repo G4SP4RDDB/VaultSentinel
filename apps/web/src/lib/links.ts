@@ -31,12 +31,6 @@ export function safeUrl(raw: unknown, hosts?: string[]): string | null {
   return u.href;
 }
 
-export function explorerAddress(chainId: number, address: string): string | null {
-  const c = CHAINS[chainId];
-  if (!c || !isAddress(address)) return null;
-  return `${c.explorer}/address/${address.toLowerCase()}`;
-}
-
 export function explorerToken(chainId: number, address: string): string | null {
   const c = CHAINS[chainId];
   if (!c || !isAddress(address)) return null;

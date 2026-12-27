@@ -1,0 +1,8 @@
+---
+// One select of a list form.
+interface Props { name: string; label: string; options: { value: string; label: string }[]; class?: string }
+const { name, label, options, class: cls } = Astro.props;
+---
+<label class={cls}>{label}
+  <select name={name}>{name !== 'sort' && <option value="">All</option>}{options.map((o) => <option value={o.value}>{o.label}</option>)}</select>
+</label>

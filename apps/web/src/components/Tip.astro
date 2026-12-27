@@ -1,0 +1,6 @@
+---
+// Secondary explanation. Native popover: works with a click, a tap or the keyboard, and without JavaScript.
+interface Props { id: string; label: string }
+const { id, label } = Astro.props;
+---
+<button type="button" class="tip" popovertarget={id}>{label}</button><span class="tip-b" id={id} popover><slot /></span>
