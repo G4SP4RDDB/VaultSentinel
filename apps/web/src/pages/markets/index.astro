@@ -1,0 +1,108 @@
+---
+import type { Letter } from '@morphowatcher/core/types.ts';
+import { LETTERS } from '@morphowatcher/core/scoring/quality.ts';
+import Base from '../../layouts/Base.astro';
+import Filter from '../../components/Filter.astro';
+import Grade from '../../components/Grade.astro';
+import Logo from '../../components/Logo.astro';
+import MarketListRow from '../../components/MarketListRow.astro';
+import { loadData } from '../../lib/data.ts';
+import { isNum } from '../../lib/format.ts';
+import { letterText } from '../../lib/grade.ts';
+import { chainName } from '../../lib/links.ts';
+import { groupPairs, limitsText, marketName, ratedMarkets, searchText, summarize, totalText } from '../../lib/market.ts';
+import { tokenLogo } from '../../lib/logos.ts';
+import { siteConfig } from '../../lib/site-config.ts';
+
+const d = loadData();
+const letters: (Letter | null)[] = [...LETTERS, null];
+const pairs = groupPairs(ratedMarkets(d), d.asset).map((markets) => {
+  const rows = markets.map((m) => ({ m, letter: d.rating(m.key)!.letter, name: marketName(d, m), loan: d.asset(m.loan)?.symbol ?? '?' }));
+  return { rows, name: rows[0]!.name, sum: summarize(rows.map(({ m, letter }) => ({ letter, limit: m.lltv, borrowed: m.borrowUsd, deposits: m.supplyUsd }))) };
+}).sort((a, b) => (b.sum.deposits.usd ?? -1) - (a.sum.deposits.usd ?? -1));
+const rows = pairs.flatMap((p) => p.rows);
+// Two pairs of different assets with the same symbols: their chains tell them apart.
+const names = pairs.map((p) => p.name);
+const twice = (name: string) => names.indexOf(name) !== names.lastIndexOf(name);
+const chains = [...new Set(rows.map((r) => r.m.chainId))].sort((a, b) => a - b).map((c) => ({ value: String(c), label: chainName(c) }));
+const symbols = [...new Set(rows.map((r) => r.loan))].sort((a, b) => a.localeCompare(b, 'en')).map((s) => ({ value: s, label: s }));
+const k = (x: number | null) => (isNum(x) ? String(x) : '');
+const attrs = ({ m, letter, name, loan }: (typeof rows)[number]) => ({
+  'data-f-letter': letterText(letter),
+  'data-f-chain': String(m.chainId),
+  'data-f-loan': loan,
+  'data-q': searchText([name, d.asset(m.collateral)?.name ?? '', m.marketId, m.collateral!.split(':')[1], chainName(m.chainId)].join(' ')),
+  'data-k-letter': letter === null ? '' : String(LETTERS.indexOf(letter)),
+  'data-k-name': name.toLowerCase(),
+  'data-k-limit': String(m.lltv),
+  'data-k-borrowed': k(m.borrowUsd),
+  'data-k-deposits': k(m.supplyUsd),
+});
+---
+<Base title="Markets" current="markets" description="Risk ratings of the Morpho markets in which the rated vaults lend.">
+  <h1>Markets</h1>
+  <p>The rating of a market concerns the risk taken by its lenders.</p>
+  <div data-list-root>
+    <form class="filters" role="search" aria-label="Market filters" hidden>
+      <label class="wide">Search<input type="search" name="q" autocomplete="off" spellcheck="false" /></label>
+      <Filter name="letter" label="Rating" options={letters.map((l) => ({ value: letterText(l), label: letterText(l) }))} />
+      <Filter name="chain" label="Chain" options={chains} />
+      <Filter name="loan" label="Loan currency" options={symbols} />
+      <Filter name="sort" label="Sort" class="m-only" options={[
+        { value: 'deposits:desc', label: 'Deposits, largest first' }, { value: 'deposits:asc', label: 'Deposits, smallest first' },
+        { value: 'borrowed:desc', label: 'Borrowed, largest first' }, { value: 'borrowed:asc', label: 'Borrowed, smallest first' },
+        { value: 'letter:asc', label: 'Rating, A first' }, { value: 'letter:desc', label: 'Rating, E first' },
+        { value: 'limit:desc', label: 'Liquidation threshold, highest first' }, { value: 'limit:asc', label: 'Liquidation threshold, lowest first' },
+        { value: 'name:asc', label: 'Name, A to Z' }, { value: 'name:desc', label: 'Name, Z to A' },
+      ]} />
+      <button type="reset">Clear filters</button>
+    </form>
+    <div class="panel">
+      <table class="rows blocks pairs" data-list={siteConfig.listRows} data-sort="deposits:desc">
+        <thead>
+          <tr>
+            <th scope="col" data-key="letter" data-first="asc"><button type="button">Rating</button></th>
+            <th scope="col" data-key="name" data-type="text" data-first="asc"><button type="button">Market</button></th>
+            <th scope="col" class="num" data-key="limit"><button type="button">Liquidation threshold</button></th>
+            <th scope="col" class="num" data-key="borrowed"><button type="button">Borrowed</button></th>
+            <th scope="col" class="num" data-key="deposits" aria-sort="descending"><button type="button">Deposits</button></th>
+          </tr>
+        </thead>
+        {/* A pair with one market is that market. */}
+        {pairs.map(({ rows: ms, name, sum }, i) => {
+          const { collateral, loan } = ms[0]!.m;
+          if (ms.length === 1) return <tbody>{ms.map((x) => <MarketListRow market={x.m} attrs={attrs(x)} />)}</tbody>;
+          return (
+            <Fragment>
+              <tbody class="fold">
+                <tr data-k-name={name.toLowerCase()}>
+                  <td><span class="letters">{sum.letters.map((l) => <span data-letter={letterText(l)}><Grade letter={l} /></span>)}</span></td>
+                  <td>
+                    <span class="name">
+                      {/* Enabled by pairs.ts: without JavaScript every market is already visible. */}
+                      <button type="button" class="row-link" aria-expanded="false" aria-controls={`pair-${i}`} disabled>{name}</button>
+                      {twice(name) && [...new Set(ms.map((x) => x.m.chainId))].map((c) => <Logo chain={c} />)}
+                      {[collateral!, loan].filter((a) => tokenLogo(a) !== null).map((a) => <Logo token={a} />)}
+                    </span>
+                  </td>
+                  <td class="num" data-l="Liquidation threshold"><span data-v="limit">{limitsText(sum.limits)}</span></td>
+                  <td class="num" data-l="Borrowed"><span data-v="borrowed" class:list={{ nd: sum.borrowed.usd === null }}>{totalText(sum.borrowed) ?? 'n/a'}</span></td>
+                  <td class="num go" data-l="Deposits"><span data-v="deposits" class:list={{ nd: sum.deposits.usd === null }}>{totalText(sum.deposits) ?? 'n/a'}</span></td>
+                </tr>
+              </tbody>
+              <tbody class="in" id={`pair-${i}`} hidden>
+                {ms.map((x) => <MarketListRow market={x.m} attrs={attrs(x)} />)}
+              </tbody>
+            </Fragment>
+          );
+        })}
+      </table>
+    </div>
+    <p class="none" role="status" hidden>No market matches the selected filters.</p>
+    <button type="button" class="show-all" data-what="pairs" hidden></button>
+  </div>
+</Base>
+
+<script>
+  import '../../scripts/pairs.ts';
+</script>

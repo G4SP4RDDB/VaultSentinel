@@ -1,0 +1,704 @@
+[
+  {
+    "id": "mglo-base-midas-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 8453,
+        "address": "0xfcc9cc1209651ed8867332d6f664cf82743a2584",
+        "symbol": "mGLO"
+      }
+    ],
+    "access": "restricted",
+    "delayDays": 30,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "mGLO is redeemed for USDC through the Midas redemption vault, but only by addresses that Midas has approved; a test request from a new address was refused. The fund settles monthly. The vault also has an instant option with a 0.5% fee and a limit of 200,000 mGLO per day, and it held only 1 USDC when checked; no cap was found for standard requests.",
+    "sources": [
+      {
+        "title": "Midas contracts README",
+        "url": "https://github.com/midas-apps/contracts",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Midas contract address registry",
+        "url": "https://raw.githubusercontent.com/midas-apps/contracts/main/config/constants/addresses.ts",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Midas in October 2026 recap",
+        "url": "https://blog.midas.app/midas-in-october-2026-recap/",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "3F cash deposit page",
+        "url": "https://docs.3f.xyz/protocol/flows/cash-deposit/",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Base",
+        "url": "https://basescan.org/address/0xa80f9bffff91cbc13314fefd05560032af018f18",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "wmglo-3f-midas-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xb8d692e46d624b3c650282ed3011bf6d7b1db5e8",
+        "symbol": "wmGLO"
+      }
+    ],
+    "access": "restricted",
+    "delayDays": 30,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder can unwrap wmGLO into mGLO at once and one for one. Redeeming that mGLO for USDC then needs an address approved by Midas, and the fund settles monthly. No cap was found for standard requests.",
+    "sources": [
+      {
+        "title": "3F wmGLO deployment page",
+        "url": "https://docs.3f.xyz/protocol/deployments/wmglo.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "3F cash deposit page",
+        "url": "https://docs.3f.xyz/protocol/flows/cash-deposit/",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Midas contracts README",
+        "url": "https://github.com/midas-apps/contracts",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Midas contract address registry",
+        "url": "https://raw.githubusercontent.com/midas-apps/contracts/main/config/constants/addresses.ts",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xb8d692e46d624b3c650282ed3011bf6d7b1db5e8",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x55f3ab43e49ffb6b1fff5e2b310c21278bdaf0f5",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "uspc-coinshift-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xbf4e3fbe8b60062a00c7a6b1d97d0d49c2971a19",
+        "symbol": "USPC"
+      }
+    ],
+    "access": "restricted",
+    "delayDays": null,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "USPC can be held by any address that is not blocked, but only approved addresses can turn it into iUSPC and then into USDC through the issuer's redemption contract. The issuer states that settlement times are indicative and that redemptions can be suspended, deferred or refused. Redemptions were open when checked, the contract fee was zero, the minimum was 100 iUSPC, and no cap was found.",
+    "sources": [
+      {
+        "title": "Coinshift site and terms",
+        "url": "https://coinshift.xyz",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xbf4e3fbe8b60062a00c7a6b1d97d0d49c2971a19",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x078ed1b5cd6171c2eb52f2a0c19e5fab87c675ce",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "v-wmtusdc-wildcat-withdrawal",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xf65460b84c13eeb911303336ab0f9d63cc79839f",
+        "symbol": "v-wmtUSDC"
+      }
+    ],
+    "access": "open",
+    "delayDays": 1,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder can unwrap v-wmtUSDC and queue a withdrawal from the Wildcat market, which pays USDC after a one-day batch. Payment depends on the borrower returning funds, because the market has no required reserve, so one day is not guaranteed. The market held about 4.25 million USDC against 61.8 million of claims when checked. No cap was found.",
+    "sources": [
+      {
+        "title": "Wildcat 4626 wrapper guide",
+        "url": "https://docs.wildcat.finance/using-wildcat/day-to-day-usage/wildcat-4626-wrapper.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Wildcat lender guide",
+        "url": "https://docs.wildcat.finance/using-wildcat/day-to-day-usage/lenders.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xf65460b84c13eeb911303336ab0f9d63cc79839f",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xc9499006a149c553d18171747ed19aa7c6dd19e2",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "v-wmtusdt-wildcat-withdrawal",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x82c3c0f95f2b7b6b1f0d2c9ba2334a2aff66d0c1",
+        "symbol": "v-wmtUSDT"
+      }
+    ],
+    "access": "open",
+    "delayDays": 1,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder can unwrap v-wmtUSDT and queue a withdrawal from the Wildcat market, which pays USDT after a one-day batch. Payment depends on the borrower returning funds, because the market has no required reserve, so one day is not guaranteed. The market held about 0.07 million USDT against 30 million of claims when checked, and the batch that expired on 29 December 2026 was paid in full about 18 hours late. No cap was found.",
+    "sources": [
+      {
+        "title": "Wildcat 4626 wrapper guide",
+        "url": "https://docs.wildcat.finance/using-wildcat/day-to-day-usage/wildcat-4626-wrapper.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Wildcat lender guide",
+        "url": "https://docs.wildcat.finance/using-wildcat/day-to-day-usage/lenders.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x82c3c0f95f2b7b6b1f0d2c9ba2334a2aff66d0c1",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x5ab22e9c360807f16dfa34ad5c589055d2871a5b",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "wfalconx-pareto-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x4614f7a56a3eb83b2ff9fa4b4b9575b28fb68644",
+        "symbol": "wFalconX"
+      }
+    ],
+    "access": "restricted",
+    "delayDays": 63,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder can unwrap wFalconX into the Pareto FalconX vault token at once. Only wallets that pass the vault's identity check can then request USDC, and a test request from a new address was refused. Requests are paid after the following credit cycle of about 31.5 days settles, so the wait can reach about two cycles; no cap was found.",
+    "sources": [
+      {
+        "title": "3F wFalconX deployment page",
+        "url": "https://docs.3f.xyz/protocol/deployments/wfalconx.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Pareto live vaults",
+        "url": "https://docs.pareto.credit/product/credit-vaults/live-vaults/",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Pareto liquidity",
+        "url": "https://docs.pareto.credit/product/credit-vaults/liquidity/",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Pareto redemption guide",
+        "url": "https://docs.pareto.credit/product/users/lenders/guides/redeem/",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x433d5b175148da32ffe1e1a37a939e1b7e79be4d",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "mf-one-midas-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x238a700ed6165261cf8b2e544ba797bc11e466ba",
+        "symbol": "mF-ONE"
+      }
+    ],
+    "access": "restricted",
+    "delayDays": null,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "mF-ONE is redeemed for USDC through the Midas redemption vault, but only by addresses that Midas has approved; a test request from a new address was refused. No official delay was found; the ten requests traced from start to payment between September and December 2026 took 37 to 46 days. The instant option costs 1%, is limited to 200,000 mF-ONE per day, and the vault held no USDC when checked; no cap was found for standard requests.",
+    "sources": [
+      {
+        "title": "Midas contracts README",
+        "url": "https://github.com/midas-apps/contracts",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Midas contract address registry",
+        "url": "https://raw.githubusercontent.com/midas-apps/contracts/main/config/constants/addresses.ts",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x44b0440e35c596e858cea433d0d82f5a985fd19c",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "mm1-usd-midas-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xcc5c22c7a6bcc25e66726aef011dde74289ed203",
+        "symbol": "mM1-USD"
+      }
+    ],
+    "access": "open",
+    "delayDays": null,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any address that is not blocked can request a redemption of mM1-USD for USDC in the Midas vault, which Midas then pays in a second transaction. No official delay was found; the five requests traced between September and November 2026 took 8 to 16 days. The instant option is paused, and no cap was found for standard requests.",
+    "sources": [
+      {
+        "title": "Midas contracts README",
+        "url": "https://github.com/midas-apps/contracts",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Midas contract address registry",
+        "url": "https://raw.githubusercontent.com/midas-apps/contracts/main/config/constants/addresses.ts",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x70ba3211f2584bf1c8a2acdf0a00dba559ce1ffa",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "auto-hastra-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x997e2efbce91d170b00ea402e35a66c887ee1da9",
+        "symbol": "AUTO"
+      }
+    ],
+    "access": "restricted",
+    "delayDays": null,
+    "feeShare": null,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder that is not frozen can turn AUTO into wYLDS at once and without a fee. The step from wYLDS to USDC is a request that the operator pays after identity and sanctions checks. No delay, fee or cap was found for that second step.",
+    "sources": [
+      {
+        "title": "Hastra integration guide",
+        "url": "https://github.com/provenance-io/hastra-eth-vault/blob/ffaca944791f8716d7234945158004c0600c5208/docs/CURATOR_INTEGRATION.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Hastra: what is AUTO",
+        "url": "https://help.hastra.io/auto/what-is-auto",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x997e2efbce91d170b00ea402e35a66c887ee1da9",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x6ad038ca6c04e885630851278ca0a856ad9a66cc",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "eutbl-spiko-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xa0769f7a8fc65e47de93797b4e21c073c117fc80",
+        "symbol": "EUTBL"
+      }
+    ],
+    "access": "restricted",
+    "delayDays": null,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "EUTBL can only be held by addresses approved by Spiko, so an unapproved liquidator cannot even receive it. Approved clients redeem it for euros, not stablecoins, with orders executed once per business day and no withdrawal charge. The exact settlement day was not confirmed, and no cap was found for standard redemptions.",
+    "sources": [
+      {
+        "title": "Spiko transfers and redemptions",
+        "url": "https://docs.spiko.io/documentation/tokenization/transfers",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Spiko order lifecycle",
+        "url": "https://docs.spiko.io/embedded/distributor_api_recipes/order_lifecycle",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Spiko fee structure",
+        "url": "https://docs.spiko.io/documentation/product_overview/tbills/fees",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Spiko contract addresses",
+        "url": "https://docs.spiko.io/documentation/tokenization/addresses",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xa0769f7a8fc65e47de93797b4e21c073c117fc80",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "saveth-avant-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xda06ee2dacf9245aa80072a4407debdea0d7e341",
+        "symbol": "savETH"
+      }
+    ],
+    "access": "open",
+    "delayDays": 8,
+    "feeShare": null,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder that is not blocked can turn savETH into avETH after a one-day wait. avETH is then redeemed one for one through a request that Avant processes, often within hours and in up to seven days. Avant excludes some countries, may charge a fee shown at the time of the request, and publishes no cap that was found.",
+    "sources": [
+      {
+        "title": "Avant senior withdrawal",
+        "url": "https://docs.avant.capital/overview/using-avant-protocol/withdraw-senior-tranche.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Avant base token withdrawal",
+        "url": "https://docs.avant.capital/overview/using-avant-protocol/withdraw-base-tokens.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Avant fees",
+        "url": "https://docs.avant.capital/yield-strategies-and-revenue/protocol-revenue-and-fees.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Avant contract addresses",
+        "url": "https://docs.avant.capital/security/contract-addresses.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xda06ee2dacf9245aa80072a4407debdea0d7e341",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "strusd-tori-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x280839980a7ed0d7717f64125fe241012e5f5815",
+        "symbol": "strUSD"
+      }
+    ],
+    "access": "restricted",
+    "delayDays": null,
+    "feeShare": 0.001,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder that is not blocked can turn strUSD into trUSD after a seven-day wait and without a fee. Redeeming trUSD for USDC, USDT or AUSD costs 0.1% and is reserved for participants verified by Tori. No time was found for that second step, and no cap was found.",
+    "sources": [
+      {
+        "title": "Tori strUSD",
+        "url": "https://docs.tori.finance/products/strusd.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Tori trUSD questions",
+        "url": "https://docs.tori.finance/faq/trusd.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Tori minting and redemption",
+        "url": "https://docs.tori.finance/resources/institutional.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Tori contracts",
+        "url": "https://docs.tori.finance/resources/contracts.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x280839980a7ed0d7717f64125fe241012e5f5815",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "etrusd-upshift-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x6f20ae2c98c2d34e6a57f3411f2c5af92e32592d",
+        "symbol": "etrUSD"
+      }
+    ],
+    "access": "restricted",
+    "delayDays": null,
+    "feeShare": 0.001,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder can ask the vault to redeem etrUSD for trUSD with a seven-day waiting period, or redeem at once for a 5% fee within the trUSD available, which was about 22,000 when checked. Redeeming trUSD for USDC, USDT or AUSD costs 0.1% and is reserved for participants verified by Tori. No time was found for that last step; the vault's limit per withdrawal is 50 million.",
+    "sources": [
+      {
+        "title": "RockawayX Tori vault disclosure",
+        "url": "https://rockawayx.com/insights/rockawayx-tori-ecosystem-vault-investment-thesis-risk-disclosure",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Upshift vault interface",
+        "url": "https://docs.upshift.finance/developer-docs/vault-contract-interface",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Tori minting and redemption",
+        "url": "https://docs.tori.finance/resources/institutional.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xcd69123b3fbbfc666e1f6a501da27b564c00de54",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "aguausdcgc-vault-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+        "symbol": "aguaUSDCgc"
+      }
+    ],
+    "access": "open",
+    "delayDays": 5,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder can request a redemption for USDC, which the contract allows after five days without a fee. The vault pays only from its own balance, which was about 120 USDC against 9 million of assets when checked, so payment depends on the administrator returning funds. An early option costs 2% and failed in a test for lack of funds; no cap and no issuer documentation were found.",
+    "sources": [
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Redemption of 500,666 USDC",
+        "url": "https://etherscan.io/tx/0x8c62740b04db3f47f75aff7f287481306aa8b00329ed80ffd06b00c9822d40e9",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "fxrp-flare-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xce6170ea245dc8d1f275a710a062b70f125f0110",
+        "symbol": "FXRP"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0,
+    "feeShare": 0.002,
+    "dailyLimitUsd": 372000000,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder can bridge FXRP to Flare and redeem it there for XRP on the XRP Ledger. The bridge allows 20 million FXRP per hour, and the redemption fees total about 0.2%, with a minimum of 5 XRP. Redemption agents have a payment window of at least 15 minutes, and the redeemer is compensated if an agent does not pay.",
+    "sources": [
+      {
+        "title": "Flare FXRP bridge",
+        "url": "https://dev.flare.network/fxrp/oft.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Flare FAssets redemption",
+        "url": "https://dev.flare.network/fassets/redemption.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Flare FAssets parameters",
+        "url": "https://dev.flare.network/fassets/operational-parameters.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xce6170ea245dc8d1f275a710a062b70f125f0110",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "dcomp-unwrap",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x91d14789071e5e195ffc9f745348736677de3292",
+        "symbol": "dCOMP"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "checkedAt": "2026-12-30",
+    "summary": "Any holder can turn dCOMP into COMP at once, one for one and without a fee. The contract held as much COMP as there is dCOMP in circulation when checked. It has no cap and no pause.",
+    "sources": [
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x91d14789071e5e195ffc9f745348736677de3292",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "usde-layerzero-bridge",
+    "kind": "bridge",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+        "symbol": "USDe"
+      },
+      {
+        "chainId": 8453,
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "symbol": "USDe"
+      }
+    ],
+    "access": "open",
+    "delayDays": null,
+    "feeShare": 0,
+    "dailyLimitUsd": 240000000,
+    "checkedAt": "2026-12-30",
+    "summary": "USDe moves between Ethereum and Base through Ethena's own LayerZero bridge contracts, which any address can use. The bridge takes no share of the amount, only a network fee paid in ETH. Each direction is limited to 10 million USDe per hour; no official transfer time was found.",
+    "sources": [
+      {
+        "title": "Ethena key addresses",
+        "url": "https://docs.ethena.fi/technical-design/key-addresses.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Base",
+        "url": "https://basescan.org/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "date": "2026-12-30"
+      }
+    ]
+  },
+  {
+    "id": "susn-hyperlane-bridge",
+    "kind": "bridge",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xe24a3dc889621612422a64e6388927901608b91d",
+        "symbol": "sUSN"
+      },
+      {
+        "chainId": 8453,
+        "address": "0x34a2798d47b238a7cba9d87d49618dee6c4d999f",
+        "symbol": "sUSN"
+      }
+    ],
+    "access": "open",
+    "delayDays": null,
+    "feeShare": 0,
+    "dailyLimitUsd": 15000000,
+    "checkedAt": "2026-12-30",
+    "summary": "sUSN moves between Ethereum and Base through Noon's Hyperlane route, which any address that is not blocked can use. Noon takes no share of the amount; the sender pays gas and a bridge fee. Each direction is limited to 4 million sUSN per eight hours, and Noon states that transfers are not instant without giving a time.",
+    "sources": [
+      {
+        "title": "Noon contracts",
+        "url": "https://docs.noon.capital/6.-resources/contracts-and-oracles.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Noon bridging operations",
+        "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/cross-chain-interoperability/bridging-operations.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xe24a3dc889621612422a64e6388927901608b91d",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Base",
+        "url": "https://basescan.org/address/0x34a2798d47b238a7cba9d87d49618dee6c4d999f",
+        "date": "2026-12-30"
+      }
+    ]
+  }
+]

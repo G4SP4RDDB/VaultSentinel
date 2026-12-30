@@ -35,7 +35,7 @@ function configTexts(): string[] {
 
 function reasonTexts(out: ScoreOutput): string[] {
   return [
-    ...[...Object.values(out.markets).flatMap((m) => Object.values(m.checks)), ...out.vaults.map((v) => v.currency)].map((c) => c.reason),
+    ...[...Object.values(out.markets).flatMap((m) => [...Object.values(m.checks), m.currency, ...Object.values(m.components)]), ...out.vaults.map((v) => v.currency)].map((c) => c.reason),
     ...out.vaults.flatMap((v) => v.axes.curator.checks.map((c) => c.reason)),
   ];
 }
@@ -78,7 +78,7 @@ describe('user-facing text is in English', () => {
       vault('1:0xv2', '1:0xnowhere', [], { curatorId: 'cur-exp', version: 'v2', timelocks: tl(86_400) }), vault('1:0xv3', USDC, [], { curatorId: 'ghost', timelocks: [] }), vault('1:0xv4', USDC, [], { version: 'v2', timelocks: tl(0, true) }),
     ];
     const curators = [curator('cur-a'), curator('cur-loss', { verified: false }), curator('cur-exp', { verified: false, known: false, oldestVaultAt: null })];
-    const texts = reasonTexts(scoreSnapshot(snapshot({ assets: [loan, ...cols], markets, vaults, curators }), inc, sus, config));
+    const texts = reasonTexts(scoreSnapshot(snapshot({ assets: [loan, ...cols], markets, vaults, curators }), inc, sus, [], config));
     expect(new Set(texts).size).toBeGreaterThan(50);
     expect(frenchIn(texts)).toEqual([]);
     expect(texts.join(' ')).not.toMatch(/pharos|dews/i);

@@ -1,0 +1,43 @@
+---
+// The four components of a market letter, each with its letter and reason, and the figures behind the bad debt risk.
+// The figures are those of the exit used: local sale, bridge or redemption.
+import type { MarketRating } from '@morphowatcher/core/types.ts';
+import { loadData } from '../lib/data.ts';
+import { costLabel, exitText } from '../lib/exit.ts';
+import { fmtPct } from '../lib/format.ts';
+import { sourceLink } from '../lib/registry.ts';
+import Grade from './Grade.astro';
+import ND from './ND.astro';
+interface Props { rating: MarketRating }
+const { badDebt: b, collateral, oracle, loan } = Astro.props.rating.components;
+const exit = b.exit;
+const fall = exit?.fall ?? b.fall1d;
+const cost = exit?.cost ?? b.saleCost;
+const window = exit?.fallDays ?? 1;
+const via = exitText(b);
+const links = (exit?.id ? loadData().exits.get(exit.id)?.sources ?? [] : []).map((x) => sourceLink(x)).filter((x) => x.url);
+const lines = [
+  { label: 'Bad debt risk', c: b }, { label: 'Collateral quality', c: collateral }, { label: 'Oracle', c: oracle }, { label: 'Loan currency', c: loan },
+];
+// Rounded down: 99.96% must not read as 100%.
+const recovered = b.recovery === null ? null : fmtPct(Math.floor(Math.min(1, b.recovery) * 1000 + 1e-6) / 1000);
+---
+<ul class="checks parts">
+  {lines.map(({ label, c }) => (
+    <li>
+      <span>{label}</span><Grade letter={c.letter} />
+      <div>
+        {c.reason}{c === b && via && ` ${via}`}
+        {c === b && links.length > 0 && <p class="links">{links.map((x) => <a href={x.url} rel="noopener noreferrer">{x.title}</a>)}</p>}
+        {c === b && (
+          <dl class="facts">
+            <div><dt>Worst {window === 1 ? 'one' : window}-day decline</dt><dd>{fall !== null ? fmtPct(fall) : <ND />}</dd></div>
+            <div><dt>Liquidation threshold</dt><dd>{fmtPct(b.lltv)}</dd></div>
+            <div><dt>{costLabel(b)}</dt><dd>{cost === null ? <ND /> : cost === 1 ? 'Not sellable' : fmtPct(cost)}</dd></div>
+            <div><dt>Loan recovered</dt><dd>{recovered ?? <ND />}</dd></div>
+          </dl>
+        )}
+      </div>
+    </li>
+  ))}
+</ul>

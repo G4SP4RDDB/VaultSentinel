@@ -1,6 +1,6 @@
 # À discuter avec un expert
 
-Sujets mis de côté. **Rien de ce document n'est dans le score.**
+Sujets mis de côté. **Rien de ce document n'est dans le score**, sauf la section 3, qui interroge des choix déjà appliqués à la note des marchés.
 
 ## 1. Concentration des déposants (whales)
 
@@ -46,3 +46,13 @@ La même adresse (`0x2Bf5d9a2326Ad3C5Ef8208F91Af79C3ca1F0F67c`) est première da
 - **Liquidité des collatéraux non stables** : 50/100 quand le total déposé égale un jour de volume. Est-ce le bon point ? Un volume sur 24 h est bruité et peut être gonflé artificiellement.
 - **Jetons remboursables auprès de l'émetteur** (cbBTC, wstETH, fonds tokenisés) : leur volume sous-estime-t-il leur vraie liquidité ?
 - **Poids** 60 % liquidité et 40 % volatilité, choisis sans étalonnage.
+
+## 3. Note des marchés : choix à valider
+
+Règle actuelle dans `docs/ARCHITECTURE.md`, « Lettre d'un marché ». Les vaults ne l'utilisent pas.
+
+- **Seuils de la part récupérée** (100 % A, 90 % B, 85 % C, 75 % D) : B doit-il commencer à 90 % ou à 95 % ? À 90 %, un marché BTC à 86 % de LLTV (part d'environ 93 à 95 %) est B ; à 95 %, il serait C, sauf si l'échelle entière est décalée.
+- **Fenêtre d'un jour** : est-ce le bon délai pour des liquidateurs actifs ? Une chute de plusieurs jours, un week-end ou un oracle lent demandent-ils 3 jours ? Les prix quotidiens ignorent aussi les chutes en séance.
+- **Vente en dix parts** : la liquidité onchain se reconstitue-t-elle dix fois dans la journée ? Le minimum de 10 % de la dette est-il réaliste ?
+- **Plafonds de liquidité** (profondeur moyenne : B au mieux ; faible : C au mieux) : trop doux, ou double compte avec le coût de vente ?
+- **Jetons remboursables auprès de l'émetteur** (fonds tokenisés, USDe et mGLO sur Base) : leur marché onchain est mince, la vente paraît ruineuse et la note tombe à E. Le rachat et le pont vers une autre chaîne comptent désormais s'ils figurent dans `data/exits.json`. À valider : le délai maximal de 7 jours ; le plafond C quand l'accès est réservé à des détenteurs agréés ; faut-il partager la limite par jour entre tous les marchés qui utilisent la même sortie, et relever la taille de la vente quand le délai s'allonge ?

@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type {
-  AssetData, CuratorData, CuratorFacts, Incident, Key, MarketData, MarketRating, ScoreOutput, Snapshot, Suspension, VaultData, VaultScore,
+  AssetData, CuratorData, CuratorFacts, ExitEntry, Incident, Key, MarketData, MarketRating, ScoreOutput, Snapshot, Suspension, VaultData, VaultScore,
 } from '@morphowatcher/core/types.ts';
 import { config } from '@morphowatcher/core/config.ts';
 import { activeSuspensions } from '@morphowatcher/core/scoring/context.ts';
@@ -42,6 +42,8 @@ export interface Data {
   incidents: Incident[];
   /** Hand-kept registry of suspended withdrawals (data/suspensions.json). */
   suspensions: Suspension[];
+  /** Hand-kept registry of redemptions and bridges (data/exits.json), by id. */
+  exits: Map<string, ExitEntry>;
   /** Active ("suspended") registry entry for a collateral key. */
   suspensionOf(key: Key | null): Suspension | null;
   vaults: { data: VaultData; score: VaultScore }[];
@@ -75,6 +77,10 @@ export function loadData(): Data {
       && typeof e.since === 'string' && typeof e.checkedAt === 'string' && typeof e.summary === 'string', `suspensions.json: invalid entry ${JSON.stringify(e).slice(0, 120)}`);
     for (const a of e.assets) must(Number.isInteger(a.chainId) && typeof a.address === 'string' && /^0x[0-9a-fA-F]{40}$/.test(a.address), `suspensions.json ${e.id}: invalid asset ${JSON.stringify(a).slice(0, 120)}`);
   }
+  const exitList = readJson<ExitEntry[]>('exits.json', 'The registry of redemptions and bridges data/exits.json is required (even empty: []).');
+  must(Array.isArray(exitList), 'exits.json must be an array');
+  for (const e of exitList) must(e && typeof e.id === 'string' && (e.kind === 'bridge' || e.kind === 'redemption') && Array.isArray(e.sources) && e.sources.length > 0, `exits.json: invalid entry ${JSON.stringify(e).slice(0, 120)}`);
+  const exits = new Map(exitList.map((e) => [e.id, e] as const));
   const suspendedBy = activeSuspensions(suspensions);
   must(scores.generatedAt === snapshot.generatedAt,
     `scores.json (${scores.generatedAt}) does not match snapshot.json (${snapshot.generatedAt}): run "pnpm score" again`);
@@ -92,6 +98,9 @@ export function loadData(): Data {
 
   must(scores.configVersion === config.version,
     `scores.json was computed with config ${scores.configVersion}, the site is built with config ${config.version}: run "pnpm score" again`);
+  for (const m of Object.values(snapshot.markets)) {
+    if (m.collateral !== null) must(scores.markets[m.key]?.letter !== undefined && scores.markets[m.key]?.components, `scores.json has no letter for market ${m.key}: run "pnpm score" again`);
+  }
   // Every letter, axis and share on the site must follow from the published market checks.
   const errs = invariantErrors(config, scores);
   must(errs.length === 0, `scores.json is inconsistent (${errs.length} error(s)): ${errs.slice(0, 3).join('; ')}`);
@@ -99,6 +108,13 @@ export function loadData(): Data {
   for (const m of Object.values(snapshot.markets)) {
     const r = scores.markets[m.key];
     if (m.collateral && suspendedBy.has(m.collateral.toLowerCase())) must(r?.checks.asset.quality === 'low', `market ${m.key}: its collateral is in suspensions.json but the scores ignore it: run "pnpm score" again`);
+  }
+
+  for (const [k, r] of Object.entries(scores.markets)) {
+    const x = r.components.badDebt.exit;
+    if (!x || x.id === null) continue;
+    const e = exits.get(x.id);
+    must(e && e.kind === x.kind && e.delayDays === x.delayDays && e.access === x.access, `market ${k}: its exit ${x.id} does not match exits.json: run "pnpm score" again`);
   }
 
   const facts = new Map(scores.curators.map((c) => [c.id, c] as const));
@@ -119,7 +135,7 @@ export function loadData(): Data {
   }
 
   cache = {
-    snapshot, scores, incidents, vaults, suspensions,
+    snapshot, scores, incidents, vaults, suspensions, exits,
     suspensionOf: (k) => (k ? suspendedBy.get(k.toLowerCase()) ?? null : null),
     vaultByKey: new Map(vaults.map((v) => [v.data.key, v] as const)),
     curators,

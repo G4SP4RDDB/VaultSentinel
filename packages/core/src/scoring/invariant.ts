@@ -1,6 +1,7 @@
 // Contrôles de cohérence des notes publiées, pour le CLI, le site et les tests (pur, sans import Node).
 import type { Config } from '../config.js';
 import type { Check, Quality, ScoreOutput, ShareAxis, Shares } from '../types.js';
+import { marketLetterErrors } from './market-letter.js';
 import { sum } from './math.js';
 import { combine, finalLetter, overallScore, QUALITIES, scoreLetter, shareLetter } from './quality.js';
 
@@ -8,7 +9,7 @@ const TOL = 1e-6;
 const near = (a: number, b: number) => Math.abs(a - b) <= TOL;
 
 /**
- * - marché : qualité = combinaison de ses trois vérifications ;
+ * - marché : qualité = combinaison de ses trois vérifications ; composantes et lettre recalculées depuis leurs mesures ;
  * - vault : parts et composition somment à 1, et toutes les parts se recalculent depuis la composition ;
  * - axes : lettre et score se recalculent depuis leurs parts (ou leurs réponses) ; score global et lettre depuis les axes.
  */
@@ -22,6 +23,9 @@ export function invariantErrors(cfg: Config, out: ScoreOutput): string[] {
     const cs = Object.entries(m.checks);
     for (const [n, c] of cs) checkOk(`${k} ${n}`, c);
     if (m.quality !== combine(...cs.map(([, c]) => c.quality))) errs.push(`${k} : ${m.quality} n'est pas la combinaison de ses vérifications`);
+    checkOk(`${k} monnaie`, m.currency);
+    for (const [n, c] of Object.entries(m.components)) if (c.reason.length === 0) errs.push(`${k} ${n} : raison vide`);
+    for (const e of marketLetterErrors(cfg, m)) errs.push(`${k} : ${e}`);
   }
   for (const v of out.vaults) {
     const err = (m: string) => errs.push(`${v.key} : ${m}`);

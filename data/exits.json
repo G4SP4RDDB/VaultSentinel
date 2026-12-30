@@ -1,0 +1,46 @@
+[
+  {
+    "id": "usde-layerzero-bridge",
+    "kind": "bridge",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+        "symbol": "USDe"
+      },
+      {
+        "chainId": 8453,
+        "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "symbol": "USDe"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0,
+    "feeShare": 0,
+    "dailyLimitUsd": 240000000,
+    "checkedAt": "2026-12-30",
+    "summary": "USDe moves between Ethereum and Base through Ethena's own LayerZero bridge contracts, which any address can use. The bridge takes no share of the amount, only a network fee paid in ETH, and each direction is limited to 10 million USDe per hour. No official transfer time is published: the 21 transfers from Base to Ethereum among the 100 latest messages on 30 December 2026 all arrived within 3 minutes.",
+    "sources": [
+      {
+        "title": "Ethena key addresses",
+        "url": "https://docs.ethena.fi/technical-design/key-addresses.md",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "Contract read on Base",
+        "url": "https://basescan.org/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "date": "2026-12-30"
+      },
+      {
+        "title": "LayerZero Scan: recent USDe transfers from Base",
+        "url": "https://layerzeroscan.com/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "date": "2026-12-30"
+      }
+    ]
+  }
+]

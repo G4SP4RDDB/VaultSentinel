@@ -69,7 +69,7 @@ describe('vault', () => {
   ]);
   const run = (cur: AssetData, parts: [string, number][], over: Partial<VaultData> = {}, o: { curator?: CuratorData[]; incidents?: Incident[] } = {}) => {
     const v = vault('1:0xv', cur.key, parts.map(([c, share]) => ({ market: c.startsWith('1:') ? c : `1:${c}-${cur.address}`, label: '', supplyUsd: 1, share, via: [] })), over);
-    return scoreSnapshot(snapshot({ assets: [good, mid, bad, nd, ...curs], markets, vaults: [v], ...(o.curator ? { curators: o.curator } : {}) }), o.incidents ?? [], [], config).vaults[0]!;
+    return scoreSnapshot(snapshot({ assets: [good, mid, bad, nd, ...curs], markets, vaults: [v], ...(o.curator ? { curators: o.curator } : {}) }), o.incidents ?? [], [], [], config).vaults[0]!;
   };
 
   it('parts par qualité, marché atteint par deux chemins fusionné', () => {

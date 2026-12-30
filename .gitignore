@@ -10,3 +10,4 @@ data/cache/
 
 # Vercel (lien local au projet)
 .vercel
+.env*

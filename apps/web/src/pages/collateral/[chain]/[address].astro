@@ -11,9 +11,10 @@ import SuspensionNote from '../../../components/SuspensionNote.astro';
 import VaultTable from '../../../components/VaultTable.astro';
 import { loadData } from '../../../lib/data.ts';
 import { collateralPath, collateralRowsCached, ptMaturity, volumeSourceUrl } from '../../../lib/collateral.ts';
+import { ratedMarkets, vaultsIn } from '../../../lib/market.ts';
 import { stabilityRows } from '../../../lib/stability.ts';
 import { fmtDate, fmtNum, fmtPct, fmtUsd, isNum, shortAddr } from '../../../lib/format.ts';
-import { chainName, explorerToken, href, morphoMarketUrl, splitKey } from '../../../lib/links.ts';
+import { chainName, explorerToken, href, marketPath, splitKey } from '../../../lib/links.ts';
 
 export function getStaticPaths() {
   return collateralRowsCached(loadData()).map((r) => {
@@ -35,12 +36,8 @@ const why = r.stable && r.grade === null ? r.asset?.pharos?.nrReasons ?? [] : []
 const volUrl = volumeSourceUrl(r.volume, chainId);
 const D = config.asset.depth;
 
-const mkts = Object.values(d.snapshot.markets).filter((m) => m.collateral === key).sort((x, y) => (y.supplyUsd ?? -1) - (x.supplyUsd ?? -1));
-const mkSet = new Set(mkts.map((m) => m.key));
-const vaults = d.vaults.map((v) => {
-  const share = v.score.markets.filter((m) => mkSet.has(m.market)).reduce((t, m) => t + m.share, 0);
-  return { key: v.data.key, share, usd: v.data.tvlUsd !== null ? share * v.data.tvlUsd : null };
-}).filter((x) => x.share > 0).sort((a, b) => (b.usd ?? -1) - (a.usd ?? -1));
+const mkts = ratedMarkets(d).filter((m) => m.collateral === key);
+const vaults = vaultsIn(d, new Set(mkts.map((m) => m.key)));
 ---
 <Base title={`${r.symbol} on ${chainName(chainId)}`} current="collateral" description={`Quality of ${r.symbol} as collateral on ${chainName(chainId)}, and the Morpho vaults exposed to it.`}>
   <h1>{r.symbol}</h1>
@@ -93,10 +90,10 @@ const vaults = d.vaults.map((v) => {
     <h2>Markets</h2>
     <div class="panel">
       <table class="rows ext">
-        <thead><tr><th scope="col">Loan asset</th><th scope="col">Market quality</th><th scope="col" class="num">Liquidation threshold</th><th scope="col" class="num">Lent</th></tr></thead>
-        <tbody>{mkts.map((m) => { const u = morphoMarketUrl(m.chainId, m.marketId); const q = d.rating(m.key); const loan = d.asset(m.loan)?.symbol ?? '?'; return (
+        <thead><tr><th scope="col">Loan asset</th><th scope="col">Market quality</th><th scope="col" class="num">Liquidation threshold</th><th scope="col" class="num">Deposits</th></tr></thead>
+        <tbody>{mkts.map((m) => { const q = d.rating(m.key); const loan = d.asset(m.loan)?.symbol ?? '?'; return (
           <tr>
-            <td>{u ? <a class="row-link" href={u} rel="noopener noreferrer">{loan}</a> : loan}</td>
+            <td><a class="row-link" href={href(marketPath(m.key))}>{loan}</a></td>
             <td>{q ? <Quality quality={q.quality} /> : <ND />}</td>
             <td class="num">{fmtPct(m.lltv, 1)}</td>
             <td class="num go">{isNum(m.supplyUsd) ? fmtUsd(m.supplyUsd) : <ND />}</td>

@@ -18,11 +18,16 @@ export interface Param { value: number; unit: Unit; label: string; description: 
 /** Documented list (warning types, grades, etc.). */
 export interface ListParam { values: string[]; label: string; description: string }
 
+/** Documented letter. */
+export interface LetterParam { value: 'A' | 'B' | 'C' | 'D' | 'E'; label: string; description: string }
+
 const param = (value: number, unit: Unit, label: string, description: string): Param => ({ value, unit, label, description });
 const list = (values: string[], label: string, description: string): ListParam => ({ values, label, description });
 
+const letter = (value: LetterParam['value'], label: string, description: string): LetterParam => ({ value, label, description });
+
 export const config = {
-  version: '2026-12-27.3',
+  version: '2026-12-30.1',
 
   // The three weights are a proposal: everything on the site is derived from them.
   axes: {
@@ -125,6 +130,43 @@ export const config = {
     description: 'The oracle supplies the price of the collateral to the market. An incorrect price may leave loans insufficiently covered.',
     flaggedWarnings: list(['unrecognized_oracle', 'incorrect_oracle_configuration'], 'Low quality warnings', 'A market whose oracle carries one of these Morpho warnings is low quality.'),
     uncertainTypes: list(['Unknown', 'CustomOracle'], 'Middle quality types', 'An oracle whose type is one of these is middle quality. A type missing from the data is ungraded. Any other type is high quality.'),
+  },
+
+  market: {
+    label: 'Rating of a market',
+    description: 'A market has four components: bad debt risk, collateral quality, oracle and loan currency. Its letter is the worst of the four. A measured E gives an E even if another component is missing; otherwise a missing component leaves the market ungraded. Vault ratings do not use this letter.',
+    fallDays: param(1, 'days', 'Length of the decline', 'The worst decline of the collateral price, measured against the loan asset, over at most this many days. Price history and data cleaning are those of market check 2.'),
+    minSaleShare: param(0.1, 'ratio', 'Minimum debt to liquidate', 'The debt that becomes liquidatable after the decline is taken as at least this share of all the debt of the market.'),
+    saleParts: param(10, 'count', 'Number of sales', 'The collateral is sold in this many equal parts, spread over the day. The cost of a sale is measured on one part.'),
+    recovery: {
+      label: 'Bad debt risk: share of the loan recovered',
+      description: 'For a loan at the liquidation threshold (LLTV) when the decline occurs: recovery = (1 - decline) / LLTV × min(1 / liquidation bonus, 1 - sale cost). For an exit listed in the registry, its total cost replaces the sale cost.',
+      A: param(1, 'ratio', 'A', 'Recovery of at least this share.'),
+      B: param(0.9, 'ratio', 'B', 'Recovery of at least this share.'),
+      C: param(0.85, 'ratio', 'C', 'Recovery of at least this share.'),
+      D: param(0.75, 'ratio', 'D', 'Recovery of at least this share. Below it, E.'),
+    },
+    exits: {
+      label: 'Other ways to sell the collateral',
+      description: 'A manually maintained registry lists assets that can be moved to another chain or redeemed with their issuer. The bad debt risk uses the exit that gives the best letter, then the highest recovery. The decline is measured over the usual length plus the delay of the exit. The cost is the fee, plus the sale cost on the other chain.',
+      maxDelayDays: param(7, 'days', 'Longest delay', 'An exit that takes longer is not used.'),
+      restrictedLetter: letter('C', 'Restricted exit', 'Best bad debt letter that an exit open only to approved holders can give.'),
+      recheckDays: param(90, 'days', 'Age of an entry', 'An entry checked longer ago than this is reported when ratings are computed. It is still used.'),
+    },
+    checks: {
+      label: 'Letter of a check',
+      description: 'Best letter allowed by a high, middle or low check. Applies to the oracle, to the loan currency, to a stablecoin used as collateral, to an asset in default, suspended or flagged by Morpho, and to market check 2 as a limit on bad debt risk.',
+      high: letter('A', 'High', 'Letter of a high check.'),
+      middle: letter('C', 'Middle', 'Letter of a middle check.'),
+      low: letter('E', 'Low', 'Letter of a low check.'),
+    },
+    depth: {
+      label: 'Letter of the market depth',
+      description: 'Best letter allowed by the market depth of a collateral that is not a stablecoin. Less severe than a check, because the cost of a sale already counts in bad debt risk.',
+      high: letter('A', 'High', 'Letter of a high market depth.'),
+      middle: letter('B', 'Middle', 'Letter of a middle market depth.'),
+      low: letter('C', 'Low', 'Letter of a low market depth.'),
+    },
   },
 
   withdrawals: {

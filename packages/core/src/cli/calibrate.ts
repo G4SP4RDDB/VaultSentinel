@@ -104,8 +104,8 @@ export function calibrate(snap: Snapshot, out: ScoreOutput, rescore: (cfg: Confi
 }
 
 function main() {
-  const { snap, incidents, suspensions } = loadInputs();
-  const md = calibrate(snap, scoreSnapshot(snap, incidents, suspensions, config), (cfg) => scoreSnapshot(snap, incidents, suspensions, cfg));
+  const { snap, incidents, suspensions, exits } = loadInputs();
+  const md = calibrate(snap, scoreSnapshot(snap, incidents, suspensions, exits, config), (cfg) => scoreSnapshot(snap, incidents, suspensions, exits, cfg));
   writeFileSync(`${DOCS}CALIBRATION.md`, `${md}\n`);
   console.log(md);
   console.log(`\n-> ${DOCS}CALIBRATION.md`);

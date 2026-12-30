@@ -4,6 +4,8 @@ Notes de risque, de A à E, des vaults [Morpho](https://morpho.org) sur Ethereum
 
 Chaque marché est de qualité haute, moyenne ou basse selon trois vérifications (actif en collatéral, perte en cas de krach, oracle), ou « Ungraded » si les données manquent. Chaque vault a trois axes sur 100 : qualité du collatéral (60 %), curateur (25 %), oracle (15 %). Leur moyenne donne la lettre, qui n’est jamais meilleure que celle du collatéral ou de l’oracle. Un curateur à 60 ou moins retire ensuite une lettre (E reste E ; curateur « Ungraded » : aucun effet). Au-delà de 20 % d’argent non noté, le vault n’a pas de lettre. Ces poids sont une proposition ; poids et seuils se règlent dans `packages/core/src/config.ts`.
 
+Chaque marché a aussi sa propre lettre, la pire de quatre composantes : risque de bad debt (selon la LLTV, la pire baisse d’un jour et le coût de vente), qualité du collatéral, oracle, actif prêté. La note des vaults suit une méthode distincte et n’en dépend pas.
+
 Le rendement et la liquidité n’ont aucun effet sur la note ; les retraits bloqués sont signalés à part. Le site est statique, en anglais, sans traceur ni police externe.
 
 Ceci n’est pas un conseil financier. Projet indépendant, sans lien avec Morpho.
@@ -29,7 +31,7 @@ Variables du build du site :
 
 | Variable | Rôle | Défaut |
 | --- | --- | --- |
-| `MW_DATA_DIR` | dossier contenant `snapshot.json`, `scores.json`, `incidents.json`, `suspensions.json` | `data/` à la racine |
+| `MW_DATA_DIR` | dossier contenant `snapshot.json`, `scores.json`, `incidents.json`, `suspensions.json`, `exits.json` | `data/` à la racine |
 | `MW_BASE` | sous-chemin de publication, par ex. `/morphowatcher/` | `/` |
 | `MW_SITE` | URL publique du site (facultative) | aucune |
 
@@ -43,11 +45,12 @@ packages/core/        collecte, normalisation et scoring (TypeScript)
   src/types.ts        contrat des données (voir docs/ARCHITECTURE.md)
 apps/web/             site Astro 100 % statique
   src/lib/            lecture des données, formatage, liens validés, logos, textes des fiches
-  src/pages/          vaults, vaults/{chaîne}/{adresse}, curators, dependencies, collateral, methodology
+  src/pages/          vaults, vaults/{chaîne}/{adresse}, markets, markets/{chaîne}/{marketId}, curators, dependencies, collateral, methodology, positions
   test/               tests du site (vitest)
 data/
   incidents.json      registre éditorial des incidents, sources citées
   suspensions.json    registre des retraits suspendus, sources citées
+  exits.json          registre des sorties hors du marché local (rachat, pont), sources citées
   history/prices/     historique de prix versionné, complété à chaque exécution
   cache/              cache HTTP (non versionné, conservé entre exécutions par la CI)
   snapshot.json       sortie de fetch
@@ -62,8 +65,8 @@ docs/ARCHITECTURE.md  contrat entre les modules et règles de scoring
 - **API GraphQL Morpho** : historique de prix (amorçage), avertissements Morpho, type d’oracle, part des rewards.
 - **Pharos** (`pharos.watch`, licence MIT) : notes de stabilité des stablecoins, DEWS, depegs. Merci à ses auteurs. Elles ne sont pas auditées par MorphoWatcher. Sur le site, le nom de Pharos et les liens vers la fiche de chaque stablecoin n’apparaissent que sur les pages Collateral ; ailleurs, le site parle seulement de « note de stabilité ». `apps/web/scripts/check-names.mjs` fait échouer le build si le nom apparaît sur une autre page.
 - **CoinGecko** et **DexScreener** : volume d’échange sur 24 h de chaque collatéral (entre dans la profondeur de marché des actifs non stables).
-- **KyberSwap** : quotes de slippage pour la sortie du collatéral, collectées mais ni notées ni affichées.
-- **Registres** (`data/incidents.json`, `data/suspensions.json`) : tenus à la main, chaque entrée cite ses sources.
+- **KyberSwap** : quotes de slippage pour la vente du collatéral, utilisées dans la note des marchés (coût de vente), pas dans celle des vaults.
+- **Registres** (`data/incidents.json`, `data/suspensions.json`, `data/exits.json`) : tenus à la main, chaque entrée cite ses sources.
 
 Une source indisponible à la date des données est signalée sur la page Méthodologie.
 
@@ -74,7 +77,7 @@ Une source indisponible à la date des données est signalée sur la page Métho
 - Les seuils et les poids sont des choix, non calibrés sur des pertes passées. Deux vaults presque identiques peuvent tomber de part et d’autre d’un seuil.
 - Une lettre n’est pas une probabilité de perte. Elle décrit l’allocation du jour, que le curateur peut changer.
 - Les notes de stabilité viennent d’un tiers et ne sont pas auditées par nous.
-- Les registres d’incidents et de suspensions ne sont pas exhaustifs.
+- Les registres d’incidents, de suspensions et de sorties ne sont pas exhaustifs.
 
 ## Publier sur GitHub Pages
 

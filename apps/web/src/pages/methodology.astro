@@ -1,6 +1,7 @@
 ---
 // Short methodology. Every number is read from packages/core/src/config.ts, the example from data/scores.json.
 import { config } from '@morphowatcher/core/config.ts';
+import { liquidationBonus } from '@morphowatcher/core/scoring/market-letter.ts';
 import { LETTERS, scoreLetter } from '@morphowatcher/core/scoring/quality.ts';
 import Base from '../layouts/Base.astro';
 import Grade from '../components/Grade.astro';
@@ -13,9 +14,10 @@ import { fmtUnit } from '../lib/methodology.ts';
 import { letterReason, limitedLetter } from '../lib/vault.ts';
 
 const d = loadData();
-const { axes: AX, letters: LT, shares: SH, curator: CU, asset: AS, crashLoss: CL, withdrawals: WD } = config;
+const { axes: AX, letters: LT, shares: SH, curator: CU, asset: AS, crashLoss: CL, withdrawals: WD, market: MK } = config;
 const v = (p: { value: number; unit: Parameters<typeof fmtUnit>[1] }) => fmtUnit(p.value, p.unit);
 const F = depthFormula();
+const days = (n: number) => (n === 1 ? 'one-day' : `${n}-day`);
 const range = (xs: readonly string[]) => (xs.length > 1 ? `${xs[0]} to ${xs[xs.length - 1]}` : xs[0]);
 const three = ['collateral', 'curator', 'oracle'] as const;
 // Worked example: the largest rated vault whose letter is lowered by the limit and that has some low quality money.
@@ -24,10 +26,10 @@ const ex = [...d.vaults].filter(({ score: s }) => s.letter !== null && s.axes.cu
 const SOURCE: Record<string, string> = { 'morpho-rest': 'Morpho', 'morpho-gql': 'Morpho warnings and oracle types', 'price-history': 'price history', pharos: 'stablecoin grades', kyberswap: 'KyberSwap', coingecko: 'CoinGecko', dexscreener: 'DexScreener' };
 const down = d.snapshot.sources.filter((s) => s.status === 'unavailable').map((s) => SOURCE[s.id] ?? s.id);
 ---
-<Base title="Methodology" current="methodology" description="How MorphoWatcher rates Morpho vaults: market quality checks, axis scores and final rating.">
+<Base title="Methodology" current="methodology" description="How MorphoWatcher rates Morpho vaults and markets: checks, scores and final ratings.">
   <h1>Methodology</h1>
   <div class="doc">
-    <h2 id="letter">Rating</h2>
+    <h2 id="letter">Vault rating</h2>
     <div>
       <p>Each vault receives three scores out of 100. Their weighted average determines the rating: {three.map((id, i) => `${i > 0 ? ', ' : ''}${AX[id].label.toLowerCase()} ${v(AX[id].weight)}`).join('')}. These weights are a methodological choice.</p>
       <p>The rating cannot exceed the letter of the collateral quality score or of the oracle score. A curator score of {fmtNum(CU.weakMax.value)} or less then lowers the rating by one letter. A rating of E remains E, and an ungraded curator score has no effect.</p>
@@ -39,9 +41,9 @@ const down = d.snapshot.sources.filter((s) => s.status === 'unavailable').map((s
       </div>
     </div>
 
-    <h2 id="checks">Market quality</h2>
+    <h2 id="checks">Market quality in vault ratings</h2>
     <div>
-      <p>Each market is subject to three checks and receives the lowest result. If a check cannot be performed and no other result is low, the market is ungraded.</p>
+      <p>For the rating of a vault, each of its markets is subject to three checks and receives the lowest result. If a check cannot be performed and no other result is low, the market is ungraded.</p>
       <div class="panel">
         <table>
           <thead><tr><th scope="col">Check</th><th scope="col"><Quality quality="high" /></th><th scope="col"><Quality quality="middle" /></th><th scope="col"><Quality quality="low" /></th></tr></thead>
@@ -98,6 +100,40 @@ const down = d.snapshot.sources.filter((s) => s.status === 'unavailable').map((s
       </ul>
     </div>
 
+    <h2 id="market">Market rating</h2>
+    <div>
+      <p>The rating of a market concerns its lenders, not the risk that a borrower is liquidated. It is the lowest of four letters: bad debt risk, collateral quality, oracle and loan currency. An E in one component gives an E. Otherwise, if a component cannot be assessed, the market is ungraded.</p>
+      <p>Vault ratings use a separate, older method, described above. They are not yet derived from market ratings.</p>
+      <p>Bad debt risk answers one question: if a borrower is at the liquidation threshold and the worst {days(MK.fallDays.value)} decline of the past {v(CL.lookbackDays)} recurs, what share of the loan do lenders recover?</p>
+      <p class="mono">recovery = (1 − decline) / threshold × min(1 / liquidation bonus, 1 − sale cost)</p>
+      <p>The liquidation bonus is the factor set by Morpho, for example {fmtNum(liquidationBonus(config, 0.86), 3)} at a threshold of {fmtPct(0.86, 0)}. The sale cost comes from price quotes for selling the collateral. The amount sold is the debt that the decline makes liquidatable, at least {v(MK.minSaleShare)} of all debt, split into {fmtNum(MK.saleParts.value)} sales over the day.</p>
+      <div class="panel">
+        <table>
+          <thead><tr><th scope="col">Bad debt risk</th><th scope="col">Share of the loan recovered</th></tr></thead>
+          <tbody>{LETTERS.map((l) => <tr><td><Grade letter={l} /></td><td>{l === 'E' ? `below ${v(MK.recovery.D)}` : `${v(MK.recovery[l])} or more`}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <p>A collateral with few buyers on its own chain may be sold on another chain or redeemed with its issuer. This is counted only for assets listed in a manually maintained registry with sources. The decline is then measured over one day plus the delay of the transfer or redemption, and the cost includes its fee. The option that gives the best letter is used. An option that takes more than {v(MK.exits.maxDelayDays)} or exceeds its daily limit is not counted, nor is a suspended redemption. An option restricted to approved holders gives {MK.exits.restrictedLetter.value} at best.</p>
+      <p>The stress resilience check on current loans, which includes existing bad debt, then limits this letter to {MK.checks.middle.value} if its result is middle and to {MK.checks.low.value} if it is low.</p>
+      <p>The other components use the checks described above. Each result gives a letter.</p>
+      <div class="panel">
+        <table>
+          <thead><tr><th scope="col">Component</th><th scope="col"><Quality quality="high" /></th><th scope="col"><Quality quality="middle" /></th><th scope="col"><Quality quality="low" /></th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Stablecoin as collateral, oracle, loan currency</th><td>{MK.checks.high.value}</td><td>{MK.checks.middle.value}</td><td>{MK.checks.low.value}</td></tr>
+            <tr><th scope="row">Market depth of another collateral</th><td>{MK.depth.high.value}</td><td>{MK.depth.middle.value}</td><td>{MK.depth.low.value}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A collateral in default, suspended or flagged by Morpho is rated {MK.checks.low.value}.</p>
+      <ul>
+        <li>These thresholds are based on judgment.</li>
+        <li>An asset that had a calm year receives a better letter than its risk may justify.</li>
+        <li>Prices are daily, so declines within a day are not captured.</li>
+        <li>An asset that can be redeemed or moved to another chain may be rated too low if the registry does not list it.</li>
+      </ul>
+    </div>
+
     <h2 id="ungraded">Ungraded</h2>
     <div>
       <p>Ungraded indicates that required data or an assessment method is unavailable, for example for a recent asset or a Pendle principal token. It is not an indication of risk. A vault with more than {v(SH.maxUngraded)} ungraded receives no rating. Otherwise, the rating is based on the graded portion.</p>
@@ -125,12 +161,12 @@ const down = d.snapshot.sources.filter((s) => s.status === 'unavailable').map((s
       <li>Stability grades are provided by a third party and are not audited. Reported trading volumes may be inflated.</li>
       <li>The registries of defaults, suspensions and incidents may be incomplete.</li>
       <li>Smart contract vulnerabilities are not assessed.</li>
-      <li>Morpho will discontinue the service that provides oracle types on January 31, 2027. Without a replacement, all vaults with outstanding loans will become ungraded.</li>
+      <li>Morpho will discontinue the service that provides oracle types on January 31, 2027. Without a replacement, all vaults with outstanding loans will become ungraded, and so will all markets not rated E.</li>
     </ul>
 
     <h2 id="sources">Sources</h2>
     <div>
-      <p>Vault and market data is provided by Morpho, and trading volumes by <a href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a> and <a href="https://dexscreener.com" rel="noopener noreferrer">DexScreener</a>. The source of the stability grades is named on the <a href={href('collateral/')}>collateral page</a>.</p>
+      <p>Vault and market data is provided by Morpho, sale quotes by KyberSwap, and trading volumes by <a href="https://www.coingecko.com" rel="noopener noreferrer">CoinGecko</a> and <a href="https://dexscreener.com" rel="noopener noreferrer">DexScreener</a>. The source of the stability grades is named on the <a href={href('collateral/')}>collateral page</a>.</p>
       {down.length > 0 && <p>Sources unavailable for this update: {down.join(', ')}.</p>}
     </div>
   </div>

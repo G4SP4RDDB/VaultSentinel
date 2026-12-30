@@ -1,0 +1,18 @@
+---
+// One market of the markets list. Attributes: what list-core.ts filters and sorts on.
+import type { MarketData } from '@morphowatcher/core/types.ts';
+import { loadData } from '../lib/data.ts';
+import { fmtPct, fmtUsd, isNum } from '../lib/format.ts';
+import Grade from './Grade.astro';
+import MarketName from './MarketName.astro';
+import ND from './ND.astro';
+interface Props { market: MarketData; attrs: Record<string, string> }
+const { market: m, attrs } = Astro.props;
+---
+<tr {...attrs}>
+  <td><Grade letter={loadData().rating(m.key)!.letter} /></td>
+  <td><MarketName market={m} /></td>
+  <td class="num" data-l="Liquidation threshold">{fmtPct(m.lltv, 1)}</td>
+  <td class="num" data-l="Borrowed">{isNum(m.borrowUsd) ? fmtUsd(m.borrowUsd) : <ND />}</td>
+  <td class="num go" data-l="Deposits">{isNum(m.supplyUsd) ? fmtUsd(m.supplyUsd) : <ND />}</td>
+</tr>

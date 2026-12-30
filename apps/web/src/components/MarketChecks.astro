@@ -1,0 +1,19 @@
+---
+// The checks of a market as the vault ratings use them, each with its quality and its reason, and the note on suspended redemptions.
+// The currency is listed only when it matters; hideCurrency: already said elsewhere on the page.
+import type { MarketData, MarketRating } from '@morphowatcher/core/types.ts';
+import { loadData } from '../lib/data.ts';
+import Quality from './Quality.astro';
+import SuspensionNote from './SuspensionNote.astro';
+interface Props { market: MarketData; rating: MarketRating; hideCurrency?: boolean }
+const { market, rating: { checks, currency }, hideCurrency = false } = Astro.props;
+const sus = loadData().suspensionOf(market.collateral);
+const lines = [
+  { label: 'Collateral', check: checks.asset }, { label: 'Stress resilience', check: checks.crashLoss }, { label: 'Oracle', check: checks.oracle },
+  ...(currency.quality !== 'high' && !hideCurrency ? [{ label: 'Currency', check: currency }] : []),
+];
+---
+<ul class="checks">
+  {lines.map(({ label, check }) => <li><span>{label}</span><Quality quality={check.quality} /><span>{check.reason}</span></li>)}
+</ul>
+{sus && <SuspensionNote entry={sus} />}

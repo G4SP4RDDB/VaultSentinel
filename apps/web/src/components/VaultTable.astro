@@ -4,21 +4,23 @@ import type { Key } from '@morphowatcher/core/types.ts';
 import { loadData } from '../lib/data.ts';
 import { fmtShare, fmtUsd, isNum, shortAddr } from '../lib/format.ts';
 import { href, splitKey, vaultPath } from '../lib/links.ts';
+import { liveAttrs } from '../lib/positions.ts';
 import Grade from './Grade.astro';
 import Logo from './Logo.astro';
 import ND from './ND.astro';
-interface Props { rows: { key: Key; share?: number; usd: number | null }[]; amount: string }
-const { rows, amount } = Astro.props;
+interface Props { rows: { key: Key; share?: number; usd: number | null }[]; amount: string; live?: boolean }
+// live: the amount is filled in the browser (scripts/positions.ts), from the asset data carried by each row.
+const { rows, amount, live = false } = Astro.props;
 const d = loadData();
 const shares = rows.some((r) => r.share !== undefined);
 ---
-<table class="rows vaults">
+<table class="rows blocks">
   <thead><tr><th scope="col">Rating</th><th scope="col">Vault</th>{shares && <th scope="col" class="num">Share of vault</th>}<th scope="col" class="num">{amount}</th></tr></thead>
   <tbody>
     {rows.map((r) => {
       const v = d.vaultByKey.get(r.key)!;
       return (
-        <tr>
+        <tr {...(live ? liveAttrs(r.key, d.asset(v.data.asset)) : {})}>
           <td><Grade letter={v.score.letter} ungraded={v.score.shares.ungraded} /></td>
           <td><span class="name"><a class="row-link" href={href(vaultPath(r.key))}>{v.data.name || shortAddr(splitKey(r.key).address)}</a><Logo chain={v.data.chainId} /><Logo token={v.data.asset} /></span></td>
           {shares && <td class="num" data-l="Share of vault">{fmtShare(r.share ?? 0)}</td>}

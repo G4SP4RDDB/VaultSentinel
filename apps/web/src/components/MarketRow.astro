@@ -1,14 +1,14 @@
 ---
-// One market of a vault: its collateral, why it has its quality, its share; opened, the three checks and its data.
+// One market of a vault: its collateral, why it has its quality, its share; opened, its checks and its data.
 import type { VaultScore } from '@morphowatcher/core/types.ts';
 import { loadData } from '../lib/data.ts';
 import { collateralPath } from '../lib/collateral.ts';
-import { fmtPct, fmtShare, fmtUsd, isNum, shortAddr } from '../lib/format.ts';
-import { href, morphoMarketUrl, splitKey } from '../lib/links.ts';
+import { fmtPct, fmtShare, fmtUsd, shortAddr } from '../lib/format.ts';
+import { href, marketPath, splitKey } from '../lib/links.ts';
 import { reasonsOf, type ExposureRow } from '../lib/vault.ts';
+import MarketChecks from './MarketChecks.astro';
+import MarketFacts from './MarketFacts.astro';
 import ND from './ND.astro';
-import Quality from './Quality.astro';
-import SuspensionNote from './SuspensionNote.astro';
 interface Props { row: ExposureRow; rows: ExposureRow[]; score: VaultScore }
 const { row, rows, score } = Astro.props;
 const d = loadData();
@@ -21,26 +21,16 @@ const twice = limits.size > 1;
 const title = row.kind === 'cash' ? 'Unallocated cash' : row.kind === 'unreadable' ? 'Unidentified allocation' : m ? `${c?.symbol ?? '?'}${twice && m ? ` (${fmtPct(m.lltv, 1)} liquidation threshold)` : ''}` : shortAddr(splitKey(row.market!.market).address);
 const own = row.quality === score.currency.quality && score.currency.quality === 'low';
 const why = row.quality === 'high' || own ? '' : row.kind === 'cash' ? score.currency.reason : row.kind === 'unreadable' ? 'These funds are held through a contract that could not be read. Their quality cannot be assessed.' : reasonsOf(row.market!, rating, score.currency)[0] ?? '';
-const sus = m ? d.suspensionOf(m.collateral) : null;
-const url = m ? morphoMarketUrl(m.chainId, m.marketId) : null;
-const CHECKS = { asset: 'Collateral', crashLoss: 'Stress resilience', oracle: 'Oracle' } as const;
 ---
 {m && rating ? (
   <details class="mk">
     <summary><span class="t">{title}</span><span class="r">{why}</span><span class="n">{fmtShare(row.share)}</span></summary>
     <div class="in">
-      <ul>
-        {(['asset', 'crashLoss', 'oracle'] as const).map((k) => <li><span>{CHECKS[k]}</span><Quality quality={rating.checks[k].quality} /><span>{rating.checks[k].reason}</span></li>)}
-        {score.currency.quality !== 'high' && !own && <li><span>Currency</span><Quality quality={score.currency.quality} /><span>{score.currency.reason}</span></li>}
-      </ul>
-      {sus && <SuspensionNote entry={sus} />}
-      <dl class="facts">
+      <MarketChecks market={m} rating={rating} hideCurrency={own} />
+      <MarketFacts market={m} hideLimit={twice}>
         <div><dt>Lent by this vault</dt><dd>{row.supplyUsd !== null ? fmtUsd(row.supplyUsd) : <ND />}</dd></div>
-        <div><dt>Total lent</dt><dd>{isNum(m.supplyUsd) ? fmtUsd(m.supplyUsd) : <ND />}</dd></div>
-        <div><dt>Total borrowed</dt><dd>{isNum(m.borrowUsd) ? fmtUsd(m.borrowUsd) : <ND />}</dd></div>
-        {!twice && <div><dt>Liquidation threshold</dt><dd>{fmtPct(m.lltv, 1)}</dd></div>}
-      </dl>
-      <p class="links">{m.collateral && <a href={href(collateralPath(m.collateral))}>View {c?.symbol ?? 'collateral'}</a>}{url && <a href={url} rel="noopener noreferrer">View market on Morpho</a>}</p>
+      </MarketFacts>
+      <p class="links"><a href={href(marketPath(m.key))}>View market</a>{m.collateral && <a href={href(collateralPath(m.collateral))}>View {c?.symbol ?? 'collateral'}</a>}</p>
     </div>
   </details>
 ) : (

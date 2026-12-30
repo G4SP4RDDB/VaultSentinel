@@ -1,5 +1,5 @@
 import type { Config } from '../config.js';
-import type { AssetData, DepegEvent, Incident, Key, MarketData, Snapshot, Suspension } from '../types.js';
+import type { AssetData, DepegEvent, ExitEntry, Incident, Key, MarketData, Snapshot, Suspension } from '../types.js';
 
 export interface Ctx {
   cfg: Config;
@@ -9,6 +9,8 @@ export interface Ctx {
   defaulted: Set<Key>;
   /** Entrée active (« suspended ») du registre des suspensions, par clé d'actif. */
   suspended: Map<Key, Suspension>;
+  /** Entrées du registre des sorties, par clé d'actif, dans l'ordre du fichier. */
+  exits: Map<Key, ExitEntry[]>;
   /** Horloge du scoring, en secondes, tirée de snapshot.generatedAt (jamais de l'horloge système). */
   now: number;
   cache: Map<string, unknown>;
@@ -27,11 +29,19 @@ export function activeSuspensions(entries: Suspension[]): Map<Key, Suspension> {
   return out;
 }
 
-export function makeCtx(snap: Snapshot, incidents: Incident[], suspensions: Suspension[], cfg: Config): Ctx {
+export const assetKey = (a: { chainId: number; address: string }): Key => `${a.chainId}:${a.address.toLowerCase()}`;
+
+function exitsByAsset(entries: ExitEntry[]): Map<Key, ExitEntry[]> {
+  const out = new Map<Key, ExitEntry[]>();
+  for (const e of entries) for (const a of e.assets) out.set(assetKey(a), [...(out.get(assetKey(a)) ?? []), e]);
+  return out;
+}
+
+export function makeCtx(snap: Snapshot, incidents: Incident[], suspensions: Suspension[], exits: ExitEntry[], cfg: Config): Ctx {
   const now = Date.parse(snap.generatedAt) / 1000;
   if (!Number.isFinite(now)) throw new Error(`snapshot.generatedAt illisible : ${snap.generatedAt}`);
   const defaulted = new Set(incidents.flatMap((i) => i.assets.filter((a) => a.defaulted).map((a) => a.key.toLowerCase())));
-  return { cfg, snap, incidents, defaulted, suspended: activeSuspensions(suspensions), now, cache: new Map() };
+  return { cfg, snap, incidents, defaulted, suspended: activeSuspensions(suspensions), exits: exitsByAsset(exits), now, cache: new Map() };
 }
 
 export function asset(ctx: Ctx, key: Key | null): AssetData | null {

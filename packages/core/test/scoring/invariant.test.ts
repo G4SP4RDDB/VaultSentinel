@@ -6,15 +6,15 @@ import { describe, expect, it } from 'vitest';
 import { config } from '../../src/config.js';
 import { scoreSnapshot } from '../../src/scoring/index.js';
 import { invariantErrors } from '../../src/scoring/invariant.js';
-import type { AssetData, ExitQuote, Incident, MarketData, ScoreOutput, Snapshot, Suspension, VaultData } from '../../src/types.js';
+import type { AssetData, ExitEntry, ExitQuote, Incident, MarketData, ScoreOutput, Snapshot, Suspension, VaultData } from '../../src/types.js';
 import { NOW, asset, curator, mkt, pharos, prices, rng, snapshot, vault } from './synthetic.js';
 
 const reasons = (out: ScoreOutput) => [
-  ...[...Object.values(out.markets).flatMap((m) => Object.values(m.checks)), ...out.vaults.map((v) => v.currency)].map((c) => c.reason),
+  ...[...Object.values(out.markets).flatMap((m) => [...Object.values(m.checks), m.currency, ...Object.values(m.components)]), ...out.vaults.map((v) => v.currency)].map((c) => c.reason),
   ...out.vaults.flatMap((v) => v.axes.curator.checks.map((c) => c.reason)),
 ];
 
-function generate(seed: number): { snap: Snapshot; incidents: Incident[]; suspensions: Suspension[] } {
+function generate(seed: number): { snap: Snapshot; incidents: Incident[]; suspensions: Suspension[]; exits: ExitEntry[] } {
   const R = rng(seed);
   const pick = <T,>(xs: T[]): T => xs[Math.floor(R() * xs.length)]!;
   const maybe = <T,>(p: number, x: T): T | null => (R() < p ? null : x);
@@ -92,25 +92,42 @@ function generate(seed: number): { snap: Snapshot; incidents: Incident[]; suspen
     assets: [{ chainId: 1, address: `0xcol${Math.floor(R() * 12)}`, symbol: 'X', relation: pick(['direct', 'wrapper', 'pt'] as const) }],
     sources: R() < 0.5 ? [] : [{ title: 'Synthetic source', url: 'https://example.org/s', date: '2026-11-20' }],
   }));
-  return { snap: snapshot({ assets, markets, vaults, curators }), incidents, suspensions };
+  // Sorties du registre : les mêmes collatéraux sur une seconde chaîne, avec leurs propres cotations.
+  assets.push(asset('8453:0xloana', { isStablecoin: true, pharos: pharos() }));
+  const exits: ExitEntry[] = [];
+  for (let i = 0; i < 12; i++) {
+    if (R() < 0.3) continue;
+    assets.push(asset(`8453:0xcol${i}`));
+    markets.push(mkt(`8453:x${i}`, `8453:0xcol${i}`, '8453:0xloana', { chainId: 8453, exitQuotes: R() < 0.2 ? [] : [{ sizeUsd: 1e7, slippage: R() * 0.1, status: 'ok' }] }));
+    const kind = pick(['bridge', 'redemption'] as const);
+    exits.push({
+      id: `exit${i}`, kind, assets: (kind === 'bridge' ? [1, 8453] : [1]).map((chainId) => ({ chainId, address: `0xcol${i}`, symbol: 'X' })),
+      access: pick(['open', 'restricted'] as const), delayDays: maybe(0.1, pick([0, 0.5, 1, 3, 7, 10])), feeShare: maybe(0.1, R() * 0.05), dailyLimitUsd: maybe(0.7, R() * 1e7),
+      checkedAt: '2026-12-01', summary: 'Synthetic.', sources: [],
+    });
+  }
+  return { snap: snapshot({ assets, markets, vaults, curators }), incidents, suspensions, exits };
 }
 
 describe('cohérence des notes', () => {
   it('tient sur 200 snapshots générés (synthétiques), qui couvrent toutes les lettres', () => {
     const letters = new Set<string>();
+    const kinds = new Set<string>();
     for (let seed = 1; seed <= 200; seed++) {
-      const { snap, incidents, suspensions } = generate(seed);
-      const out = scoreSnapshot(snap, incidents, suspensions, config);
+      const { snap, incidents, suspensions, exits } = generate(seed);
+      const out = scoreSnapshot(snap, incidents, suspensions, exits, config);
       expect(invariantErrors(config, out)).toEqual([]);
       expect(reasons(out).filter((r) => /NaN|undefined|Infinity|null/.test(r))).toEqual([]);
+      for (const m of Object.values(out.markets)) kinds.add(m.components.badDebt.exit?.kind ?? 'none');
       for (const v of out.vaults) letters.add(String(v.letter));
     }
     expect([...letters].sort()).toEqual(['A', 'B', 'C', 'D', 'E', 'null']);
+    expect([...kinds].sort()).toEqual(['bridge', 'local', 'none', 'redemption']);
   }, 60_000);
 
   it('détecte une lettre, une part, un axe, un score ou une qualité faux', () => {
-    const { snap, incidents, suspensions } = generate(3);
-    const good = scoreSnapshot(snap, incidents, suspensions, config);
+    const { snap, incidents, suspensions, exits } = generate(3);
+    const good = scoreSnapshot(snap, incidents, suspensions, exits, config);
     const broken = (f: (o: ScoreOutput) => void) => { const o = structuredClone(good); f(o); return invariantErrors(config, o).length; };
     const graded = good.vaults.findIndex((v) => v.letter !== null);
     expect(graded).toBeGreaterThanOrEqual(0);
@@ -123,13 +140,20 @@ describe('cohérence des notes', () => {
     expect(broken((o) => { const c = o.vaults[graded]!.axes.curator.checks.find((x) => x.points !== null)!; c.points = c.points === 0 ? 20 : 0; })).toBeGreaterThan(0);
     expect(broken((o) => { o.vaults[0]!.shares.high += 0.01; })).toBeGreaterThan(0);
     expect(broken((o) => { const m = Object.values(o.markets)[0]!; m.quality = m.quality === 'low' ? 'high' : 'low'; })).toBeGreaterThan(0);
+    expect(broken((o) => { const m = Object.values(o.markets)[0]!; m.letter = m.letter === 'A' ? 'E' : 'A'; })).toBeGreaterThan(0);
+    for (const c of ['badDebt', 'collateral', 'oracle', 'loan'] as const) expect(broken((o) => { const x = Object.values(o.markets)[0]!.components[c]; x.letter = x.letter === 'B' ? 'D' : 'B'; })).toBeGreaterThan(0);
+    expect(broken((o) => { Object.values(o.markets).find((m) => m.components.badDebt.exit?.kind === 'local')!.components.badDebt.fall1d! += 0.01; })).toBeGreaterThan(0);
+    const viaRegistry = (o: ScoreOutput) => Object.values(o.markets).find((m) => m.components.badDebt.exit?.kind === 'bridge' || m.components.badDebt.exit?.kind === 'redemption')!.components.badDebt.exit!;
+    for (const f of [(e) => { e.fall += 0.01; }, (e) => { e.cost += 0.05; }, (e) => { e.id = null; }, (e) => { e.delayDays = 8; }, (e) => { e.fallDays += 1; }, (e) => { e.kind = 'local'; }] as ((e: ReturnType<typeof viaRegistry>) => void)[]) {
+      expect(broken((o) => f(viaRegistry(o)))).toBeGreaterThan(0);
+    }
   });
 
   const root = new URL('../../../../data/', import.meta.url);
   const read = <T,>(f: string) => JSON.parse(readFileSync(new URL(f, root), 'utf8')) as T;
   it.skipIf(!existsSync(new URL('snapshot.json', root)))('tient sur les données réelles, de façon déterministe', () => {
     const snap = read<Snapshot>('snapshot.json');
-    const inputs = [read<Incident[]>('incidents.json'), read<Suspension[]>('suspensions.json')] as const;
+    const inputs = [read<Incident[]>('incidents.json'), read<Suspension[]>('suspensions.json'), read<ExitEntry[]>('exits.json')] as const;
     const out = scoreSnapshot(snap, ...inputs, config);
     expect(invariantErrors(config, out)).toEqual([]);
     expect(scoreSnapshot(snap, ...inputs, config)).toEqual(out);

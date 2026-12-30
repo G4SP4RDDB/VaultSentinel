@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { config } from '../../src/config.js';
 import { makeCtx } from '../../src/scoring/context.js';
 import { cleanHistory, worstFall } from '../../src/scoring/history.js';
-import { currencyCheck, lif, rateMarket } from '../../src/scoring/market.js';
+import { currencyCheck, rateMarket } from '../../src/scoring/market.js';
+import { liquidationBonus } from '../../src/scoring/market-letter.js';
 import { median, pct, usd } from '../../src/scoring/math.js';
 import { isPendlePT } from '../../src/scoring/pt.js';
 import { combine, marketDepth } from '../../src/scoring/quality.js';
@@ -15,14 +16,14 @@ const loan = () => asset(USDC, { symbol: 'USDC', isStablecoin: true, pharos: pha
 const incident = (key: string, defaulted = true): Incident => ({ id: 'i', date: '2026-01-01', title: 'Synthetic', summary: '', curators: [], assets: [{ key, symbol: 'X', defaulted, sources: [] }], sources: [] });
 const suspension = (address: string, status: Suspension['status'] = 'suspended'): Suspension => ({ id: 's', status, since: '2026-12-01', checkedAt: '2026-12-15', summary: 'Synthetic.', assets: [{ chainId: 1, address, symbol: 'OTHER', relation: 'direct' }], sources: [] });
 const vol = (status: 'ok' | 'stale' | 'none' | 'unavailable', usd24h: number | null) => ({ usd24h, source: 'coingecko' as const, id: 'x', status, asOf: '2026-12-10T00:00:00Z' });
-const empty = (inc: Incident[] = [], sus: Suspension[] = [], assets: AssetData[] = []) => makeCtx(snapshot({ assets, markets: [], vaults: [] }), inc, sus, config);
+const empty = (inc: Incident[] = [], sus: Suspension[] = [], assets: AssetData[] = []) => makeCtx(snapshot({ assets, markets: [], vaults: [] }), inc, sus, [], config);
 
 /** Note un marché dont le collatéral et les champs sont donnés. */
 function rate(col: Partial<AssetData>, m: Partial<MarketData> = {}, o: { incidents?: Incident[]; suspensions?: Suspension[]; loan?: AssetData } = {}) {
   const l = o.loan ?? loan();
   const c = asset('1:0xcol', { symbol: 'COL', ...col });
   const market = mkt('1:m', c.key, l.key, m);
-  return rateMarket(makeCtx(snapshot({ assets: [c, l], markets: [market], vaults: [] }), o.incidents ?? [], o.suspensions ?? [], config), market);
+  return rateMarket(makeCtx(snapshot({ assets: [c, l], markets: [market], vaults: [] }), o.incidents ?? [], o.suspensions ?? [], [], config), market);
 }
 const stable = (over: Partial<PharosInfo> | null) => ({ isStablecoin: true, pharos: over === null ? null : pharos(over) });
 const UNGRADED = { quality: 'ungraded', value: null };
@@ -131,7 +132,7 @@ describe('vérification 2 : perte en cas de krach', () => {
     expect(r.checks.crashLoss.quality).toBe('low');
     expect(r.checks.crashLoss.reason).toContain('(30%)');
   });
-  it('bonus de liquidation plafonné', () => { expect(lif(empty(), 0.86)).toBeCloseTo(1 / 0.958); expect(lif(empty(), 0.385)).toBe(1.15); });
+  it('bonus de liquidation plafonné', () => { expect(liquidationBonus(config, 0.86)).toBeCloseTo(1 / 0.958); expect(liquidationBonus(config, 0.385)).toBe(1.15); });
   it('bornes 2 % et 10 % : au seuil, la qualité du dessous', () => {
     const bd = (x: number) => rate({}, { supplyUsd: 100e6, unrealizedBadDebtUsd: x }).checks.crashLoss.quality; // prix plats : bad debt seule
     expect(bd(1_999_999)).toBe('high'); expect(bd(2_000_000)).toBe('middle');
@@ -172,7 +173,8 @@ describe('vérification 2 : perte en cas de krach', () => {
   });
   it('pire baisse : fenêtre de 7 jours, sur 365 jours', () => {
     const s = Array.from({ length: 100 }, (_, i) => ({ day: i, r: i < 50 ? 100 : i < 60 ? 100 - (i - 49) * 5 : 50 })); // −5 par jour pendant 10 jours
-    expect(worstFall(empty(), s)).toBeCloseTo(1 - 50 / 85);
+    expect(worstFall(empty(), s, 7)).toBeCloseTo(1 - 50 / 85);
+    expect(worstFall(empty(), s, 1)).toBeCloseTo(1 - 50 / 55);
     expect(rate({ priceHistory: prices(500, (i) => (i < 100 ? 100 : 50)) }).worstFall).toBe(0); // chute il y a 400 jours
   });
 });
@@ -203,7 +205,7 @@ describe('marché : combinaison des trois', () => {
   });
   it('actif absent du snapshot : ungraded', () => {
     const m = mkt('1:m', '1:0xghost', USDC);
-    expect(rateMarket(makeCtx(snapshot({ assets: [loan()], markets: [m], vaults: [] }), [], [], config), m).quality).toBe('ungraded');
+    expect(rateMarket(makeCtx(snapshot({ assets: [loan()], markets: [m], vaults: [] }), [], [], [], config), m).quality).toBe('ungraded');
   });
 });
 
@@ -221,7 +223,7 @@ describe('monnaie du vault', () => {
 });
 
 describe('points de prix aberrants (séries SYNTHÉTIQUES)', () => {
-  const ctxOf = (a: ReturnType<typeof asset>) => makeCtx(snapshot({ assets: [a, loan()], markets: [], vaults: [] }), [], [], config);
+  const ctxOf = (a: ReturnType<typeof asset>) => makeCtx(snapshot({ assets: [a, loan()], markets: [], vaults: [] }), [], [], [], config);
 
   it('forme mGLOeuro : erreur d’unité (×100 000) qui dure, on garde le segment qui concorde avec le prix actuel', () => {
     const a = asset('1:0xmglo', { priceUsd: 1.074, priceHistory: prices(80, (i) => (i < 30 ? 112_000 + i : 1.11 - i * 0.0005)) });

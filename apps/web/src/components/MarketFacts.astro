@@ -1,0 +1,14 @@
+---
+// Key figures of a market. Slot: figures to show first. hideLimit: the liquidation threshold is already elsewhere on the page.
+import type { MarketData } from '@morphowatcher/core/types.ts';
+import { fmtPct, fmtUsd, isNum } from '../lib/format.ts';
+import ND from './ND.astro';
+interface Props { market: MarketData; hideLimit?: boolean }
+const { market: m, hideLimit = false } = Astro.props;
+---
+<dl class="facts">
+  <slot />
+  <div><dt>Total deposits</dt><dd>{isNum(m.supplyUsd) ? fmtUsd(m.supplyUsd) : <ND />}</dd></div>
+  <div><dt>Total borrowed</dt><dd>{isNum(m.borrowUsd) ? fmtUsd(m.borrowUsd) : <ND />}</dd></div>
+  {!hideLimit && <div><dt>Liquidation threshold</dt><dd>{fmtPct(m.lltv, 1)}</dd></div>}
+</dl>

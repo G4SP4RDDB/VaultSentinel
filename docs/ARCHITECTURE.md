@@ -26,13 +26,14 @@ packages/core/
   src/types.ts  config.ts
   src/sources/   morpho-rest.ts  morpho-gql.ts  pharos.ts  kyberswap.ts  http.ts (cache, retry, débit)
   src/normalize/ build-snapshot.ts ...
-  src/scoring/   index.ts  quality.ts  market.ts  vault.ts  curator.ts  context.ts  history.ts  invariant.ts  pt.ts  math.ts
+  src/scoring/   index.ts  quality.ts  market.ts  market-letter.ts  exits.ts  vault.ts  curator.ts  context.ts  history.ts  invariant.ts  pt.ts  math.ts
   src/cli/       fetch.ts  score.ts  calibrate.ts  record-fixtures.ts
   test/          *.test.ts  fixtures/ (réponses API réelles)
 apps/web/        Astro statique
 data/
   incidents.json       registre éditorial, une URL source par entrée au minimum
   suspensions.json     registre des retraits suspendus, tenu à la main, obligatoire (même vide)
+  exits.json           registre des sorties hors du marché local (rachat, pont), tenu à la main, obligatoire (même vide)
   history/prices/      {chainId}-{adresse}.json, versionné, complété à chaque run
   history/volumes/     {chainId}-{adresse}.json, volume 24 h quotidien, versionné
   cache/               ignoré par git
@@ -63,12 +64,12 @@ Isolé dans `morpho-gql.ts`, types générés par introspection (graphql-codegen
 - Datasets sans clé, quotidiens : `https://pharos.watch/datasets/{scores-latest,top-stablecoins,depeg-history}/latest.json` (dewsScore, dewsBand, pegScore, prix, depegs sur 90 jours)
 - Contrats par chaîne : repo https://github.com/TokenBrice/pharos-watch, `shared/data/stablecoins/coins/*.json` (`contracts[].chain`, `.address`)
 
-Détail de la note : avec la clé seulement, `GET /api/report-cards/v9` (une requête, ~10 Mo, cache 12 h) réduit à l'arrivée en `PharosInfo.breakdown` (piliers et poids, moyenne pondérée, plafond doux « headroom », multiplicateur de peg, ajustement de déploiement, bonus, plafonds, note finale) et `nrReasons`. Chaque étape est vérifiée à 0,01 près jusqu'à `arrondi(min(preCap, plafonds)) = score` ; fiche d'une autre publication que la note (lettre ou score différents), fiche non notée ou calcul qui ne retombe pas : `breakdown` null, raison dans la note de la source. Sans clé ou en erreur : `breakdown` null, le fetch continue. Registre `data/suspensions.json` : chargeur strict `sources/suspensions.ts`.
+Détail de la note : avec la clé seulement, `GET /api/report-cards/v9` (une requête, ~10 Mo, cache 12 h) réduit à l'arrivée en `PharosInfo.breakdown` (piliers et poids, moyenne pondérée, plafond doux « headroom », multiplicateur de peg, ajustement de déploiement, bonus, plafonds, note finale) et `nrReasons`. Chaque étape est vérifiée à 0,01 près jusqu'à `arrondi(min(preCap, plafonds)) = score` ; fiche d'une autre publication que la note (lettre ou score différents), fiche non notée ou calcul qui ne retombe pas : `breakdown` null, raison dans la note de la source. Sans clé ou en erreur : `breakdown` null, le fetch continue. Registre `data/suspensions.json` : chargeur strict `sources/suspensions.ts`. Registre `data/exits.json` : chargeur strict `sources/exits.ts`, mêmes règles ; un pont liste un contrat par chaîne, sur deux chaînes au moins. `pnpm score` avertit si une entrée ne correspond à aucun actif du snapshot, porte un autre symbole ou date de plus de 90 jours.
 Un depeg est actif si `endedAtISO` est null. Échelle Pharos différente de la nôtre (A+ dès 87) : on raisonne sur la **lettre**.
 Un stablecoin est un actif présent chez Pharos, ou tagué `stablecoin` ou `usd-pegged` par Morpho. Tagué mais absent de Pharos : « non couvert », logué et listé dans `uncoveredStablecoins`.
 
 ### KyberSwap (slippage)
-`https://aggregator-api.kyberswap.com/{ethereum|base}/api/v1/routes?tokenIn&tokenOut&amountIn`, sans clé, header `x-client-id: morphowatcher`. Pour chaque paire collatéral/prêt utilisée : une quote de référence (~1 000 $), puis 100 k$, 1 M$, 3 M$, 10 M$ et 50 M$, plafonnées au collatéral total du marché. Slippage = 1 − (prix obtenu / prix de référence). Fallback : dernière quote en cache de moins de 7 jours (`stale`), sinon `unavailable`. Le code 4009 (« amountIn is greater than max allowed ») signifie que la taille ne passe pas : `no_route` aussi. « Aucune route » est un résultat (`no_route`), pas une panne.
+`https://aggregator-api.kyberswap.com/{ethereum|base}/api/v1/routes?tokenIn&tokenOut&amountIn`, sans clé, header `x-client-id: morphowatcher`. Pour chaque paire collatéral/prêt utilisée : une quote de référence (~1 000 $), puis 100 k$, 1 M$, 3 M$, 10 M$ et 50 M$, plafonnées au collatéral total du marché. Slippage = 1 − (prix obtenu / prix de référence). Fallback : dernière quote en cache de moins de 7 jours (`stale`), sinon `unavailable`. Le code 4009 (« amountIn is greater than max allowed ») signifie que la taille ne passe pas : `no_route` aussi. Ces quotes donnent le coût de vente dans la lettre d'un marché. « Aucune route » est un résultat (`no_route`), pas une panne.
 
 ### CoinGecko (volume 24 h des collatéraux non stables), secours DexScreener
 `https://api.coingecko.com/api/v3/coins/list?include_platform=true` (adresse + chaîne → id, plateformes `ethereum` et `base`), puis `/coins/markets?vs_currency=usd&per_page=250&ids=…` (`total_volume`, mondial, CEX et DEX). Sans clé, deux appels par run. Actif absent de CoinGecko : `https://api.dexscreener.com/tokens/v1/{ethereum|base}/{30 adresses max}`, somme des `volume.h24` des paires où il est `baseToken` (DEX seulement).
@@ -143,6 +144,20 @@ export interface Incident {
   sources: { url: string; publisher: string; quote: string }[];
 }
 
+/**
+ * Registre des sorties hors du marché local, data/exits.json, tenu à la main : rachat par l'émetteur, ou pont vers une autre chaîne.
+ * Jamais déduit d'un symbole. N'agit que sur la composante « risque de bad debt » d'un marché. Textes en anglais.
+ */
+export interface ExitEntry {
+  id: string; kind: 'redemption' | 'bridge';
+  assets: { chainId: number; address: string; symbol: string }[]; // adresses en minuscules ; pont : les contrats d'un même actif, un par chaîne
+  access: 'open' | 'restricted';                 // restricted : réservé à des détenteurs agréés
+  delayDays: number | null; feeShare: number | null; // null : inconnu, la sortie n'est pas utilisée
+  dailyLimitUsd: number | null;                  // null : aucune limite connue
+  checkedAt: string; summary: string;            // checkedAt AAAA-MM-JJ
+  sources: { title: string; url: string; date: string }[];
+}
+
 export type Quality = 'high' | 'middle' | 'low' | 'ungraded';
 export type Letter = 'A' | 'B' | 'C' | 'D' | 'E';
 export type Shares = Record<Quality, number>;
@@ -153,9 +168,37 @@ export interface Check {
   reason: string;
   value: number | null;                          // mesure : actif stable = score de stabilité ; autre = profondeur (0-100) ; perte = fraction ; oracle = null
 }
+/** Une composante de la lettre d'un marché. `value` : mesure de la vérification d'origine, s'il y en a une. */
+export interface Component { letter: Letter | null; value: number | null; reason: string } // null : Ungraded
+/** Sortie retenue pour vendre le collatéral : la meilleure des sorties disponibles. `recovery` se recalcule depuis `fall` et `cost`. */
+export interface MarketExit {
+  kind: 'local' | 'bridge' | 'redemption';
+  id: string | null;                             // entrée de data/exits.json ; null : vente locale
+  chainId: number | null;                        // chaîne de la vente ; null : rachat
+  access: 'open' | 'restricted';
+  delayDays: number;
+  fallDays: number; fall: number;                // fenêtre (délai compris) et pire baisse sur cette fenêtre
+  cost: number;                                  // frais de l'entrée + coût de vente ; vente locale : saleCost
+}
+export interface MarketComponents {
+  badDebt: Component & {                         // value = recovery
+    lltv: number;
+    fall1d: number | null;                       // pire baisse sur 1 jour du ratio collatéral/prêt, 365 jours, sans exception pour une même devise
+    saleSizeUsd: number | null;                  // taille d'une des ventes de la liquidation, après fall1d
+    saleCost: number | null;                     // vente locale : fraction perdue à la vente ; 1 : vente impossible ; null : aucune cotation
+    recovery: number | null;                     // part récupérée d'un prêt à la LLTV ; plus de 1 : marge restante
+    exit: MarketExit | null;                     // sortie retenue ; null : aucune n'est mesurable, donc recovery null
+  };
+  collateral: Component & { measure: 'stability' | 'depth' | 'registry' }; // registry : défaut, suspension ou avertissement Morpho
+  oracle: Component;
+  loan: Component;                               // actif prêté
+}
 /** Évaluation d'un marché, une seule fois, indépendante du vault. */
 export interface MarketRating {
-  quality: Quality;                              // une vérification low suffit pour low ; sinon ungraded s'il en manque une ; sinon la pire
+  letter: Letter | null;                         // la pire des quatre composantes ; null : Ungraded ; sans effet sur les vaults
+  components: MarketComponents;
+  quality: Quality;                              // une vérification low suffit pour low ; sinon ungraded s'il en manque une ; sinon la pire ; sans la monnaie
+  currency: Check;                               // actif prêté : même règle que la monnaie d'un vault ; compte dans `letter`, pas dans `quality`
   checks: { asset: Check; crashLoss: Check; oracle: Check };
   worstFall: number | null;                      // pire baisse sur 7 jours du ratio collatéral/prêt, 365 jours ; null si non mesurée
 }
@@ -202,7 +245,7 @@ export interface ScoreOutput {
 
 ## Scoring
 
-Le site répond à une question : à quel point ce vault est-il risqué, vu la qualité de ce contre quoi il prête ? Ni le rendement ni la liquidité n'entrent dans la note. Les seuils sont dans `config.ts` ; les valeurs ci-dessous sont celles de la version 2026-12-27.3.
+Le site répond à une question : à quel point ce vault est-il risqué, vu la qualité de ce contre quoi il prête ? Ni le rendement ni la liquidité n'entrent dans la note. Les seuils sont dans `config.ts` ; les valeurs ci-dessous sont celles de la version 2026-12-30.1. Chaque marché reçoit aussi sa propre lettre, sans effet sur celle des vaults.
 
 ### Qualités
 
@@ -214,6 +257,29 @@ Le site répond à une question : à quel point ce vault est-il risqué, vu la q
    Profondeur = 50 % `100 × log(V / 100 k$) / log(100 M$ / 100 k$)` (bornée à 0-100) + 50 % `100 × 0,5^((R / 30)^0,5)`, V le volume 24 h, R les dépôts en collatéral de toutes les chaînes divisés par V.
 2. **Perte en cas de krach.** La pire baisse sur 7 jours du ratio collatéral/prêt des 365 derniers jours est appliquée aux emprunteurs d'aujourd'hui (histogramme de LTV, bonus de liquidation compris, aucune liquidation entre-temps). On garde le maximum entre cette perte et la bad debt non réalisée, rapportées à l'offre : moins de 2 % `high`, moins de 10 % `middle`, sinon `low`. Bad debt sous 1 $ ignorée. Paire de même devise : bad debt seule. Aucune dette : 0. Moins de 60 jours de prix, positions ou bad debt absentes : `ungraded`, sauf si la partie mesurée est déjà `low`.
 3. **Oracle.** `unrecognized_oracle` ou `incorrect_oracle_configuration` : `low`. Type `Unknown` ou `CustomOracle` : `middle`. Type null : `ungraded`. Sinon `high`. Avertissements indisponibles : dit dans la raison.
+
+### Lettre d'un marché (`market-letter.ts`)
+
+Note le marché seul, pour ses prêteurs. **La pire de quatre composantes**, publiées dans `MarketRating.components`. Un E mesuré donne E même si une autre composante manque ; sinon une composante manquante donne `ungraded`. La note des vaults ne l'utilise pas : elle part de `quality` et `checks`, inchangés.
+
+1. **Risque de bad debt.** Un emprunteur est à la LLTV et la pire baisse d'un jour de l'année se reproduit : quelle part du prêt est récupérée ?
+   `part = (1 − baisse) / LLTV × min(1 / bonus de liquidation, 1 − coût de vente)`
+   - Baisse : ratio collatéral/prêt sur 1 jour, 365 jours, mêmes nettoyage et minimum de 60 jours que la vérification 2, sans exemption pour une même devise.
+   - Taille d'une vente : max(dette liquidable après la baisse, 10 % de la dette) / 10. Dette liquidable : tranches d'histogramme à `LLTV × (1 − baisse)` ou plus.
+   - Coût : slippage de `exitQuotes`, interpolé depuis (0, 0), négatif ramené à 0. Au-delà de la plus grande taille cotée : vente impossible (coût 1, part 0) si une taille supérieure est `no_route`, sinon dernier coût connu. Aucune cotation : composante manquante, jamais E. Aucune dette : coût 0.
+   - Lettres : 100 % A, 90 % B, 85 % C, 75 % D, sinon E (bornes incluses).
+   - Puis la vérification 2 (positions actuelles et bad debt existante) : `middle` limite à C, `low` donne E, `ungraded` rend la composante manquante.
+   - Sortie : le coût ci-dessus est celui de la vente locale. Une entrée de `data/exits.json` ajoute une autre sortie (`exits.ts`), avec la baisse sur `1 + délai` jours (arrondi au jour supérieur) :
+     - pont : frais + coût d'une vente de même taille sur l'autre chaîne, lu dans les marchés du même actif dont le prêt a la même devise (ou est le même actif, relié par une entrée de pont). Le moins cher est retenu. Il faut une cotation de cette taille ou plus, sinon la sortie est indisponible ;
+     - rachat : frais seuls. Jamais pour un collatéral suspendu.
+   - Indisponible aussi : délai ou frais inconnus, délai de plus de 7 jours, montant à sortir (taille × 10) au-dessus de `limite par jour × (1 + délai)`, frais et coût de 100 % ou plus.
+   - Accès restreint : lettre C au mieux. La sortie retenue a la meilleure lettre, puis la meilleure part récupérée ; à égalité, la vente locale. Une sortie ne dégrade donc jamais une composante mesurée ; si la vente locale n'est pas cotée, elle la rend mesurable. Elle est publiée dans `badDebt.exit`.
+2. **Qualité du collatéral.** Défaut, suspension ou avertissement Morpho : E. Stablecoin : `high` A, `middle` C, `low` E. Autre actif, par profondeur : `high` A, `middle` B, `low` C, car le coût de vente compte déjà dans la première composante.
+3. **Oracle** et 4. **actif prêté** (`currency`) : `high` A, `middle` C, `low` E.
+
+Les mesures (`fall1d`, `saleSizeUsd`, `saleCost` pour la vente locale, `exit` et `recovery` pour la sortie retenue) sont publiées ; l'invariant recalcule la part récupérée et toutes les lettres. Seuils et plafonds : `config.market`.
+
+Limites : seuils choisis, non calibrés ; une année calme flatte un actif ; les prix quotidiens ignorent les chutes en séance ; une sortie absente du registre est ignorée ; la taille d'une vente vient de la baisse sur 1 jour, même quand la sortie prend plus longtemps ; une limite par jour est supposée entièrement disponible pour ce marché ; le rachat est supposé se faire à la valeur de l'oracle ; un délai plus long relève aussi le montant permis par la limite.
 
 ### Monnaie du vault
 
@@ -259,6 +325,19 @@ Effets de seuil ; seuils et poids choisis, non calibrés sur des pertes ; une le
 
 - Statique, en anglais, lisible sans JavaScript. Style inspiré des pages publiques de Morpho, feuille de style écrite ici, polices système. « Independent project, not affiliated with Morpho » est dans l'en-tête de chaque page.
 - Une information n'apparaît qu'une fois par page. Fiche vault : lettre et radar des trois axes, puis marchés groupés Low, Middle, Ungraded, High, chacun avec sa raison, dépliable ; explications secondaires dans une infobulle native (`popover`).
-- Filtres et tri des listes dans l'URL (`src/scripts/list.ts`).
+- Filtres et tri des listes dans l'URL (`src/scripts/list-core.ts` ; `list.ts` pour une ligne par élément, `pairs.ts` pour les marchés).
+- Liste `/markets/` : une ligne par paire collatéral / actif prêté (« cbBTC / USDC »), toutes chaînes et tous seuils confondus, par dépôts décroissants ; elle se déplie sur ses marchés, ou ouvre directement le marché s'il est seul. Un actif est le même d'une chaîne à l'autre s'il a le même id CoinGecko ou le même id Pharos, jamais sur son symbole (`groupPairs`, `src/lib/market.ts`). Seules exceptions, listées par adresse dans `SAME_ASSET` : WETH et wstETH, dont les id CoinGecko diffèrent sur Base. Deux paires d'actifs distincts mais de mêmes symboles sont distinguées par le logo de leur chaîne. Une paire n'a pas de note propre : sa ligne montre les lettres de ses marchés. Les filtres portent sur les marchés ; lettres, seuils et totaux suivent les marchés retenus. Un total incomplet s'affiche « At least ».
+- Marchés : une page par marché qui a un collatéral, `/markets/{chaîne}/{marketId}/` (lettre, quatre composantes avec leurs raisons, vaults notés qui y prêtent). Dans une fiche vault, un marché ouvert montre les vérifications High, Middle, Low, car la note des vaults les utilise encore.
 - Le nom de la source des notes de stabilité n'apparaît que sous `/collateral/` (`scripts/check-names.mjs`).
 - Logos : `@web3icons/core`, version figée, servis par le site sous `/logos/`. Un token reçoit un logo par son adresse, jamais par son symbole (`src/lib/logos.ts`) ; sans logo, son symbole en texte.
+- Thème clair ou sombre selon le système (`prefers-color-scheme`), sans réglage dans le site.
+
+### Connexion d'un wallet
+
+Lecture seule. Le bouton de l'en-tête (`src/scripts/wallet.ts`) découvre les wallets par EIP-6963, avec `window.ethereum` en secours, et ne demande que l'adresse (`eth_requestAccounts`) : jamais de signature, de transaction ni de changement de chaîne. « Disconnect wallet » efface l'adresse et tente `wallet_revokePermissions`.
+
+- Aucun backend. L'adresse reste dans le navigateur (`localStorage`, clé `mw-wallet`, avec le `rdns` du wallet) et n'est envoyée qu'à `api.morpho.org`.
+- La page `/positions/` (`src/scripts/positions.ts`) lit en direct, avec pagination, `/v0/vaults-v1/users/{adresse}/positions`, `/v0/vaults-v2/users/{adresse}/positions` et `/v0/blue/users/{adresse}/positions`. Au moindre échec, la page affiche une erreur, jamais un portefeuille partiel.
+- Prêts directs : seules les lignes avec `supply_shares > 0` comptent ; un emprunt ou un collatéral n'est pas un dépôt. Montant = `supply_shares × (total_supply_assets + 1) / (total_supply_shares + 1 000 000)`, arrondi vers le bas, avec les totaux lus dans `/v0/blue/markets/{chaîne}:{marketId}/state` pour les seuls marchés notés détenus (4 requêtes à la fois, 100 marchés au plus, erreur au-delà).
+- Les notes et les prix sont ceux du build : la page contient une ligne par vault et par marché noté dans des `<template>`, le navigateur ne garde que les lignes détenues. Un actif sans prix est affiché en quantité de tokens. Les vaults et marchés détenus mais non notés sont seulement comptés, ensemble ; un dépôt dont le montant est nul est ignoré.
+- Logique pure et testée : `src/lib/positions.ts`, sans dépendance à Node.

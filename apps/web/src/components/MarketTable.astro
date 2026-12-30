@@ -1,0 +1,24 @@
+---
+// Rated markets as ready-made rows for the positions page: the deposit is filled in the browser (scripts/positions.ts).
+import { loadData } from '../lib/data.ts';
+import { fmtPct } from '../lib/format.ts';
+import { ratedMarkets } from '../lib/market.ts';
+import { liveAttrs } from '../lib/positions.ts';
+import Grade from './Grade.astro';
+import MarketName from './MarketName.astro';
+import ND from './ND.astro';
+const d = loadData();
+---
+<table class="rows blocks">
+  <thead><tr><th scope="col">Rating</th><th scope="col">Market</th><th scope="col" class="num">Liquidation threshold</th><th scope="col" class="num">Deposit</th></tr></thead>
+  <tbody>
+    {ratedMarkets(d).map((m) => (
+      <tr {...liveAttrs(m.key, d.asset(m.loan))}>
+        <td><Grade letter={d.rating(m.key)!.letter} /></td>
+        <td><MarketName market={m} /></td>
+        <td class="num" data-l="Liquidation threshold">{fmtPct(m.lltv, 1)}</td>
+        <td class="num go" data-l="Deposit"><ND /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>

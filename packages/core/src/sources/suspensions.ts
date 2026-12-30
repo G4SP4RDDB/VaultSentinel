@@ -7,28 +7,15 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { Snapshot, Suspension } from '../types.js';
 import { CHAINS, DATA_DIR } from './config.js';
+import { isoDay, SourceSchema, text } from './registry-schema.js';
 
 export const SUSPENSIONS_PATH = path.join(DATA_DIR, 'suspensions.json');
-
-const isoDay = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD')
-  .refine((d) => {
-    const t = Date.parse(`${d}T00:00:00Z`);
-    return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === d;
-  }, 'not a calendar date');
-const text = z.string().trim().min(1);
 
 const AssetSchema = z.strictObject({
   chainId: z.number().int().refine((c) => (CHAINS as readonly number[]).includes(c), `chainId must be one of ${CHAINS.join(', ')}`),
   address: z.string().regex(/^0x[0-9a-f]{40}$/, 'lowercase 0x address expected'),
   symbol: text,
   relation: z.enum(['direct', 'wrapper', 'pt']),
-});
-const SourceSchema = z.strictObject({
-  title: text,
-  url: z.url({ protocol: /^https$/ }),
-  date: isoDay,
 });
 const EntrySchema = z
   .strictObject({

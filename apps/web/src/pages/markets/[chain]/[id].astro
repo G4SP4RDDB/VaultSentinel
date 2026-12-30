@@ -1,0 +1,51 @@
+---
+// One market: its letter, the four components that give it, and the rated vaults that lend in it.
+import type { Key } from '@morphowatcher/core/types.ts';
+import Base from '../../../layouts/Base.astro';
+import Grade from '../../../components/Grade.astro';
+import Logo from '../../../components/Logo.astro';
+import MarketComponents from '../../../components/MarketComponents.astro';
+import MarketFacts from '../../../components/MarketFacts.astro';
+import SuspensionNote from '../../../components/SuspensionNote.astro';
+import Tip from '../../../components/Tip.astro';
+import VaultTable from '../../../components/VaultTable.astro';
+import { collateralPath } from '../../../lib/collateral.ts';
+import { loadData } from '../../../lib/data.ts';
+import { letterText } from '../../../lib/grade.ts';
+import { chainName, href, morphoMarketUrl } from '../../../lib/links.ts';
+import { marketName, ratedMarkets, vaultsIn } from '../../../lib/market.ts';
+
+export function getStaticPaths() {
+  return ratedMarkets(loadData()).map((m) => ({ params: { chain: String(m.chainId), id: m.marketId.toLowerCase() }, props: { key: m.key } }));
+}
+const { key } = Astro.props as { key: Key };
+const d = loadData();
+const m = d.market(key)!;
+const rating = d.rating(key)!;
+const name = marketName(d, m);
+const url = morphoMarketUrl(m.chainId, m.marketId);
+const suspension = d.suspensionOf(m.collateral);
+const vaults = vaultsIn(d, new Set([key]));
+---
+<Base title={name} current="markets" description={`Risk rating of the Morpho market ${name} on ${chainName(m.chainId)}: ${letterText(rating.letter)}.`}>
+  <h1>{name}</h1>
+  <p class="name"><Logo chain={m.chainId} /><a href={href(collateralPath(m.collateral!))}>View {d.asset(m.collateral)?.symbol ?? 'collateral'}</a>{url && <a href={url} rel="noopener noreferrer">View on Morpho</a>}</p>
+  <div class="verdict">
+    <Grade letter={rating.letter} size="lg" />
+    <div>
+      {rating.letter === null ? <p>No rating can be assigned because at least one component cannot be assessed.</p>
+        : <p><Tip id="how" label="Rating calculation">The rating is the lowest of the four letters below.</Tip></p>}
+      <MarketFacts market={m} hideLimit />
+    </div>
+  </div>
+  <section>
+    <h2>Rating components</h2>
+    <div class="panel pad"><MarketComponents rating={rating} />{suspension && <SuspensionNote entry={suspension} />}</div>
+  </section>
+  {vaults.length > 0 && (
+    <section>
+      <h2>Vaults lending in this market</h2>
+      <div class="panel"><VaultTable amount="Lent" rows={vaults} /></div>
+    </section>
+  )}
+</Base>

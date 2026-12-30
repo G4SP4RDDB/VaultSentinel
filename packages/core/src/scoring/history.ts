@@ -86,14 +86,14 @@ export function ratioSeries(ctx: Ctx, c: AssetData, l: AssetData): { day: number
   return [...out.entries()].sort((a, b) => a[0] - b[0]).map(([day, r]) => ({ day, r }));
 }
 
-/** Pire baisse du ratio sur `windowDays` jours au plus ; null si l'historique est trop court. */
-export function worstFall(ctx: Ctx, series: { day: number; r: number }[]): number | null {
-  const { minPoints, windowDays } = ctx.cfg.crashLoss;
+/** Pire baisse du ratio sur `days` jours au plus ; null si l'historique est trop court. */
+export function worstFall(ctx: Ctx, series: { day: number; r: number }[], days: number): number | null {
+  const { minPoints } = ctx.cfg.crashLoss;
   if (series.length < minPoints.value) return null;
   let worst = 0;
   let pairs = 0;
   for (let i = 0; i < series.length; i++) {
-    for (let j = i + 1; j < series.length && series[j]!.day - series[i]!.day <= windowDays.value; j++) {
+    for (let j = i + 1; j < series.length && series[j]!.day - series[i]!.day <= days; j++) {
       pairs++;
       worst = Math.max(worst, 1 - series[j]!.r / series[i]!.r);
     }

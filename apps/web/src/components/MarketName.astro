@@ -1,0 +1,13 @@
+---
+// Name of a market, linked to its page, with the logos of its chain and tokens (their symbols are already in the name).
+import type { MarketData } from '@morphowatcher/core/types.ts';
+import { loadData } from '../lib/data.ts';
+import { href, marketPath } from '../lib/links.ts';
+import { tokenLogo } from '../lib/logos.ts';
+import { marketName } from '../lib/market.ts';
+import Logo from './Logo.astro';
+interface Props { market: MarketData }
+const { market: m } = Astro.props;
+const tokens = [m.collateral, m.loan].filter((k) => k !== null && tokenLogo(k) !== null) as string[];
+---
+<span class="name"><a class="row-link" href={href(marketPath(m.key))}>{marketName(loadData(), m)}</a><Logo chain={m.chainId} />{tokens.map((k) => <Logo token={k} />)}</span>

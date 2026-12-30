@@ -112,6 +112,20 @@ export interface Suspension {
   assets: SuspensionAsset[]; sources: SuspensionSource[];
 }
 
+/**
+ * Registre des sorties hors du marché local, data/exits.json, tenu à la main : rachat par l'émetteur, ou pont vers une autre chaîne.
+ * Jamais déduit d'un symbole. N'agit que sur la composante « risque de bad debt » d'un marché. Textes en anglais.
+ */
+export interface ExitEntry {
+  id: string; kind: 'redemption' | 'bridge';
+  assets: { chainId: number; address: string; symbol: string }[]; // adresses en minuscules ; pont : les contrats d'un même actif, un par chaîne
+  access: 'open' | 'restricted';                 // restricted : réservé à des détenteurs agréés
+  delayDays: number | null; feeShare: number | null; // null : inconnu, la sortie n'est pas utilisée
+  dailyLimitUsd: number | null;                  // null : aucune limite connue
+  checkedAt: string; summary: string;            // checkedAt AAAA-MM-JJ
+  sources: { title: string; url: string; date: string }[];
+}
+
 /** Qualité d'une vérification, d'un marché. `ungraded` : une donnée manque ; ce n'est ni `low` ni 0. */
 export type Quality = 'high' | 'middle' | 'low' | 'ungraded';
 export type Letter = 'A' | 'B' | 'C' | 'D' | 'E';
@@ -123,9 +137,37 @@ export interface Check {
   reason: string;
   value: number | null;                          // mesure : actif stable = score de stabilité ; autre = profondeur (0-100) ; perte = fraction ; oracle = null
 }
+/** Une composante de la lettre d'un marché. `value` : mesure de la vérification d'origine, s'il y en a une. */
+export interface Component { letter: Letter | null; value: number | null; reason: string } // null : Ungraded
+/** Sortie retenue pour vendre le collatéral : la meilleure des sorties disponibles. `recovery` se recalcule depuis `fall` et `cost`. */
+export interface MarketExit {
+  kind: 'local' | 'bridge' | 'redemption';
+  id: string | null;                             // entrée de data/exits.json ; null : vente locale
+  chainId: number | null;                        // chaîne de la vente ; null : rachat
+  access: 'open' | 'restricted';
+  delayDays: number;
+  fallDays: number; fall: number;                // fenêtre (délai compris) et pire baisse sur cette fenêtre
+  cost: number;                                  // frais de l'entrée + coût de vente ; vente locale : saleCost
+}
+export interface MarketComponents {
+  badDebt: Component & {                         // value = recovery
+    lltv: number;
+    fall1d: number | null;                       // pire baisse sur 1 jour du ratio collatéral/prêt, 365 jours, sans exception pour une même devise
+    saleSizeUsd: number | null;                  // taille d'une des ventes de la liquidation, après fall1d
+    saleCost: number | null;                     // vente locale : fraction perdue à la vente ; 1 : vente impossible ; null : aucune cotation
+    recovery: number | null;                     // part récupérée d'un prêt à la LLTV ; plus de 1 : marge restante
+    exit: MarketExit | null;                     // sortie retenue ; null : aucune n'est mesurable, donc recovery null
+  };
+  collateral: Component & { measure: 'stability' | 'depth' | 'registry' }; // registry : défaut, suspension ou avertissement Morpho
+  oracle: Component;
+  loan: Component;                               // actif prêté
+}
 /** Évaluation d'un marché, une seule fois, indépendante du vault. */
 export interface MarketRating {
-  quality: Quality;                              // une vérification low suffit pour low ; sinon ungraded s'il en manque une ; sinon la pire
+  letter: Letter | null;                         // la pire des quatre composantes ; null : Ungraded ; sans effet sur les vaults
+  components: MarketComponents;
+  quality: Quality;                              // une vérification low suffit pour low ; sinon ungraded s'il en manque une ; sinon la pire ; sans la monnaie
+  currency: Check;                               // actif prêté : même règle que la monnaie d'un vault ; compte dans `letter`, pas dans `quality`
   checks: { asset: Check; crashLoss: Check; oracle: Check };
   worstFall: number | null;                      // pire baisse sur 7 jours du ratio collatéral/prêt, 365 jours ; null si non mesurée
 }

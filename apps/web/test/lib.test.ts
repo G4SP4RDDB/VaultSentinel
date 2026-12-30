@@ -1,15 +1,16 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { config } from '@morphowatcher/core/config.ts';
-import type { Letter, Quality, Shares, VaultScore } from '@morphowatcher/core/types.ts';
+import type { Letter, MarketData, Quality, Shares, VaultScore } from '@morphowatcher/core/types.ts';
 import { fmtPct, fmtShare, fmtUsd } from '../src/lib/format.ts';
 import { explorerToken, morphoVaultUrl, safeUrl, slug } from '../src/lib/links.ts';
 import { chainLogo, LOGO_FILES, tokenLogo } from '../src/lib/logos.ts';
 import { letterText } from '../src/lib/grade.ts';
 import { neutral, sourceLink } from '../src/lib/registry.ts';
 import { byQuality, effectiveWeights, letterReason, limitedLetter, note, type ExposureRow } from '../src/lib/vault.ts';
+import { groupPairs, limitsText, searchText, searchWords, summarize, totalText } from '../src/lib/market.ts';
 import { DataError, loadData } from '../src/lib/data.ts';
 import { fmtUnit } from '../src/lib/methodology.ts';
 
@@ -134,9 +135,41 @@ describe('data', () => {
     writeFileSync(path.join(dir, 'snapshot.json'), JSON.stringify({ ...snap, dataAsOf: 'not a date' }));
     expect(() => loadData()).toThrow(/dataAsOf/);
   });
+  it('asks for a new score when the markets have no letter', () => {
+    const real = path.resolve('../../data');
+    if (!existsSync(path.join(real, 'scores.json'))) return;
+    const dir = mkdtempSync(path.join(tmpdir(), 'mw-'));
+    for (const f of ['snapshot.json', 'incidents.json', 'suspensions.json', 'exits.json']) copyFileSync(path.join(real, f), path.join(dir, f));
+    const scores = JSON.parse(readFileSync(path.join(real, 'scores.json'), 'utf8'));
+    for (const m of Object.values<Record<string, unknown>>(scores.markets)) delete m['letter'];
+    writeFileSync(path.join(dir, 'scores.json'), JSON.stringify(scores));
+    process.env['MW_DATA_DIR'] = dir;
+    expect(() => loadData()).toThrow(/no letter for market .* run "pnpm score" again/);
+  });
+  it('requires the registry of redemptions and bridges, consistent with the scores', () => {
+    const real = path.resolve('../../data');
+    if (!existsSync(path.join(real, 'scores.json'))) return;
+    const dir = mkdtempSync(path.join(tmpdir(), 'mw-'));
+    for (const f of ['snapshot.json', 'incidents.json', 'suspensions.json']) copyFileSync(path.join(real, f), path.join(dir, f));
+    const scores = JSON.parse(readFileSync(path.join(real, 'scores.json'), 'utf8')) as ScoreOutput;
+    const b = Object.values(scores.markets).map((m) => m.components.badDebt).find((x) => x.letter === 'A' && x.exit!.cost > 0)!;
+    b.exit = { ...b.exit!, kind: 'redemption', id: 'synthetic', chainId: null, cost: 0 };
+    b.saleCost = 1;
+    b.recovery = recoveryOf(config, b.lltv, b.exit.fall, 0);
+    b.value = b.recovery;
+    writeFileSync(path.join(dir, 'scores.json'), JSON.stringify(scores));
+    process.env['MW_DATA_DIR'] = dir;
+    expect(() => loadData()).toThrow(/exits\.json/);
+    writeFileSync(path.join(dir, 'exits.json'), '[]');
+    expect(() => loadData()).toThrow(/exit synthetic does not match exits\.json/);
+    writeFileSync(path.join(dir, 'exits.json'), '[{"id":"synthetic","kind":"redemption","sources":[]}]');
+    expect(() => loadData()).toThrow(/invalid entry/);
+  });
 });
 
-import type { AssetData } from '@morphowatcher/core/types.ts';
+import type { AssetData, MarketComponents, ScoreOutput } from '@morphowatcher/core/types.ts';
+import { recoveryOf } from '@morphowatcher/core/scoring/market-letter.ts';
+import { costLabel, exitText } from '../src/lib/exit.ts';
 import { collateralType, depthParts, stabilityPageUrl } from '../src/lib/collateral.ts';
 describe('collateral', () => {
   const asset = (x: Partial<AssetData>): AssetData => ({ key: '1:0x', chainId: 1, address: '0x', symbol: '', name: '', decimals: 18, tags: [], priceUsd: null, priceHistory: [], isStablecoin: false, pharos: null, volume: null, collateralTotalUsd: null, ...x });
@@ -205,5 +238,60 @@ describe('collateral page', () => {
     expect(stabilityRows(withPh(46, null))).toBeNull();
     expect(stabilityRows(withPh(47, bd()))).toBeNull();
     expect(stabilityRows(withPh(46, bd({ weightedMean: 70 })))).toBeNull();
+  });
+});
+
+describe('market pairs', () => {
+  const market = (key: string, collateral: string, loan = '1:usd') => ({ key, collateral, loan }) as MarketData;
+  // [CoinGecko id, stability source id]; every asset has the same symbol.
+  const ids: Record<string, [string | null, string | null]> = {
+    '1:btc': ['btc', null], '2:btc': ['btc', null], '1:usd': ['usd', 'usd-s'], '2:usd': [null, 'usd-s'], '1:fake': ['fake', null], '1:none': [null, null], '2:none': [null, null],
+    '1:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2': ['weth', null], '8453:0x4200000000000000000000000000000000000006': ['weth-base', null],
+    '1:0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0': ['wsteth', null], '8453:0xc1cba3fcea344f92d9239c08c0568f6f2f0ee452': ['wsteth-base', null],
+  };
+  const asset = (k: string) => ({ symbol: 'SAME', volume: { id: ids[k]![0] }, pharos: ids[k]![1] === null ? null : { id: ids[k]![1] } }) as AssetData;
+  const group = (...ms: MarketData[]) => groupPairs(ms, asset).map((g) => g.map((m) => m.key));
+
+  it('groups a pair across chains, in the order given, apart from the other loan assets', () => {
+    expect(group(market('a', '2:btc', '2:usd'), market('b', '1:fake'), market('c', '1:btc'), market('d', '1:btc', '1:none'))).toEqual([['a', 'c'], ['b'], ['d']]);
+    expect(group(market('a', '1:btc', '1:usd'), market('b', '1:usd', '1:btc'))).toEqual([['a'], ['b']]);
+  });
+  it('merges WETH and wstETH across chains, on both sides of the pair, each with itself only', () => {
+    const [weth, wethBase, wsteth, wstethBase] = Object.keys(ids).slice(-4) as [string, string, string, string];
+    expect(group(market('a', wethBase), market('b', wstethBase), market('c', weth), market('d', wsteth))).toEqual([['a', 'c'], ['b', 'd']]);
+    expect(group(market('a', wstethBase, wethBase), market('b', wsteth, weth), market('c', '1:btc', weth), market('d', '2:btc', wethBase))).toEqual([['a', 'b'], ['c', 'd']]);
+  });
+  it('never merges two assets that only share a symbol, on either side', () => {
+    expect(group(market('a', '1:btc'), market('b', '1:fake'))).toEqual([['a'], ['b']]);
+    expect(group(market('a', '1:none'), market('b', '2:none'))).toEqual([['a'], ['b']]);
+    expect(group(market('a', '1:btc', '1:none'), market('b', '2:btc', '2:none'))).toEqual([['a'], ['b']]);
+  });
+  it('summarizes the markets, without hiding a missing amount', () => {
+    const s = summarize([{ letter: null, limit: 0.86, borrowed: null, deposits: 2e6 }, { letter: 'B', limit: 0.625, borrowed: null, deposits: null }, { letter: 'A', limit: 0.86, borrowed: null, deposits: 1e6 }]);
+    expect(s.letters).toEqual(['A', 'B', null]);
+    expect(limitsText(s.limits)).toBe('62.5% to 86.0%');
+    expect(totalText(s.borrowed)).toBeNull();
+    expect(totalText(s.deposits)).toBe('At least $3M');
+    expect(limitsText([0.86, 0.86])).toBe('86.0%');
+  });
+  it('reads "cbBTC / USDC", "cbbtc/usdc" and "cbbtc usdc"', () => {
+    const text = searchText('cbBTC / USDC Coinbase');
+    for (const q of ['cbBTC / USDC', 'cbbtc/usdc', 'cbbtc usdc', '']) expect(searchWords(q).every((w) => text.includes(w))).toBe(true);
+    expect(searchWords('usdc/cbbtc').every((w) => text.includes(w))).toBe(false);
+  });
+});
+
+describe('exit of a market', () => {
+  const b = (exit: object, over: object = {}) => ({ recovery: 1.02, saleCost: 0.5, saleSizeUsd: 2e6, exit: { kind: 'redemption', id: 'x', chainId: null, access: 'open', delayDays: 0, fallDays: 1, fall: 0, cost: 0, ...exit }, ...over }) as MarketComponents['badDebt'];
+  it('says where and how fast the collateral is sold', () => {
+    expect(exitText(b({ kind: 'local', id: null, chainId: 1 }))).toBeNull();
+    expect(exitText(b({ kind: 'bridge', chainId: 1 }))).toBe('The collateral is assumed to be sold on Ethereum, where it is more liquid.');
+    expect(exitText(b({ kind: 'bridge', chainId: 1, delayDays: 0.5 }, { saleCost: null }))).toBe('The collateral is assumed to be moved to Ethereum within 1 day and sold there.');
+    expect(exitText(b({}))).toBe('The collateral is assumed to be redeemed with its issuer.');
+    expect(exitText(b({ access: 'restricted', delayDays: 3 }))).toBe('The collateral is assumed to be redeemed with its issuer within 3 days. Redemption is restricted to approved holders, which limits the letter to C.');
+    expect(exitText(b({ access: 'restricted' }, { recovery: 0.8 }))).toMatch(/approved holders\.$/);
+  });
+  it('labels the cost', () => {
+    expect([costLabel(b({ kind: 'local' })), costLabel(b({ kind: 'bridge' })), costLabel(b({}))]).toEqual(['Cost of selling $2M', 'Cost of moving and selling $2M', 'Redemption fee']);
   });
 });

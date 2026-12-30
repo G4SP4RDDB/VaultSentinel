@@ -3,11 +3,12 @@ import '../styles/global.css';
 import { loadData } from '../lib/data.ts';
 import { fmtDate } from '../lib/format.ts';
 import { href } from '../lib/links.ts';
-interface Props { title: string; description?: string; current?: 'vaults' | 'curators' | 'collateral' | 'methodology' | 'dependencies' | null }
+interface Props { title: string; description?: string; current?: 'vaults' | 'markets' | 'curators' | 'collateral' | 'methodology' | 'dependencies' | 'positions' | null }
 const { title, description = 'Risk ratings from A to E for Morpho vaults on Ethereum and Base, based on collateral quality, curator and oracle.', current = null } = Astro.props;
 const d = loadData();
 const nav = [
   { id: 'vaults', label: 'Vaults', path: '' },
+  { id: 'markets', label: 'Markets', path: 'markets/' },
   { id: 'curators', label: 'Curators', path: 'curators/' },
   { id: 'collateral', label: 'Collateral', path: 'collateral/' },
   { id: 'dependencies', label: 'Dependencies', path: 'dependencies/' },
@@ -25,9 +26,6 @@ const pageTitle = title === 'MorphoWatcher' ? title : `${title} - MorphoWatcher`
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{pageTitle}</title>
     <link rel="icon" href={href('favicon.svg')} type="image/svg+xml" />
-    <script is:inline>
-      try { var t = localStorage.getItem('mw-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
-    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to main content</a>
@@ -38,7 +36,22 @@ const pageTitle = title === 'MorphoWatcher' ? title : `${title} - MorphoWatcher`
           {nav.map((n) => <li><a href={href(n.path)} aria-current={current === n.id ? 'page' : undefined}>{n.label}</a></li>)}
         </ul>
       </nav>
-      <button type="button" id="theme-btn" hidden>Use dark theme</button>
+      <div class="wallet">
+        <button type="button" id="wallet-btn" popovertarget="wallet-pop" hidden>Connect wallet</button>
+        <a id="wallet-link" href={href('positions/')} title="Your positions" aria-current={current === 'positions' ? 'page' : undefined} hidden></a>
+        <div class="tip-b" id="wallet-pop" role="group" aria-label="Wallets" popover></div>
+      </div>
+      {/* Runs before the first paint, so that a connected wallet never shows "Connect wallet" first. wallet.ts takes over. */}
+      <script is:inline>
+        (function () {
+          var a = '';
+          try { a = JSON.parse(localStorage.getItem('mw-wallet')).address; } catch (e) {}
+          var on = /^0x[0-9a-f]{40}$/i.test(a);
+          var el = document.getElementById(on ? 'wallet-link' : 'wallet-btn');
+          if (on) el.textContent = a.slice(0, 6) + '…' + a.slice(-4);
+          el.hidden = false;
+        })();
+      </script>
       <p>Independent project, not affiliated with Morpho. Data as of <time datetime={d.snapshot.dataAsOf}>{fmtDate(d.snapshot.dataAsOf)}</time>.</p>
     </header>
     <main id="main" class="wrap">
@@ -47,22 +60,7 @@ const pageTitle = title === 'MorphoWatcher' ? title : `${title} - MorphoWatcher`
     <footer class="site wrap"><p>Not financial advice.</p></footer>
     <script>
       import '../scripts/row-click.ts';
-      const btn = document.getElementById('theme-btn');
-      if (btn) {
-        const root = document.documentElement;
-        const current = () => root.dataset['theme'] ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        const sync = () => {
-          btn.textContent = current() === 'dark' ? 'Use light theme' : 'Use dark theme';
-        };
-        btn.hidden = false;
-        sync();
-        btn.addEventListener('click', () => {
-          const next = current() === 'dark' ? 'light' : 'dark';
-          root.dataset['theme'] = next;
-          try { localStorage.setItem('mw-theme', next); } catch { /* storage unavailable */ }
-          sync();
-        });
-      }
+      import '../scripts/wallet.ts';
     </script>
   </body>
 </html>

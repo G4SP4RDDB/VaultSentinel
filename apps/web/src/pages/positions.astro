@@ -1,0 +1,31 @@
+---
+// Deposits of the connected wallet, filled in the browser. The rows of every rated vault and market wait in <template>s.
+import Base from '../layouts/Base.astro';
+import MarketTable from '../components/MarketTable.astro';
+import VaultTable from '../components/VaultTable.astro';
+import { loadData } from '../lib/data.ts';
+const d = loadData();
+---
+<Base title="Your positions" current="positions" description="Deposits of your wallet in Morpho vaults and markets, with their risk ratings.">
+  <div class="title">
+    <h1>Your positions</h1>
+    <button type="button" id="pos-disconnect" hidden>Disconnect wallet</button>
+  </div>
+  <noscript><p>This page needs JavaScript to read your wallet.</p></noscript>
+  <section class="held" id="pos-vaults" hidden>
+    <h2>Vaults</h2>
+    <div class="panel"></div>
+    <template><VaultTable live amount="Deposit" rows={d.vaults.map((v) => ({ key: v.data.key, usd: null }))} /></template>
+  </section>
+  <section class="held" id="pos-markets" hidden>
+    <h2>Markets</h2>
+    <div class="panel"></div>
+    <template><MarketTable /></template>
+  </section>
+  <p id="pos-status" role="status"></p>
+  <button type="button" class="reload" id="pos-reload" hidden>Reload positions</button>
+</Base>
+
+<script>
+  import '../scripts/positions.ts';
+</script>

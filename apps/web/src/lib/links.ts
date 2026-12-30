@@ -69,6 +69,11 @@ export function href(path: string): string {
   return `${base}/${p}`;
 }
 
+export function marketPath(key: string): string {
+  const { chainId, address: id } = splitKey(key);
+  return `markets/${chainId}/${id}/`;
+}
+
 export function vaultPath(key: string): string {
   const { chainId, address } = splitKey(key);
   return `vaults/${chainId}/${slug(address)}/`;
