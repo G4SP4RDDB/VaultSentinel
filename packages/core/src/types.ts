@@ -112,6 +112,17 @@ export interface Suspension {
   assets: SuspensionAsset[]; sources: SuspensionSource[];
 }
 
+/** Vente cotée relevée à la main : fraction perdue, contre dollars. */
+export interface HandQuote { sizeUsd: number; cost: number }
+export interface RegistrySource { title: string; url: string; date: string }
+/**
+ * Actif obtenu par la conversion, ou seulement détenu en route (`held` : sa qualité compte, pas son coût de vente).
+ * `asset` : actif du snapshot, avec des cotations relevées à la main si le snapshot n'en a pas de la bonne taille. `external` : actif absent des données.
+ */
+export type ExitInto =
+  | { asset: Key; held?: true | undefined; quotes?: HandQuote[] | undefined; source?: RegistrySource | undefined }
+  | { external: { symbol: string; volume24hUsd: number; quotes: HandQuote[]; date: string; source: RegistrySource }; held?: true | undefined };
+
 /**
  * Registre des sorties hors du marché local, data/exits.json, tenu à la main : rachat par l'émetteur, ou pont vers une autre chaîne.
  * Jamais déduit d'un symbole. N'agit que sur la composante « risque de bad debt » d'un marché. Textes en anglais.
@@ -122,6 +133,7 @@ export interface ExitEntry {
   access: 'open' | 'restricted';                 // restricted : réservé à des détenteurs agréés
   delayDays: number | null; feeShare: number | null; // null : inconnu, la sortie n'est pas utilisée
   dailyLimitUsd: number | null;                  // null : aucune limite connue
+  into?: ExitInto[] | undefined;                 // rachat seulement : actifs obtenus ou détenus en route ; le collatéral peut alors être noté comme eux
   checkedAt: string; summary: string;            // checkedAt AAAA-MM-JJ
   sources: { title: string; url: string; date: string }[];
 }
@@ -148,7 +160,11 @@ export interface MarketExit {
   delayDays: number;
   fallDays: number; fall: number;                // fenêtre (délai compris) et pire baisse sur cette fenêtre
   cost: number;                                  // frais de l'entrée + coût de vente ; vente locale : saleCost
+  conversion: { fee: number; sales: { symbol: string; cost: number }[] } | null; // entrée avec `into` : cost = fee + la vente la plus chère des actifs obtenus
 }
+/** Lettre d'un actif obtenu ou détenu pendant une conversion. */
+export interface IntoRating { symbol: string; key: Key | null; held: boolean; quality: Quality; measure: Measure; letter: Letter } // key null : hors des données
+export type Measure = 'stability' | 'depth' | 'registry'; // registry : défaut, suspension ou avertissement Morpho
 export interface MarketComponents {
   badDebt: Component & {                         // value = recovery
     lltv: number;
@@ -157,8 +173,12 @@ export interface MarketComponents {
     saleCost: number | null;                     // vente locale : fraction perdue à la vente ; 1 : vente impossible ; null : aucune cotation
     recovery: number | null;                     // part récupérée d'un prêt à la LLTV ; plus de 1 : marge restante
     exit: MarketExit | null;                     // sortie retenue ; null : aucune n'est mesurable, donc recovery null
+    history: { id: string; symbols: string[]; crash: Quality } | null; // historique du collatéral trop court : baisses mesurées sur les actifs de l'entrée `id` ; crash : vérification 2 refaite avec elles
   };
-  collateral: Component & { measure: 'stability' | 'depth' | 'registry' }; // registry : défaut, suspension ou avertissement Morpho
+  collateral: Component & {
+    measure: Measure;                            // mesure qui donne la lettre : celle de l'actif, ou de l'actif obtenu
+    conversion: { id: string; ownLetter: Letter | null; ownMeasure: Measure; into: IntoRating[] } | null; // lettre de l'actif obtenu, à la place de la sienne
+  };
   oracle: Component;
   loan: Component;                               // actif prêté
 }

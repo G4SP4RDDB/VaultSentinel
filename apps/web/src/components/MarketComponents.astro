@@ -15,7 +15,14 @@ const fall = exit?.fall ?? b.fall1d;
 const cost = exit?.cost ?? b.saleCost;
 const window = exit?.fallDays ?? 1;
 const via = exitText(b);
-const links = (exit?.id ? loadData().exits.get(exit.id)?.sources ?? [] : []).map((x) => sourceLink(x)).filter((x) => x.url);
+// Sources of the registry entries used, each entry once: next to the collateral quality when it uses the conversion.
+const linksOf = (id: string | null | undefined) => {
+  const e = id ? loadData().exits.get(id) : undefined;
+  const all = [...(e?.sources ?? []), ...(e?.into ?? []).flatMap((x) => ('asset' in x ? x.source ?? [] : x.external.source))];
+  return [...new Map(all.map((x) => [x.url, x])).values()].map((x) => sourceLink(x)).filter((x) => x.url);
+};
+const converted = collateral.conversion?.id ?? null;
+const links = new Map([[collateral, linksOf(converted)], [b, exit?.id === converted ? [] : linksOf(exit?.id)]] as [object, ReturnType<typeof linksOf>][]);
 const lines = [
   { label: 'Bad debt risk', c: b }, { label: 'Collateral quality', c: collateral }, { label: 'Oracle', c: oracle }, { label: 'Loan currency', c: loan },
 ];
@@ -28,7 +35,7 @@ const recovered = b.recovery === null ? null : fmtPct(Math.floor(Math.min(1, b.r
       <span>{label}</span><Grade letter={c.letter} />
       <div>
         {c.reason}{c === b && via && ` ${via}`}
-        {c === b && links.length > 0 && <p class="links">{links.map((x) => <a href={x.url} rel="noopener noreferrer">{x.title}</a>)}</p>}
+        {(links.get(c) ?? []).length > 0 && <p class="links">{links.get(c)!.map((x) => <a href={x.url} rel="noopener noreferrer">{x.title}</a>)}</p>}
         {c === b && (
           <dl class="facts">
             <div><dt>Worst {window === 1 ? 'one' : window}-day decline</dt><dd>{fall !== null ? fmtPct(fall) : <ND />}</dd></div>

@@ -89,7 +89,15 @@ export function marketLetterErrors(cfg: Config, m: MarketRating): string[] {
   const e = b.exit;
   const local = b.fall1d === null || b.saleCost === null ? null : recoveryOf(cfg, b.lltv, b.fall1d, b.saleCost);
   same('part récupérée', b.recovery, e === null ? local : recoveryOf(cfg, b.lltv, e.fall, e.cost));
-  same('risque de bad debt', b.letter, badDebtLetter(cfg, b.recovery, m.checks.crashLoss.quality, e?.access));
+  // Historique d'un autre actif : la vérification 2 est refaite seulement si elle manquait.
+  const crash = b.history?.crash ?? m.checks.crashLoss.quality;
+  if (m.checks.crashLoss.quality !== 'ungraded') same('perte en cas de krach', crash, m.checks.crashLoss.quality);
+  if (b.history && (b.fall1d === null || b.history.symbols.length === 0)) errs.push('historique d’un autre actif sans mesure');
+  same('risque de bad debt', b.letter, badDebtLetter(cfg, b.recovery, crash, e?.access));
+  if (e?.conversion) {
+    if (e.kind !== 'redemption' || e.access !== 'open' || e.delayDays >= cfg.market.exits.convertBelowDays.value) errs.push(`conversion ${e.id} hors des conditions`);
+    same('coût de la conversion', e.cost, e.conversion.fee + Math.max(...e.conversion.sales.map((x) => x.cost)));
+  }
   if (e?.kind === 'local') {
     same('vente locale, baisse', e.fall, b.fall1d);
     same('vente locale, coût', e.cost, b.saleCost);
@@ -102,7 +110,16 @@ export function marketLetterErrors(cfg: Config, m: MarketRating): string[] {
     if (theirs !== null && (theirs < mine || (theirs === mine && local! >= b.recovery!))) errs.push(`sortie ${e.id} moins bonne que la vente locale`);
   }
   if (e) same('fenêtre de baisse', e.fallDays, exitDays(cfg, e.delayDays));
-  same('collatéral', collateral.letter, collateralLetter(cfg, m.checks.asset.quality, collateral.measure));
+  const v = collateral.conversion;
+  const own = collateralLetter(cfg, m.checks.asset.quality, v?.ownMeasure ?? collateral.measure);
+  if (!v) same('collatéral', collateral.letter, own);
+  else {
+    same('collatéral, lettre propre', v.ownLetter, own);
+    if (v.ownMeasure === 'registry' || (v.ownMeasure === 'stability' && own !== null)) errs.push('collatéral : lettre propre remplacée à tort');
+    for (const x of v.into) same(`collatéral, ${x.symbol}`, x.letter, collateralLetter(cfg, x.quality, x.measure));
+    same('collatéral converti', collateral.letter, v.into.length > 0 ? worstLetter(...v.into.map((x) => x.letter)) : null);
+    if (own !== null && collateral.letter !== null && collateral.letter >= own) errs.push('collatéral converti pas meilleur');
+  }
   same('oracle', oracle.letter, checkLetter(cfg, m.checks.oracle.quality));
   same('actif prêté', loan.letter, checkLetter(cfg, m.currency.quality));
   same('lettre', m.letter, marketLetter(m.components));

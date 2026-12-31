@@ -1,0 +1,1394 @@
+[
+  {
+    "id": "mgloeuro-midas-redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x2f8bae126b8d416c009b82ccd60e4f9cabbd7702",
+        "symbol": "mGLOeuro"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "mGLOeuro",
+      "EURC, EURCV or EUROP"
+    ],
+    "finalAsset": "EURC / EURCV",
+    "access": "restricted",
+    "blockingStep": "The Midas redemption vault only accepts approved addresses.",
+    "delayDays": null,
+    "observedDelay": "No redemption request has ever been made on this vault.",
+    "feeShare": 0,
+    "minimum": "1.1 mGLOeuro",
+    "limit": "Instant option: 0.5% fee and 500,000 mGLOeuro per day, but the vault held no EURC, EURCV or EUROP. No cap was found for standard requests beyond large token allowances.",
+    "worksNow": null,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "mGLOeuro is redeemed for euro stablecoins through the Midas redemption vault, but only by approved addresses: a simulated request from a new address was refused. The vault was not paused, yet it has never received a request and held no cash, so the route is unproven. The time for a standard request was not found in a primary source; a data site lists monthly redemption.",
+    "sources": [
+      {
+        "title": "Midas contracts README",
+        "url": "https://github.com/midas-apps/contracts",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Midas contract address registry",
+        "url": "https://raw.githubusercontent.com/midas-apps/contracts/main/config/constants/addresses.ts",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x1e9f04408ff38d1fb70ce939fc87d26d61f6f758",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "RWA.xyz mGLOeuro (secondary)",
+        "url": "https://app.rwa.xyz/assets/mGLOeuro",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "carrytradeusdtryleverage-midas-redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x2bf11d2e04bc40daa95c24b8b90ec4f5c57dd326",
+        "symbol": "CarryTradeUSDTRYLeverage"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "CarryTradeUSDTRYLeverage",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "open",
+    "blockingStep": null,
+    "delayDays": 4,
+    "observedDelay": "The last four requests, made 2.9 to 5.0 days before the check, were all approved together, 1.9 to 4.1 days after being made.",
+    "feeShare": 0,
+    "minimum": "1 token",
+    "limit": "Instant option: 1.1% fee and 100,000 tokens per day, but the vault held 0.11 USDC, so it does not work now.",
+    "worksNow": true,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "Any address can request redemption for USDC: a simulated request for the full balance held in Morpho was accepted from a new address. Requests are processed every two Turkish business days with settlement two days later, so about four days, and an administrator must approve each one. The last four requests, including one of 2.25 million tokens, were approved about one day before the check.",
+    "sources": [
+      {
+        "title": "Piku: how to withdraw",
+        "url": "https://docs.piku.co/piku/piku-finance/vaults/morini-carrytradeusdtryleverage-vault/how-to-withdraw.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Piku: contract-level redemption",
+        "url": "https://docs.piku.co/piku/piku-finance/vaults/morini-carrytradeusdtryleverage-vault/mint-and-redeem-carrytradeusdtryleverage-at-the-contract-level.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Piku fees",
+        "url": "https://docs.piku.co/piku/piku-platform/platform-fees.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Midas contract address registry",
+        "url": "https://raw.githubusercontent.com/midas-apps/contracts/main/config/constants/addresses.ts",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xd980df2a697bfd38279be1ee2bc13495c101d5c9",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "afxarbusdtry-redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x99351baed3d8ab544ccb08af96a105910fda71e7",
+        "symbol": "aFXArbUSDTRY"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "aFXArbUSDTRY",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "open",
+    "blockingStep": null,
+    "delayDays": 1,
+    "observedDelay": "Recent requests became payable after 0.01 to 0.9 day.",
+    "feeShare": 0,
+    "minimum": "1,000 aFXArbUSDTRY",
+    "limit": "No cap was found. The vault held only about 5,800 USDC, so each redemption waits for the operator to send cash.",
+    "worksNow": true,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "Any address can request redemption for USDC: the contract has no permission level set and a simulated request from a new address was accepted. Requests are processed each Turkish business day, then the holder claims the USDC. Redemptions of up to 1.6 million USDC were completed in the last three days, but each one depends on the operator funding the vault.",
+    "sources": [
+      {
+        "title": "Piku: how to withdraw",
+        "url": "https://docs.piku.co/piku/piku-finance/vaults/morini-fxarbusdtry-vault/how-to-withdraw.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Piku: contract-level redemption",
+        "url": "https://docs.piku.co/piku/piku-finance/vaults/morini-fxarbusdtry-vault/mint-and-redeem-fxarbusdtry-at-the-contract-level.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Piku fees",
+        "url": "https://docs.piku.co/piku/piku-platform/platform-fees.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x99351baed3d8ab544ccb08af96a105910fda71e7",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "ssftusd-flying-tulip-redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+        "symbol": "ssftUSD"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "ssftUSD",
+      "ftUSD",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "open",
+    "blockingStep": null,
+    "delayDays": 0.25,
+    "observedDelay": "Not measured on real redemptions. A simulated queued redemption paid in full after six hours.",
+    "feeShare": 0.0007,
+    "minimum": null,
+    "limit": "About 221,000 USDC could be paid at once; a larger redemption is queued in full for six hours.",
+    "worksNow": true,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "Any holder that is not blocked can turn ssftUSD into ftUSD at once, then redeem ftUSD for USDC or USDT with a 0.07% fee. About 221,000 USDC could be paid immediately; the whole balance held in Morpho, about 1.85 million USDC, was paid after a six-hour queue in a simulation. The issuer can pause this route and change its limits.",
+    "sources": [
+      {
+        "title": "Flying Tulip ftUSD",
+        "url": "https://docs.flyingtulip.com/product-suite/ft-usd/",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "ssftUSD contract",
+        "url": "https://etherscan.io/address/0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "ftUSD mint and redeem contract",
+        "url": "https://etherscan.io/address/0xaa48ecbc843cf7e9a29155d112b8cb27902bd23c",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Withdrawal limiter contract",
+        "url": "https://etherscan.io/address/0xcb210509f5ae2b3843b7fb8bb90baff9ce4f7355",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "armusdcp-vault-withdrawal",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+        "symbol": "armUSDCp"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "armUSDCp",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "open",
+    "blockingStep": null,
+    "delayDays": 0,
+    "observedDelay": "Immediate within available cash.",
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "About 1.53 million of the 2.26 million shares held in Morpho could be redeemed in one direct step.",
+    "worksNow": true,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "armUSDCp is a Morpho vault share that any holder can redeem for USDC at once and without a fee. When checked, a direct redemption worked for about 1.53 million shares, but not for the full 2.26 million shares held in Morpho. The rest depends on cash returning to the lending markets the vault uses.",
+    "sources": [
+      {
+        "title": "Morpho Vault V2",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "eursafo-spiko-redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x0990b149e915cb08e2143a5c6f669c907eddc8b0",
+        "symbol": "eurSAFO"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "eurSAFO",
+      "EUR"
+    ],
+    "finalAsset": "EUR (bank transfer)",
+    "access": "restricted",
+    "blockingStep": "Only addresses approved by Spiko can hold the token, so an unapproved liquidator cannot even receive it.",
+    "delayDays": null,
+    "observedDelay": null,
+    "feeShare": null,
+    "minimum": null,
+    "limit": "On-chain redemption for a stablecoin is not offered for eurSAFO; only the dollar share SAFO has it.",
+    "worksNow": true,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "eurSAFO can only be held by addresses approved by Spiko; a simulated transfer from Morpho to a new address was refused. Approved clients redeem it for euros, with orders placed before 3 PM Paris time executed the same business day. The day on which the euros arrive and the fee were not confirmed.",
+    "sources": [
+      {
+        "title": "Spiko transfers and redemptions",
+        "url": "https://docs.spiko.io/documentation/tokenization/transfers",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Spiko order lifecycle",
+        "url": "https://docs.spiko.io/embedded/distributor_api_recipes/order_lifecycle",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x0990b149e915cb08e2143a5c6f669c907eddc8b0",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "wjaaa-centrifuge-redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x86b495e4cb00ab18ad94bfd7920479cc79e8ebfe",
+        "symbol": "wJAAA"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "wJAAA",
+      "JAAA",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "restricted",
+    "blockingStep": "Unwrapping sends JAAA, which only investors approved for the fund can receive.",
+    "delayDays": null,
+    "observedDelay": "JAAA requests became payable after 0.03 to 4.2 days over the last 28 days.",
+    "feeShare": null,
+    "minimum": null,
+    "limit": null,
+    "worksNow": true,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "wJAAA unwraps one for one into JAAA, but JAAA can only be received by approved investors: a simulated unwrap to a new address failed, and that address could not pass wJAAA on either. Approved investors redeem JAAA for USDC through the Centrifuge vault, where recent requests were paid within about four days. The documented delay, fee and minimum were not found.",
+    "sources": [
+      {
+        "title": "3F wJAAA deployment page",
+        "url": "https://docs.3f.xyz/protocol/deployments/wjaaa.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Centrifuge documentation index",
+        "url": "https://docs.centrifuge.io/llms.txt",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "wJAAA contract",
+        "url": "https://etherscan.io/address/0x86b495e4cb00ab18ad94bfd7920479cc79e8ebfe",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "JAAA vault contract",
+        "url": "https://etherscan.io/address/0x4880799ee5200fc58da299e965df644fbf46780b",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "stbrl-tenbin-redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xdab276f6e19ccc54ca5aaa2645a94087ca776a3f",
+        "symbol": "stBRL"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "stBRL",
+      "tBRL",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "restricted",
+    "blockingStep": "Redeeming tBRL requires approval by Tenbin after identity checks.",
+    "delayDays": 3,
+    "observedDelay": "One completed exit was claimed about 15 days after it started; the waiting period in the contract is 3 days.",
+    "feeShare": null,
+    "minimum": null,
+    "limit": "Decentralised exchanges cannot absorb it: 10,000 tBRL, worth about 1,800 dollars, was quoted at 508 USDC.",
+    "worksNow": true,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "Any holder can turn stBRL into tBRL after a three-day wait. Turning tBRL into cash is reserved for participants approved by Tenbin, and the market for tBRL is too thin to replace it. Approved participants redeemed tBRL within the last two weeks; redemptions outside market hours carry a variable fee.",
+    "sources": [
+      {
+        "title": "Tenbin minting and redemption",
+        "url": "https://docs.tenbinlabs.xyz/solution-overview/minting-and-redemption.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Tenbin off-market hours",
+        "url": "https://docs.tenbinlabs.xyz/solution-overview/minting-and-redemption/off-market-hours.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "stBRL contract",
+        "url": "https://etherscan.io/address/0xdab276f6e19ccc54ca5aaa2645a94087ca776a3f",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Tenbin controller contract",
+        "url": "https://etherscan.io/address/0x0ef47cc8e244dbc8628fdeffd4ee4dd747d14081",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "ngi-plus-asseto-redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xf252c5bd43907a6cab079e990845a37a7c5730d9",
+        "symbol": "NGI+"
+      }
+    ],
+    "convertible": null,
+    "route": [
+      "NGI+",
+      "USDC or USDT"
+    ],
+    "finalAsset": "USDC / USDT",
+    "access": null,
+    "blockingStep": "The issuer pays outside the contract, after the tokens are destroyed; its conditions were not accessible.",
+    "delayDays": null,
+    "observedDelay": "No redemption was seen in the last 150 days.",
+    "feeShare": null,
+    "minimum": "74.208 NGI+",
+    "limit": "About 229 tokens were held in Morpho.",
+    "worksNow": null,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "The NGI+ contract accepts a redemption request from any address that is not blocked, and a simulated request from a new address succeeded. However, it destroys the tokens at once and pays nothing itself: payment depends on the issuer, whose documentation refused access. No redemption was seen in 150 days, so conversion into cash is unproven.",
+    "sources": [
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xf252c5bd43907a6cab079e990845a37a7c5730d9",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "RWA.xyz NGI+ (secondary)",
+        "url": "https://app.rwa.xyz/assets/NGI+",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "pgngi-plus-asseto-redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x0e6fce64d9e32ebf5d7cf3f6ded501415eca374c",
+        "symbol": "PGNGI+"
+      }
+    ],
+    "convertible": null,
+    "route": [
+      "PGNGI+",
+      "USDC or USDT"
+    ],
+    "finalAsset": "USDC / USDT",
+    "access": null,
+    "blockingStep": "The issuer pays outside the contract, after the tokens are destroyed; its conditions were not accessible.",
+    "delayDays": null,
+    "observedDelay": "No redemption was seen in the last 150 days.",
+    "feeShare": null,
+    "minimum": "83.842 PGNGI+",
+    "limit": "About 173 tokens were held in Morpho.",
+    "worksNow": null,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "The PGNGI+ contract accepts a redemption request from any address that is not blocked, and a simulated request from a new address succeeded. However, it destroys the tokens at once and pays nothing itself: payment depends on the issuer, whose documentation refused access. No redemption was seen in 150 days, so conversion into cash is unproven.",
+    "sources": [
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x0e6fce64d9e32ebf5d7cf3f6ded501415eca374c",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "RWA.xyz NGI+ (secondary)",
+        "url": "https://app.rwa.xyz/assets/NGI+",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "low"
+  },
+  {
+    "id": "steakusdc-vault-withdrawal",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xbeef088055857739c12cd3765f20b7679def0f51",
+        "symbol": "steakUSDC"
+      },
+      {
+        "chainId": 8453,
+        "address": "0xbeefe94c8ad530842bfe7d8b397938ffc1cb83b2",
+        "symbol": "steakUSDC"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "steakUSDC",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "open",
+    "blockingStep": null,
+    "delayDays": 0,
+    "observedDelay": "Immediate within available cash.",
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "Depends on the cash available in the lending markets the vault uses.",
+    "worksNow": true,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "steakUSDC is a Morpho vault share that any holder can redeem for USDC at once and without a fee. In simulations from a new address, the full balance held in Morpho was redeemed: about 672,000 USDC on Ethereum and 101,000 USDC on Base. A shortage of cash in the underlying lending markets could delay this.",
+    "sources": [
+      {
+        "title": "Morpho Vault V2",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xbeef088055857739c12cd3765f20b7679def0f51",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Base",
+        "url": "https://basescan.org/address/0xbeefe94c8ad530842bfe7d8b397938ffc1cb83b2",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "stakedao-morpho-wrappers",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xf028993841dfa9373e3028f78084062890a1b167",
+        "symbol": "stakedao-sfrxUSD2"
+      },
+      {
+        "chainId": 1,
+        "address": "0x980c1f6f47493fe4b75e97fe80fe71b610fa0f32",
+        "symbol": "stakedao-PYcrvUSD"
+      },
+      {
+        "chainId": 1,
+        "address": "0xc298eca903aefc64c25632b7c42f26dd83022b51",
+        "symbol": "stakedao-USGfrxUSD"
+      },
+      {
+        "chainId": 1,
+        "address": "0x12d706f0adff3be5d9fa119424a85388fecd6960",
+        "symbol": "stakedao-frxUsDOLA"
+      },
+      {
+        "chainId": 1,
+        "address": "0x62923a64d7940be920fd5cdc27873ab8eec59f9f",
+        "symbol": "stakedao-frxsUSDS"
+      },
+      {
+        "chainId": 1,
+        "address": "0x31855058e9bf9007844ff990cbe83e10206fd39d",
+        "symbol": "stakedao-frxSVUSD"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "Stake DAO wrapper",
+      "Stake DAO vault share",
+      "Curve pool token",
+      "frxUSD, PYUSD or crvUSD",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "open",
+    "blockingStep": null,
+    "delayDays": 0,
+    "observedDelay": "Immediate in simulation.",
+    "feeShare": null,
+    "minimum": null,
+    "limit": "Set by each Curve pool. For the balances held in Morpho, taking only frxUSD was poor for USGfrxUSD (220,000 for 338,000 pool tokens), frxUsDOLA (38,500 for 76,000) and frxSVUSD (106,000 for 144,000). frxUsDOLA exits well through sDOLA (quoted at 79,000 USDC); the other two need a mixed exit.",
+    "worksNow": true,
+    "finalAssetLiquid": null,
+    "checkedAt": "2026-12-31",
+    "summary": "After a liquidation, any liquidator can call claimLiquidation on the wrapper, naming the liquidated borrower, then withdraw the Curve pool token and exchange it for stablecoins, all without delay. The unwrapping steps and a small Curve exit worked in simulation for all six wrappers. A plain withdrawal does not work for a liquidator, and the USG, sDOLA and sVUSD pools are too small to exit entirely into frxUSD.",
+    "sources": [
+      {
+        "title": "Stake DAO liquidations",
+        "url": "https://docs.stakedao.org/lending/liquidations.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Stake DAO: how lending works",
+        "url": "https://docs.stakedao.org/lending/how-it-works.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "stakedao-sfrxUSD2 contract",
+        "url": "https://etherscan.io/address/0xf028993841dfa9373e3028f78084062890a1b167",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "stakedao-PYcrvUSD contract",
+        "url": "https://etherscan.io/address/0x980c1f6f47493fe4b75e97fe80fe71b610fa0f32",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "stakedao-USGfrxUSD contract",
+        "url": "https://etherscan.io/address/0xc298eca903aefc64c25632b7c42f26dd83022b51",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "stakedao-frxUsDOLA contract",
+        "url": "https://etherscan.io/address/0x12d706f0adff3be5d9fa119424a85388fecd6960",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "stakedao-frxsUSDS contract",
+        "url": "https://etherscan.io/address/0x62923a64d7940be920fd5cdc27873ab8eec59f9f",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "stakedao-frxSVUSD contract",
+        "url": "https://etherscan.io/address/0x31855058e9bf9007844ff990cbe83e10206fd39d",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "pt-reusd-20may2027",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x5fa2b8e778eefc416811cd13322fac6eb36f29e0",
+        "symbol": "PT-reUSD-20MAY2027"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-reUSD",
+      "reUSD",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": null,
+    "blockingStep": "Turning reUSD into USDC with the issuer depends on the status of the reUSD suspension recorded on 17 December 2026.",
+    "delayDays": 140,
+    "observedDelay": null,
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "Before maturity, 3 million PT was quoted at 96.2 cents each on the Pendle market; 4.5 million was refused because it exceeds Pendle's hourly exit limit. About 27.4 million PT is held in Morpho.",
+    "worksNow": false,
+    "finalAssetLiquid": null,
+    "checkedAt": "2026-12-31",
+    "summary": "Not matured: it converts into reUSD on 20 May 2027, open to any holder and without a Pendle fee. Until then the exit is a sale, and a sale of 3 million PT was quoted but 4.5 million was refused, far below the 27 million held in Morpho. Cash after maturity depends on reUSD, whose instant redemption was recorded as suspended.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x5fa2b8e778eefc416811cd13322fac6eb36f29e0",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "pt-usd3-17dec2026",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x7f47c3e6b2c00fc4eb4d5ae50d0ab0ab6888eb4d",
+        "symbol": "PT-USD3-17DEC2026"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-USD3",
+      "USD3",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": null,
+    "blockingStep": "Turning USD3 into USDC with the issuer depends on the status of the USD3 suspension recorded on 17 December 2026.",
+    "delayDays": null,
+    "observedDelay": "The step into USD3 is immediate.",
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "USD3 has little market depth: 255,798 USD3, the full amount obtained in simulation, was quoted at 244,385 USDC against a value of about 306,900.",
+    "worksNow": true,
+    "finalAssetLiquid": false,
+    "checkedAt": "2026-12-31",
+    "summary": "Matured on 17 December 2026: any holder can now convert it into USD3 at once and without a Pendle fee, which a simulation confirmed for the full 306,905 PT held in Morpho. Turning USD3 into USDC depends on the USD3 suspension, and the open market for USD3 is thin.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x7f47c3e6b2c00fc4eb4d5ae50d0ab0ab6888eb4d",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "pt-siusd-7jan2027",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x76543ac61ba84c6feeee76c6a918127bf0ca5fd1",
+        "symbol": "PT-siUSD-7JAN2027"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-siUSD",
+      "siUSD",
+      "iUSD",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "open",
+    "blockingStep": null,
+    "delayDays": 7,
+    "observedDelay": null,
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "Before maturity, the full 4.63 million PT held in Morpho was quoted at 99.8 cents each on the Pendle market.",
+    "worksNow": false,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "Not matured: it converts into siUSD on 7 January 2027, open to any holder and without a Pendle fee. siUSD can be turned into USDC now; 4.4 million was redeemed at once in a simulation, though a queue applies when cash is short. The Pendle market is deep enough to sell the whole position today at 99.8 cents.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "infiniFi redemption controller",
+        "url": "https://docs.infinifi.xyz/dev-docs/funding/redeem-controller.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "infiniFi gateway contract",
+        "url": "https://etherscan.io/address/0x3f04b65ddbd87f9ce0a2e7eb24d80e7fb87625b5",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "pt-apxusd-11feb2027",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x70a3b0fd5d7781b759a60398a1e9edb465aa420e",
+        "symbol": "PT-apxUSD-11FEB2027"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-apxUSD",
+      "apxUSD",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "restricted",
+    "blockingStep": "Redeeming apxUSD for USDC requires approval by Apyx; others must sell it on the market.",
+    "delayDays": 42,
+    "observedDelay": null,
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "Before maturity, 140,000 PT was quoted at 95.9 cents each on the Pendle market; 250,000 was refused. About 5.6 million PT is held in Morpho.",
+    "worksNow": false,
+    "finalAssetLiquid": false,
+    "checkedAt": "2026-12-31",
+    "summary": "Not matured: it converts into apxUSD on 11 February 2027, open to any holder and without a Pendle fee. Redeeming apxUSD for USDC is reserved for approved participants; on the open market 1 million apxUSD was quoted at 96.5 cents, but 3.8 million at only 39 cents. The Pendle market could take only about 140,000 PT.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Apyx apxUSD",
+        "url": "https://docs.apyx.fi/product-overview/apxusd-overview.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Apyx apyUSD",
+        "url": "https://docs.apyx.fi/product-overview/apyusd-overview.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "pt-apyusd-11feb2027",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x60b1e75ede859e496c281d308bc94b6965ac4847",
+        "symbol": "PT-apyUSD-11FEB2027"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-apyUSD",
+      "apyUSD",
+      "apxUSD",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "restricted",
+    "blockingStep": "Redeeming apxUSD for USDC requires approval by Apyx; others must sell it on the market.",
+    "delayDays": 45,
+    "observedDelay": null,
+    "feeShare": 0.035,
+    "minimum": null,
+    "limit": "Before maturity, 800,000 PT was quoted at 91.4 cents each on the Pendle market. About 6 million PT is held in Morpho.",
+    "worksNow": false,
+    "finalAssetLiquid": false,
+    "checkedAt": "2026-12-31",
+    "summary": "Not matured: it converts into apyUSD on 11 February 2027, open to any holder and without a Pendle fee. Any holder can then turn apyUSD into apxUSD after 3 days with a 3.5% fee, falling to 0.1% after about 20 days. The last step into USDC is reserved for approved participants, and the open market cannot absorb several million.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Apyx apxUSD",
+        "url": "https://docs.apyx.fi/product-overview/apxusd-overview.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Apyx apyUSD",
+        "url": "https://docs.apyx.fi/product-overview/apyusd-overview.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "pt-reusd-10dec2026",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xecfafdc7741323a945a163ed068b5a3c43483957",
+        "symbol": "PT-reUSD-10DEC2026"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-reUSD",
+      "reUSD",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": null,
+    "blockingStep": "Turning reUSD into USDC with the issuer depends on the status of the reUSD suspension recorded on 17 December 2026.",
+    "delayDays": null,
+    "observedDelay": "The step into reUSD is immediate.",
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "536,637 reUSD, the full amount obtained in simulation, was quoted at 601,310 USDC on the open market.",
+    "worksNow": true,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "Matured on 10 December 2026: any holder can now convert it into reUSD at once and without a Pendle fee, which a simulation confirmed for the full 603,056 PT held in Morpho. Redemption of reUSD with the issuer depends on its suspension, but the open market quoted a price close to full value for this amount.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xecfafdc7741323a945a163ed068b5a3c43483957",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "pt-usdat-14jan2027",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xba96292ee7673e3b546cc90db6d97111cd9a314f",
+        "symbol": "PT-USDat-14JAN2027"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-USDat",
+      "USDat",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": null,
+    "blockingStep": "Direct redemption of USDat with Saturn requires approval; a separate M0 route avoids that approval but applies its own eligibility checks.",
+    "delayDays": 14,
+    "observedDelay": null,
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "Before maturity, 300,000 PT was quoted at 99.0 cents each on the Pendle market; the full 2.95 million held in Morpho was refused.",
+    "worksNow": false,
+    "finalAssetLiquid": false,
+    "checkedAt": "2026-12-31",
+    "summary": "Not matured: it converts into USDat on 14 January 2027, open to any holder and without a Pendle fee. USDat is redeemable for USDC through routes with eligibility checks that were not tested; on the open market 1 million USDat was quoted at 94.6 cents and 3 million at 48 cents.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Saturn mint and redeem",
+        "url": "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Saturn deposits and withdrawals",
+        "url": "https://saturncredit.gitbook.io/saturn-docs/solution/susdat-overview/staking-and-unstaking-process",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "pt-fxsave-29apr2027",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xc1ea9419dd1dab4dd54aa13b13a766e4de22ebc3",
+        "symbol": "PT-fxSAVE-29APR2027"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-fxSAVE",
+      "fxSAVE",
+      "USDC and fxUSD"
+    ],
+    "finalAsset": "USDC / fxUSD",
+    "access": "open",
+    "blockingStep": null,
+    "delayDays": 119,
+    "observedDelay": null,
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "Before maturity, 700,000 PT was quoted at 98.3 cents each on the Pendle market; the full 2.49 million held in Morpho was refused.",
+    "worksNow": false,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "Not matured: it converts into fxSAVE on 29 April 2027, open to any holder and without a Pendle fee. fxSAVE can be turned into USDC and fxUSD now, at once with a 1% fee or after a one-hour wait without it; 3.56 million fxSAVE was redeemed in a simulation, about 80% of it in USDC.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "f(x) Protocol: integrating fxSAVE",
+        "url": "https://fxprotocol.gitbook.io/fx-docs/developers/integrating-fxsave.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "f(x) stability pool contract",
+        "url": "https://etherscan.io/address/0x65c9a641afceb9c0e6034e558a319488fa0fa3be",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "pt-usd3-15jul2027",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xd59836101ff3b1dfb1da95ba541a68ae3d5fd76e",
+        "symbol": "PT-USD3-15JUL2027"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-USD3",
+      "USD3",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": null,
+    "blockingStep": "Turning USD3 into USDC with the issuer depends on the status of the USD3 suspension recorded on 17 December 2026.",
+    "delayDays": 196,
+    "observedDelay": null,
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "Before maturity, 100,000 PT was quoted at 94.1 cents each, but 500,000 at only 54.7 cents. About 2.58 million PT is held in Morpho.",
+    "worksNow": false,
+    "finalAssetLiquid": false,
+    "checkedAt": "2026-12-31",
+    "summary": "Not matured: it converts into USD3 on 15 July 2027, open to any holder and without a Pendle fee. The Pendle market itself is larger, but it pays in USD3, which is hard to sell, so a sale into USDC was only reasonable up to between 100,000 and 500,000 PT. Cash after maturity depends on the USD3 suspension.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xd59836101ff3b1dfb1da95ba541a68ae3d5fd76e",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "pt-susdat-14jan2027",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x0b985c624bb2949432cce77cfd246f01390a0517",
+        "symbol": "PT-sUSDat-14JAN2027"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-sUSDat",
+      "sUSDat",
+      "USDat",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": null,
+    "blockingStep": "Direct redemption of USDat with Saturn requires approval; a separate M0 route avoids that approval but applies its own eligibility checks.",
+    "delayDays": null,
+    "observedDelay": null,
+    "feeShare": null,
+    "minimum": null,
+    "limit": "Before maturity, 260,000 PT was quoted at 97.2 cents each on the Pendle market; the full 1.68 million held in Morpho was refused.",
+    "worksNow": false,
+    "finalAssetLiquid": false,
+    "checkedAt": "2026-12-31",
+    "summary": "Not matured: it converts into sUSDat on 14 January 2027, open to any holder and without a Pendle fee. sUSDat then goes through a withdrawal queue with no fixed delay, a minimum of 10 sUSDat and a fee set at processing, before USDat is exchanged for USDC. On the open market 1.5 million sUSDat was quoted at about 65% of its value.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Saturn mint and redeem",
+        "url": "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Saturn deposits and withdrawals",
+        "url": "https://saturncredit.gitbook.io/saturn-docs/solution/susdat-overview/staking-and-unstaking-process",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "medium"
+  },
+  {
+    "id": "pt-susds-27may2027",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x49080d5e26227b5c98e0662a7498a9dd60c56b06",
+        "symbol": "PT-sUSDS-27MAY2027"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-sUSDS",
+      "sUSDS",
+      "USDS",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "open",
+    "blockingStep": null,
+    "delayDays": 147,
+    "observedDelay": null,
+    "feeShare": 0,
+    "minimum": null,
+    "limit": "Before maturity, 400,000 PT was quoted at 98.6 cents each on the Pendle market; the full 3.34 million held in Morpho was refused.",
+    "worksNow": false,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "Not matured: it converts into sUSDS on 27 May 2027, open to any holder and without a Pendle fee. sUSDS turns into USDS at once for any holder, and 1 million sUSDS was quoted at full value in USDC. Until maturity the Pendle market could take about 400,000 PT.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "sUSDS contract",
+        "url": "https://etherscan.io/address/0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  },
+  {
+    "id": "pt-trusd-25feb2027",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x93d246c13d880702ea1fe6c47bd022a1027fc7fb",
+        "symbol": "PT-trUSD-25FEB2027"
+      }
+    ],
+    "convertible": true,
+    "route": [
+      "PT-trUSD",
+      "trUSD",
+      "USDC"
+    ],
+    "finalAsset": "USDC",
+    "access": "restricted",
+    "blockingStep": "Redeeming trUSD requires verification by Tori; others must sell it on the market.",
+    "delayDays": 56,
+    "observedDelay": null,
+    "feeShare": 0.001,
+    "minimum": null,
+    "limit": "Before maturity, the full 73,759 PT held in Morpho was quoted at 98.3 cents each on the Pendle market.",
+    "worksNow": false,
+    "finalAssetLiquid": true,
+    "checkedAt": "2026-12-31",
+    "summary": "Not matured: it converts into trUSD on 25 February 2027, open to any holder and without a Pendle fee. Redeeming trUSD for USDC costs 0.1% and is reserved for participants verified by Tori, but 100,000 trUSD was quoted at full value on the open market. The Pendle market could absorb all the PT held in Morpho today.",
+    "sources": [
+      {
+        "title": "Pendle fees",
+        "url": "https://docs.pendle.finance/pendle-v2/ProtocolMechanics/Mechanisms/Fees",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle yield tokenization contracts",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/YieldTokenization",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle rate limiter",
+        "url": "https://docs.pendle.finance/pendle-v2-dev/Contracts/RateLimiter",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Pendle public API",
+        "url": "https://api-v2.pendle.finance/core/v1/1/markets/active",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Tori minting and redemption",
+        "url": "https://docs.tori.finance/resources/institutional.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ],
+    "confidence": "high"
+  }
+]

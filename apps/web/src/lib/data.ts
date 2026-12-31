@@ -111,6 +111,7 @@ export function loadData(): Data {
   }
 
   for (const [k, r] of Object.entries(scores.markets)) {
+    for (const id of [r.components.collateral.conversion?.id, r.components.badDebt.history?.id]) must(!id || exits.get(id)?.into, `market ${k}: its conversion ${id} does not match exits.json: run "pnpm score" again`);
     const x = r.components.badDebt.exit;
     if (!x || x.id === null) continue;
     const e = exits.get(x.id);

@@ -3,7 +3,7 @@ import type { Config } from '../config.js';
 import type { Key, MarketRating, Quality, ShareAxis, Shares, VaultData, VaultMarket, VaultScore, Withdrawals } from '../types.js';
 import { market, type Ctx } from './context.js';
 import { curatorAxis } from './curator.js';
-import { currencyCheck } from './market.js';
+import { currencyCheck } from './asset.js';
 import { round, sum } from './math.js';
 import { combine, finalLetter, overallScore, scoreLetter, shareLetter } from './quality.js';
 

@@ -38,6 +38,24 @@ describe('exits registry', () => {
     bad({ assets: [asset({})] }, /at least two chains/);
     bad({ assets: [asset({}), asset({ address: '0x' + 'c'.repeat(40) })] }, /one contract per chain/);
   });
+  it('into: redemptions only, strict, consistent', () => {
+    const src = { title: 'x', url: 'https://example.org', date: TODAY };
+    const K = `1:0x${'d'.repeat(40)}`;
+    const quotes = [{ sizeUsd: 1000, cost: 0 }, { sizeUsd: 2000, cost: 0.1 }];
+    const ext = { symbol: 'XRP', volume24hUsd: 1e9, quotes, date: TODAY, source: src };
+    const red = (into: unknown) => ({ kind: 'redemption', assets: [asset({})], into });
+    for (const into of [[{ asset: K }], [{ asset: K, quotes, source: src }], [{ external: ext }], [{ asset: K, held: true }, { external: ext }]]) expect(parseExits([{ ...entry(), ...red(into) }], TODAY)).toHaveLength(1);
+    bad({ into: [{ asset: K }] }, /redemptions only/);
+    for (const into of [[], {}, [{}], [{ asset: '1:0xabc' }], [{ asset: K.replace('1:', '10:') }], [{ asset: K, extra: 1 }], [{ asset: K, held: false }], [{ asset: K, external: ext }], [{ asset: K, quotes }], [{ asset: K, source: src }],
+      [{ asset: K, quotes: [], source: src }], [{ asset: K, quotes: [...quotes].reverse(), source: src }], [{ external: { ...ext, volume24hUsd: 0 } }], [{ external: { ...ext, quotes: [{ sizeUsd: 1, cost: 1.1 }] } }],
+      [{ external: { ...ext, source: undefined } }], [{ external: { ...ext, date: '2026-02-30' } }]]) bad(red(into), /into/);
+    bad(red([{ asset: K, held: true }]), /must be received/);
+    bad(red([{ asset: K }, { asset: K }]), /same asset twice/);
+    bad(red([{ asset: `1:${A}` }]), /converted asset/);
+    bad(red([{ external: { ...ext, date: '2026-12-18' } }]), /future/);
+    const w = exitWarnings(parseExits([{ ...entry(), ...red([{ asset: K }]) }], TODAY), { assets: { [`1:${A}`]: { symbol: 'TOK' } }, generatedAt: '2026-12-20T00:00:00Z' } as never, 90);
+    expect(w).toEqual([expect.stringContaining('(into) not in the snapshot')]);
+  });
   it('loads a file, returns null when absent, and reports invalid JSON', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-exits-'));
     expect(loadExits(path.join(dir, 'none.json'))).toBeNull();

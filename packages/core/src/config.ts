@@ -27,7 +27,7 @@ const list = (values: string[], label: string, description: string): ListParam =
 const letter = (value: LetterParam['value'], label: string, description: string): LetterParam => ({ value, label, description });
 
 export const config = {
-  version: '2026-12-30.1',
+  version: '2026-12-31.1',
 
   // The three weights are a proposal: everything on the site is derived from them.
   axes: {
@@ -148,9 +148,11 @@ export const config = {
     },
     exits: {
       label: 'Other ways to sell the collateral',
-      description: 'A manually maintained registry lists assets that can be moved to another chain or redeemed with their issuer. The bad debt risk uses the exit that gives the best letter, then the highest recovery. The decline is measured over the usual length plus the delay of the exit. The cost is the fee, plus the sale cost on the other chain.',
+      description: 'A manually maintained registry lists assets that can be moved to another chain or redeemed with their issuer. The bad debt risk uses the exit that gives the best letter, then the highest recovery. The decline is measured over the usual length plus the delay of the exit. The cost is the fee, plus the sale cost on the other chain or of the asset received.',
       maxDelayDays: param(7, 'days', 'Longest delay', 'An exit that takes longer is not used.'),
       restrictedLetter: letter('C', 'Restricted exit', 'Best bad debt letter that an exit open only to approved holders can give.'),
+      convertBelowDays: param(1, 'days', 'Conversion', 'A collateral that anyone can convert into another asset in less than this time, within the daily limit, is rated as the asset it becomes.'),
+      handQuotePegs: list(['USD'], 'Currency of recorded quotes', 'Sale quotes recorded by hand are in this currency. They are used only for a loan in the same currency.'),
       recheckDays: param(90, 'days', 'Age of an entry', 'An entry checked longer ago than this is reported when ratings are computed. It is still used.'),
     },
     checks: {

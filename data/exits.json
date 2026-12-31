@@ -42,5 +42,406 @@
         "date": "2026-12-30"
       }
     ]
+  },
+  {
+    "id": "fxrp-flare-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xce6170ea245dc8d1f275a710a062b70f125f0110",
+        "symbol": "FXRP"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0.25,
+    "feeShare": 0.002,
+    "dailyLimitUsd": 1100000,
+    "into": [
+      {
+        "external": {
+          "symbol": "XRP",
+          "volume24hUsd": 1244182937,
+          "quotes": [
+            {
+              "sizeUsd": 100000,
+              "cost": 0.0004
+            },
+            {
+              "sizeUsd": 1000000,
+              "cost": 0.0015
+            }
+          ],
+          "date": "2026-12-31",
+          "source": {
+            "title": "CoinGecko: XRP",
+            "url": "https://www.coingecko.com/en/coins/ripple",
+            "date": "2026-12-31"
+          }
+        }
+      }
+    ],
+    "checkedAt": "2026-12-31",
+    "summary": "Any holder can bridge FXRP to Flare and redeem it for XRP. In 14 days 380 different addresses did so, usually paid within seconds, and 13 recent transfers from Ethereum to Flare arrived in under 4 minutes. About $1.1 million is redeemable at once, and refills took up to 4 hours with no guaranteed time. Selling the XRP on Kraken cost 0.04% for $100,000 and 0.15% for $1 million, before trading fees.",
+    "sources": [
+      {
+        "title": "Flare docs: FAssets redemption",
+        "url": "https://dev.flare.network/fassets/redemption.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Flare docs: parameters",
+        "url": "https://dev.flare.network/fassets/operational-parameters.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Flare docs: Core Vault",
+        "url": "https://dev.flare.network/fassets/core-vault.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "FXRP Asset Manager on Flare, queue and redemption events",
+        "url": "https://flare-explorer.flare.network/address/0x2a3Fe068cD92178554cabcf7c95ADf49B4B0B6A8",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Kraken XRP/USD order book",
+        "url": "https://api.kraken.com/0/public/Depth?pair=XRPUSD&count=500",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "LayerZero Scan: FXRP transfers",
+        "url": "https://layerzeroscan.com",
+        "date": "2026-12-31"
+      }
+    ]
+  },
+  {
+    "id": "dcomp-unwrap",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x91d14789071e5e195ffc9f745348736677de3292",
+        "symbol": "dCOMP"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0,
+    "feeShare": 0,
+    "dailyLimitUsd": null,
+    "into": [
+      {
+        "asset": "1:0xc00e94cb662c3520282e6f5717214004a7f26888",
+        "quotes": [
+          {
+            "sizeUsd": 411440,
+            "cost": 0.1463
+          },
+          {
+            "sizeUsd": 4114400,
+            "cost": 0.799
+          }
+        ],
+        "source": {
+          "title": "KyberSwap quote service",
+          "url": "https://aggregator-api.kyberswap.com",
+          "date": "2026-12-31"
+        }
+      }
+    ],
+    "checkedAt": "2026-12-31",
+    "summary": "Any holder can turn dCOMP into COMP at once, one for one and without a fee. The contract held as much COMP as there is dCOMP in circulation when checked. It has no cap and no pause. Selling the COMP is costly: 40,000 COMP, about $411,000, was quoted 14.6% below the price of a small sale.",
+    "sources": [
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x91d14789071e5e195ffc9f745348736677de3292",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ]
+  },
+  {
+    "id": "ssftusd-flying-tulip-redemption",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+        "symbol": "ssftUSD"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0.25,
+    "feeShare": 0.0007,
+    "dailyLimitUsd": 1850000,
+    "into": [
+      {
+        "asset": "1:0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
+        "held": true
+      },
+      {
+        "asset": "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      }
+    ],
+    "checkedAt": "2026-12-31",
+    "summary": "Any holder that is not blocked can turn ssftUSD into ftUSD at once, then redeem ftUSD for USDC with a 0.07% fee. About 221,000 USDC could be paid immediately; about 1.85 million USDC, the whole balance held in Morpho, was paid after a six-hour queue in a simulation. The issuer can pause this route and change its limits.",
+    "sources": [
+      {
+        "title": "Flying Tulip ftUSD",
+        "url": "https://docs.flyingtulip.com/product-suite/ft-usd/",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "ssftUSD contract",
+        "url": "https://etherscan.io/address/0x232128844e5af56fd4b3f8bf97e08ab477282ab5",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "ftUSD mint and redeem contract",
+        "url": "https://etherscan.io/address/0xaa48ecbc843cf7e9a29155d112b8cb27902bd23c",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Withdrawal limiter contract",
+        "url": "https://etherscan.io/address/0xcb210509f5ae2b3843b7fb8bb90baff9ce4f7355",
+        "date": "2026-12-31"
+      }
+    ]
+  },
+  {
+    "id": "armusdcp-vault-withdrawal",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+        "symbol": "armUSDCp"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0,
+    "feeShare": 0,
+    "dailyLimitUsd": 1571000,
+    "into": [
+      {
+        "asset": "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      }
+    ],
+    "checkedAt": "2026-12-31",
+    "summary": "armUSDCp is a Morpho vault share that any holder can redeem for USDC at once and without a fee. When checked, a direct redemption worked for about 1.53 million shares, worth 1.57 million USDC, but not for the full 2.26 million shares held in Morpho. The rest depends on cash returning to the lending markets the vault uses.",
+    "sources": [
+      {
+        "title": "Morpho Vault V2",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0x5dc53a23adc9f2bed98de6f59f7f309a7c71ff2b",
+        "date": "2026-12-31"
+      }
+    ]
+  },
+  {
+    "id": "steakusdc-ethereum-vault-withdrawal",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0xbeef088055857739c12cd3765f20b7679def0f51",
+        "symbol": "steakUSDC"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0,
+    "feeShare": 0,
+    "dailyLimitUsd": 672000,
+    "into": [
+      {
+        "asset": "1:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      }
+    ],
+    "checkedAt": "2026-12-31",
+    "summary": "steakUSDC is a Morpho vault share that any holder can redeem for USDC at once and without a fee. In a simulation from a new address, the full balance held in Morpho on Ethereum, about 672,000 USDC, was redeemed. A shortage of cash in the underlying lending markets could delay this.",
+    "sources": [
+      {
+        "title": "Morpho Vault V2",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Ethereum",
+        "url": "https://etherscan.io/address/0xbeef088055857739c12cd3765f20b7679def0f51",
+        "date": "2026-12-31"
+      }
+    ]
+  },
+  {
+    "id": "steakusdc-base-vault-withdrawal",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 8453,
+        "address": "0xbeefe94c8ad530842bfe7d8b397938ffc1cb83b2",
+        "symbol": "steakUSDC"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0,
+    "feeShare": 0,
+    "dailyLimitUsd": 101000,
+    "into": [
+      {
+        "asset": "8453:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+      }
+    ],
+    "checkedAt": "2026-12-31",
+    "summary": "steakUSDC is a Morpho vault share that any holder can redeem for USDC at once and without a fee. In a simulation from a new address, the full balance held in Morpho on Base, about 101,000 USDC, was redeemed. A shortage of cash in the underlying lending markets could delay this.",
+    "sources": [
+      {
+        "title": "Morpho Vault V2",
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Contract read on Base",
+        "url": "https://basescan.org/address/0xbeefe94c8ad530842bfe7d8b397938ffc1cb83b2",
+        "date": "2026-12-31"
+      }
+    ]
+  },
+  {
+    "id": "stakedao-frxusdola-exit",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x12d706f0adff3be5d9fa119424a85388fecd6960",
+        "symbol": "stakedao-frxUsDOLA"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0,
+    "feeShare": 0,
+    "dailyLimitUsd": 79480,
+    "into": [
+      {
+        "asset": "1:0xcacd6fd266af91b8aed52accc382b4e165586e29"
+      },
+      {
+        "asset": "1:0xb45ad160634c528cc3d2926d9807104fa3157305",
+        "quotes": [
+          {
+            "sizeUsd": 7948,
+            "cost": 0.004843
+          },
+          {
+            "sizeUsd": 79485,
+            "cost": 0.004893
+          }
+        ],
+        "source": {
+          "title": "KyberSwap quote service",
+          "url": "https://aggregator-api.kyberswap.com",
+          "date": "2026-12-31"
+        }
+      }
+    ],
+    "checkedAt": "2026-12-31",
+    "summary": "After a liquidation, any liquidator can take the Curve pool token out of the wrapper and withdraw frxUSD and sDOLA, without delay. On 31 December 2026, withdrawing both coins and selling the sDOLA for frxUSD cost 0.48% for a tenth of the balance held in Morpho and 0.49% for all of it, about $79,500. Taking only frxUSD would have lost 52% on the full balance.",
+    "sources": [
+      {
+        "title": "Stake DAO liquidations",
+        "url": "https://docs.stakedao.org/lending/liquidations.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Stake DAO: how lending works",
+        "url": "https://docs.stakedao.org/lending/how-it-works.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "stakedao-frxUsDOLA contract",
+        "url": "https://etherscan.io/address/0x12d706f0adff3be5d9fa119424a85388fecd6960",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Curve pool contract",
+        "url": "https://etherscan.io/address/0x9d8afd5ce19a3b948049468188f1de13951a4383",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "KyberSwap quote service",
+        "url": "https://aggregator-api.kyberswap.com",
+        "date": "2026-12-31"
+      }
+    ]
+  },
+  {
+    "id": "stakedao-frxsusds-exit",
+    "kind": "redemption",
+    "assets": [
+      {
+        "chainId": 1,
+        "address": "0x62923a64d7940be920fd5cdc27873ab8eec59f9f",
+        "symbol": "stakedao-frxsUSDS"
+      }
+    ],
+    "access": "open",
+    "delayDays": 0,
+    "feeShare": 0,
+    "dailyLimitUsd": 135360,
+    "into": [
+      {
+        "asset": "1:0xcacd6fd266af91b8aed52accc382b4e165586e29"
+      },
+      {
+        "asset": "1:0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+        "quotes": [
+          {
+            "sizeUsd": 13536,
+            "cost": 0.000017
+          },
+          {
+            "sizeUsd": 135361,
+            "cost": 0.000075
+          }
+        ],
+        "source": {
+          "title": "Curve pool contract",
+          "url": "https://etherscan.io/address/0x81a2612f6dea269a6dd1f6deab45c5424ee2c4b7",
+          "date": "2026-12-31"
+        }
+      }
+    ],
+    "checkedAt": "2026-12-31",
+    "summary": "After a liquidation, any liquidator can take the Curve pool token out of the wrapper and withdraw frxUSD, sUSDS or both, without delay. On 31 December 2026, taking only frxUSD cost less than 0.01% for $135,361, the amount used as collateral on Morpho on 17 December. Only about one pool token was left in Morpho when checked.",
+    "sources": [
+      {
+        "title": "Stake DAO liquidations",
+        "url": "https://docs.stakedao.org/lending/liquidations.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Stake DAO: how lending works",
+        "url": "https://docs.stakedao.org/lending/how-it-works.md",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "stakedao-frxsUSDS contract",
+        "url": "https://etherscan.io/address/0x62923a64d7940be920fd5cdc27873ab8eec59f9f",
+        "date": "2026-12-31"
+      },
+      {
+        "title": "Curve pool contract",
+        "url": "https://etherscan.io/address/0x81a2612f6dea269a6dd1f6deab45c5424ee2c4b7",
+        "date": "2026-12-31"
+      }
+    ]
   }
 ]

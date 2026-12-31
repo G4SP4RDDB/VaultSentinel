@@ -7,10 +7,14 @@ import { chainName } from './links.ts';
 
 type BadDebt = MarketComponents['badDebt'];
 
+const listOf = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const sold = (b: BadDebt): boolean => b.exit?.conversion?.sales.some((s) => s.cost > 0) ?? false;
+
 /** Null for a sale on the chain of the market, which needs no explanation. */
 export function exitText(b: BadDebt): string | null {
   const x = b.exit;
   if (!x || x.kind === 'local' || b.recovery === null) return null;
+  if (x.conversion) return `The collateral is assumed to be converted into ${listOf(x.conversion.sales.map((s) => s.symbol))}${sold(b) ? ' and sold' : ''}.`;
   const n = Math.ceil(x.delayDays);
   const within = n === 0 ? '' : ` within ${n} ${n === 1 ? 'day' : 'days'}`;
   const where = x.chainId === null ? '' : chainName(x.chainId);
@@ -24,7 +28,7 @@ export function exitText(b: BadDebt): string | null {
 }
 
 export function costLabel(b: BadDebt): string {
-  if (b.exit?.kind === 'redemption') return 'Redemption fee';
-  const what = b.exit?.kind === 'bridge' ? 'moving and selling' : 'selling';
+  if (b.exit?.kind === 'redemption' && !sold(b)) return b.exit.conversion ? 'Conversion fee' : 'Redemption fee';
+  const what = b.exit?.kind === 'bridge' ? 'moving and selling' : b.exit?.conversion ? 'converting and selling' : 'selling';
   return b.saleSizeUsd ? `Cost of ${what} ${fmtUsd(b.saleSizeUsd)}` : 'Sale cost';
 }

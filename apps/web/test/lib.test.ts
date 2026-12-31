@@ -282,7 +282,7 @@ describe('market pairs', () => {
 });
 
 describe('exit of a market', () => {
-  const b = (exit: object, over: object = {}) => ({ recovery: 1.02, saleCost: 0.5, saleSizeUsd: 2e6, exit: { kind: 'redemption', id: 'x', chainId: null, access: 'open', delayDays: 0, fallDays: 1, fall: 0, cost: 0, ...exit }, ...over }) as MarketComponents['badDebt'];
+  const b = (exit: object, over: object = {}) => ({ recovery: 1.02, saleCost: 0.5, saleSizeUsd: 2e6, exit: { kind: 'redemption', id: 'x', chainId: null, access: 'open', delayDays: 0, fallDays: 1, fall: 0, cost: 0, conversion: null, ...exit }, ...over }) as MarketComponents['badDebt'];
   it('says where and how fast the collateral is sold', () => {
     expect(exitText(b({ kind: 'local', id: null, chainId: 1 }))).toBeNull();
     expect(exitText(b({ kind: 'bridge', chainId: 1 }))).toBe('The collateral is assumed to be sold on Ethereum, where it is more liquid.');
@@ -290,6 +290,13 @@ describe('exit of a market', () => {
     expect(exitText(b({}))).toBe('The collateral is assumed to be redeemed with its issuer.');
     expect(exitText(b({ access: 'restricted', delayDays: 3 }))).toBe('The collateral is assumed to be redeemed with its issuer within 3 days. Redemption is restricted to approved holders, which limits the letter to C.');
     expect(exitText(b({ access: 'restricted' }, { recovery: 0.8 }))).toMatch(/approved holders\.$/);
+  });
+  it('describes a conversion', () => {
+    const via = (...sales: [string, number][]) => b({ delayDays: 0.25, conversion: { fee: 0.001, sales: sales.map(([symbol, cost]) => ({ symbol, cost })) } });
+    expect(exitText(via(['XRP', 0.01]))).toBe('The collateral is assumed to be converted into XRP and sold.');
+    expect(exitText(via(['USDC', 0]))).toBe('The collateral is assumed to be converted into USDC.');
+    expect(exitText(via(['frxUSD', 0], ['sDOLA', 0.01]))).toBe('The collateral is assumed to be converted into frxUSD and sDOLA and sold.');
+    expect([costLabel(via(['XRP', 0.01])), costLabel(via(['USDC', 0]))]).toEqual(['Cost of converting and selling $2M', 'Conversion fee']);
   });
   it('labels the cost', () => {
     expect([costLabel(b({ kind: 'local' })), costLabel(b({ kind: 'bridge' })), costLabel(b({}))]).toEqual(['Cost of selling $2M', 'Cost of moving and selling $2M', 'Redemption fee']);

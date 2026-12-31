@@ -15,6 +15,19 @@ const AssetSchema = z.strictObject({
   address: z.string().regex(/^0x[0-9a-f]{40}$/, 'lowercase 0x address expected'),
   symbol: text,
 });
+const QuotesSchema = z.array(z.strictObject({ sizeUsd: z.number().positive(), cost: z.number().min(0).max(1) })).min(1)
+  .refine((qs) => qs.every((q, i) => i === 0 || q.sizeUsd > qs[i - 1]!.sizeUsd), 'quotes must be sorted by increasing size');
+const held = z.literal(true).optional(); // held on the route only, not received at the end
+const IntoSchema = z.union([
+  z.strictObject({
+    asset: z.string().regex(new RegExp(`^(${CHAINS.join('|')}):0x[0-9a-f]{40}$`), 'chainId:address of a snapshot asset expected'),
+    held, quotes: QuotesSchema.optional(), source: SourceSchema.optional(),
+  }).refine((x) => (x.quotes === undefined) === (x.source === undefined), 'quotes and source go together'),
+  z.strictObject({
+    external: z.strictObject({ symbol: text, volume24hUsd: z.number().positive(), quotes: QuotesSchema, date: isoDay, source: SourceSchema }),
+    held,
+  }),
+]);
 const EntrySchema = z
   .strictObject({
     id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'lowercase slug expected'),
@@ -24,13 +37,16 @@ const EntrySchema = z
     delayDays: z.number().nonnegative().nullable(),
     feeShare: z.number().min(0).max(1).nullable(),
     dailyLimitUsd: z.number().nonnegative().nullable(),
+    into: z.array(IntoSchema).min(1).optional(),
     checkedAt: isoDay,
     summary: text,
     sources: z.array(SourceSchema).min(1),
   })
   .refine((e) => e.kind !== 'bridge' || (e.assets.length > 1 && new Set(e.assets.map((a) => a.chainId)).size === e.assets.length), {
     message: 'a bridge needs one contract per chain, on at least two chains', path: ['assets'],
-  });
+  })
+  .refine((e) => e.into === undefined || e.kind === 'redemption', { message: 'into is for redemptions only', path: ['into'] })
+  .refine((e) => e.into === undefined || e.into.some((x) => !x.held), { message: 'at least one asset must be received, not only held', path: ['into'] });
 
 /** Validates the registry; throws with every problem listed. `today` (YYYY-MM-DD) bounds checkedAt. */
 export function parseExits(raw: unknown, today = new Date().toISOString().slice(0, 10)): ExitEntry[] {
@@ -47,6 +63,10 @@ export function parseExits(raw: unknown, today = new Date().toISOString().slice(
     // Two entries may list the same asset (a bridge and a redemption); one entry may not list it twice.
     const keys = e.assets.map((a) => `${a.chainId}:${a.address}`);
     for (const k of new Set(keys.filter((x, i) => keys.indexOf(x) !== i))) errors.push(`${e.id}: asset ${k} listed twice`);
+    const into = (e.into ?? []).map((x) => ('asset' in x ? x.asset : x.external.symbol));
+    if (new Set(into).size !== into.length) errors.push(`${e.id}: into lists the same asset twice`);
+    for (const k of into) if (keys.includes(k)) errors.push(`${e.id}: into lists the converted asset ${k}`);
+    for (const x of e.into ?? []) if ('external' in x && x.external.date > today) errors.push(`${e.id}: ${x.external.symbol} date ${x.external.date} is in the future`);
   }
   if (errors.length) throw new Error(`exits.json invalid:\n${errors.map((x) => `  ${x}`).join('\n')}`);
   return r.data;
@@ -71,6 +91,7 @@ export function exitWarnings(entries: ExitEntry[], snap: Pick<Snapshot, 'assets'
     const found = e.assets.map((a) => ({ a, got: snap.assets[`${a.chainId}:${a.address}`] }));
     if (found.every((x) => !x.got)) out.push(`${e.id}: no asset of this entry is in the snapshot`);
     for (const { a, got } of found) if (got && got.symbol !== a.symbol) out.push(`${e.id}: ${a.chainId}:${a.address} symbol ${got.symbol} in the snapshot, ${a.symbol} in the registry`);
+    for (const x of e.into ?? []) if ('asset' in x && !snap.assets[x.asset]) out.push(`${e.id}: ${x.asset} (into) not in the snapshot`);
     const age = Math.floor((Date.parse(snap.generatedAt) - Date.parse(`${e.checkedAt}T00:00:00Z`)) / 86_400_000);
     if (age > maxAgeDays) out.push(`${e.id}: last checked on ${e.checkedAt}, ${age} days before the snapshot (maximum ${maxAgeDays})`);
   }

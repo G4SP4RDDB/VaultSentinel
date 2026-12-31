@@ -1,0 +1,455 @@
+[
+ {
+  "id": "oeth-vault-queue",
+  "assets": [
+   {
+    "chainId": 1,
+    "address": "0x856c4efb76c1d1ae02e20ceb03a2a6a08b0b8dc3",
+    "symbol": "OETH"
+   }
+  ],
+  "convertible": true,
+  "route": [
+   "OETH",
+   "WETH"
+  ],
+  "finalAsset": "WETH",
+  "access": "open",
+  "blockingStep": null,
+  "delayDays": 8,
+  "observedDelay": "In the last 40 days: 100 OETH about 14 days, 4,868 OETH about 20 days, 1,160 OETH under 6 days; requests of 0.1 to 11 OETH were paid within minutes",
+  "feeShare": 0,
+  "minimum": null,
+  "limit": "No cap found. About 1.6 WETH is free in the vault now, so larger requests wait for validator exits",
+  "worksNow": true,
+  "finalAssetLiquid": true,
+  "checkedAt": "2026-12-31",
+  "summary": "Any holder can queue OETH in the vault and receive WETH one for one with no fee. Origin documents 1 to 3 days normally and up to 8 days, but two large requests this month took about 14 and 20 days. A direct sale is also possible: KyberSwap quoted 999.25 WETH for 1,000 OETH.",
+  "sources": [
+   {
+    "title": "Origin docs: OETH withdrawals",
+    "url": "https://docs.originprotocol.com/yield-bearing-tokens/origin-ether-oeth.md",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "OETH vault, queue state and withdrawal events",
+    "url": "https://etherscan.io/address/0x39254033945AA2E4809Cc2977E7087BEE48bd7Ab",
+    "date": "2026-12-31"
+   }
+  ],
+  "confidence": "high"
+ },
+ {
+  "id": "superoethb-vault-queue",
+  "assets": [
+   {
+    "chainId": 8453,
+    "address": "0xdbfefd2e8460a6ee4955a68582f85708baea60a3",
+    "symbol": "superOETHb"
+   },
+   {
+    "chainId": 8453,
+    "address": "0x7fcd174e80f264448ebee8c88a7c4476aaf58ea6",
+    "symbol": "wsuperOETHb"
+   }
+  ],
+  "convertible": true,
+  "route": [
+   "wsuperOETHb",
+   "superOETHb",
+   "WETH"
+  ],
+  "finalAsset": "WETH",
+  "access": "open",
+  "blockingStep": null,
+  "delayDays": 10,
+  "observedDelay": "Payouts in the last 30 days took about 8 to 14 days. A 2 superOETHb request made 20 days ago is still not claimable, and the claimable total last moved 13.7 days ago",
+  "feeShare": 0,
+  "minimum": null,
+  "limit": "No cap found. No WETH is free in the vault now: all 1,172 WETH is already owed to earlier requests",
+  "worksNow": true,
+  "finalAssetLiquid": true,
+  "checkedAt": "2026-12-31",
+  "summary": "Any holder can unwrap wsuperOETHb and queue superOETHb for WETH on Base, one for one. Origin documents up to 10 days, but the queue is running late: a request made 20 days ago is still unpaid. Selling is faster today: KyberSwap quoted 394.1 WETH for 400 superOETHb, about 1.5% below par.",
+  "sources": [
+   {
+    "title": "Origin docs: Super OETH exits",
+    "url": "https://docs.originprotocol.com/yield-bearing-tokens/super-oeth-superoethb.md",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "superOETHb vault, queue state and withdrawal events",
+    "url": "https://basescan.org/address/0x98a0CbeF61bD2D21435f433bE4CD42B56B38CC93",
+    "date": "2026-12-31"
+   }
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "cbada-coinbase",
+  "assets": [
+   {
+    "chainId": 8453,
+    "address": "0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c",
+    "symbol": "cbADA"
+   }
+  ],
+  "convertible": true,
+  "route": [
+   "cbADA",
+   "ADA",
+   "USD"
+  ],
+  "finalAsset": "ADA",
+  "access": "restricted",
+  "blockingStep": "Unwrapping needs a verified Coinbase account in a supported country",
+  "delayDays": null,
+  "observedDelay": null,
+  "feeShare": null,
+  "minimum": null,
+  "limit": null,
+  "worksNow": null,
+  "finalAssetLiquid": true,
+  "checkedAt": "2026-12-31",
+  "summary": "Coinbase customers can deposit cbADA from Base and be credited with ADA one for one. An address without a Coinbase account cannot do this, and several countries are excluded. Selling cbADA on Base loses about 8% for $13,000 and 22% for $128,000, while $100,000 of ADA sells on Coinbase with about 0.1% slippage.",
+  "sources": [
+   {
+    "title": "Coinbase help: wrapped assets (read through search extracts, direct access refused)",
+    "url": "https://help.coinbase.com/en/exchange/crypto-transfers/wrapped-assets",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "cbADA contract",
+    "url": "https://basescan.org/address/0xcbada732173e39521cdbe8bf59a6dc85a9fc7b8c",
+    "date": "2026-12-31"
+   }
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "cbdoge-coinbase",
+  "assets": [
+   {
+    "chainId": 8453,
+    "address": "0xcbd06e5a2b0c65597161de254aa074e489deb510",
+    "symbol": "cbDOGE"
+   }
+  ],
+  "convertible": true,
+  "route": [
+   "cbDOGE",
+   "DOGE",
+   "USD"
+  ],
+  "finalAsset": "DOGE",
+  "access": "restricted",
+  "blockingStep": "Unwrapping needs a verified Coinbase account in a supported country",
+  "delayDays": null,
+  "observedDelay": null,
+  "feeShare": null,
+  "minimum": null,
+  "limit": null,
+  "worksNow": null,
+  "finalAssetLiquid": true,
+  "checkedAt": "2026-12-31",
+  "summary": "Coinbase customers can deposit cbDOGE from Base and be credited with DOGE one for one. An address without a Coinbase account cannot do this, and several countries are excluded. Selling cbDOGE on Base loses about 6% for $24,000 and 71% for $238,000, while $100,000 of DOGE sells on Coinbase with about 0.1% slippage.",
+  "sources": [
+   {
+    "title": "Coinbase help: wrapped assets (read through search extracts, direct access refused)",
+    "url": "https://help.coinbase.com/en/exchange/crypto-transfers/wrapped-assets",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "cbDOGE contract",
+    "url": "https://basescan.org/address/0xcbd06e5a2b0c65597161de254aa074e489deb510",
+    "date": "2026-12-31"
+   }
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "lseth-redemption",
+  "assets": [
+   {
+    "chainId": 1,
+    "address": "0x8c1bed5b9a0928467c9b1341da1d7bd5e10b6549",
+    "symbol": "LsETH"
+   }
+  ],
+  "convertible": true,
+  "route": [
+   "LsETH",
+   "ETH"
+  ],
+  "finalAsset": "ETH",
+  "access": "restricted",
+  "blockingStep": "The redeeming address must be on the Liquid Collective allowlist, after identity checks",
+  "delayDays": null,
+  "observedDelay": "A 32,275 LsETH request was satisfied after about 18 days. A 37,005 LsETH request made 16 days ago is almost entirely unpaid, and small requests behind it have waited up to 15 days",
+  "feeShare": null,
+  "minimum": null,
+  "limit": "First-in, first-out queue with 37,060 LsETH pending and no ETH in the redemption buffer",
+  "worksNow": true,
+  "finalAssetLiquid": true,
+  "checkedAt": "2026-12-31",
+  "summary": "Only allowlisted addresses can redeem LsETH for ETH; the check is in the contract, and Morpho itself is not allowed. The queue currently holds about 37,000 LsETH, or 17% of supply. LsETH can be sold without permission: KyberSwap quoted 111.0 WETH for 100 LsETH, about 1.4% below the redemption rate.",
+  "sources": [
+   {
+    "title": "Liquid Collective docs: allowlist",
+    "url": "https://docs.liquidcollective.io/eth/overview/permissioning.md",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "Liquid Collective docs: redemptions",
+    "url": "https://docs.liquidcollective.io/eth/tokenomics/redemptions.md",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "LsETH redemption contract",
+    "url": "https://etherscan.io/address/0x080b3a41390b357Ad7e8097644d1DEDf57AD3375",
+    "date": "2026-12-31"
+   }
+  ],
+  "confidence": "high"
+ },
+ {
+  "id": "unibtc-base-bridge-unstake",
+  "assets": [
+   {
+    "chainId": 8453,
+    "address": "0x93919784c523f39cacaa98ee0a9d96c3f32b593e",
+    "symbol": "uniBTC"
+   }
+  ],
+  "convertible": true,
+  "route": [
+   "uniBTC (Base)",
+   "uniBTC (Ethereum)",
+   "WBTC"
+  ],
+  "finalAsset": "WBTC",
+  "access": "open",
+  "blockingStep": null,
+  "delayDays": 8,
+  "observedDelay": null,
+  "feeShare": 0.005,
+  "minimum": null,
+  "limit": "0.5 WBTC redemption quota, refilled at about 0.5 WBTC per day; the bridge allows 2 uniBTC per day",
+  "worksNow": true,
+  "finalAssetLiquid": true,
+  "checkedAt": "2026-12-31",
+  "summary": "Any holder can bridge uniBTC from Base to Ethereum with Chainlink CCIP, then unstake it into WBTC after 8 days for a 0.5% fee; only blacklisted addresses are refused. The contract quota is about 0.5 WBTC per day, below the 2 WBTC in the documentation, and the vault holds 0.27 WBTC, about what is already owed. Once on Ethereum it can also be sold: KyberSwap quoted 0.989 WBTC for 1 uniBTC, against $3,077 for 1 uniBTC on Base.",
+  "sources": [
+   {
+    "title": "Bedrock docs: unstaking uniBTC",
+    "url": "https://docs.bedrock.technology/multi-asset-liquid-staking/unibtc/unstaking",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "Bedrock redemption contract",
+    "url": "https://etherscan.io/address/0xaa732c9c110a84d090a72da230eae1e779f89246",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "uniBTC CCIP pool on Base",
+    "url": "https://basescan.org/address/0x02042Df6933a2Fb8a7Bfc92117146E7CCf6b260f",
+    "date": "2026-12-31"
+   }
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "v-wmtwbtc-wildcat",
+  "assets": [
+   {
+    "chainId": 1,
+    "address": "0x7d7f0fc27e53239e8e50de461d2a544917ab4366",
+    "symbol": "v-wmtWBTC"
+   }
+  ],
+  "convertible": true,
+  "route": [
+   "v-wmtWBTC",
+   "wmtWBTC",
+   "WBTC"
+  ],
+  "finalAsset": "WBTC",
+  "access": "open",
+  "blockingStep": null,
+  "delayDays": 1,
+  "observedDelay": "The four withdrawal batches completed in the last 60 days were all fully funded within the 24-hour cycle",
+  "feeShare": 0,
+  "minimum": null,
+  "limit": "The market keeps no reserve: it holds 0.26 WBTC, and a 4.1 WBTC withdrawal batch opened today is only partly funded",
+  "worksNow": true,
+  "finalAssetLiquid": true,
+  "checkedAt": "2026-12-31",
+  "summary": "Any address can unwrap v-wmtWBTC and queue a withdrawal for WBTC, paid after a 24-hour cycle. A fork test from a new address with no approval passed the unwrap and the queueing. Payment depends on Wintermute, the borrower, returning WBTC: this is an unsecured loan, and if it does not repay, the withdrawal stays unpaid.",
+  "sources": [
+   {
+    "title": "Wildcat docs: 4626 wrapper",
+    "url": "https://docs.wildcat.finance/technical-overview/security-developer-dives/wildcat-4626-wrapper",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "Wildcat docs: withdrawals",
+    "url": "https://docs.wildcat.finance/using-wildcat/day-to-day-usage/lenders",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "wmtWBTC market contract",
+    "url": "https://etherscan.io/address/0x33ac9b224C8A189D2332aECF021897F1535373aB",
+    "date": "2026-12-31"
+   }
+  ],
+  "confidence": "high"
+ },
+ {
+  "id": "xaue-redemption",
+  "assets": [
+   {
+    "chainId": 1,
+    "address": "0xd5d6840ed95f58faf537865dca15d5f99195f87a",
+    "symbol": "XAUE"
+   }
+  ],
+  "convertible": true,
+  "route": [
+   "XAUE",
+   "XAUT",
+   "USDC"
+  ],
+  "finalAsset": "XAUT",
+  "access": "restricted",
+  "blockingStep": "The redeeming address must be on the issuer's whitelist after identity checks, and an approver must accept each request",
+  "delayDays": null,
+  "observedDelay": "Approved about 4 to 5 minutes after the request in the latest cases, the last one 7 days ago",
+  "feeShare": null,
+  "minimum": "0.5 XAUE, about $2",
+  "limit": "The vault holds about 9.8 XAUT, about $35,000, for a supply backed by about 18,200 XAUT",
+  "worksNow": true,
+  "finalAssetLiquid": true,
+  "checkedAt": "2026-12-31",
+  "summary": "Only whitelisted addresses can redeem XAUE for Tether Gold (XAUT), and the issuer approves each request; U.S. persons are excluded. Recent requests, up to 4.4 XAUT, were paid within minutes, but the vault holds only about $35,000 of XAUT, less than the $200,000 deposited on Morpho. XAUT sells well: KyberSwap showed 0.2% loss for $88,000 and 2.7% for $885,000.",
+  "sources": [
+   {
+    "title": "XAUE technical document",
+    "url": "https://www.xaue.com/tech-document",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "XAUE whitepaper",
+    "url": "https://www.xaue.com/whitepaper",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "XAUE contract, whitelist and redemption records",
+    "url": "https://etherscan.io/address/0xd5d6840ed95f58faf537865dca15d5f99195f87a",
+    "date": "2026-12-31"
+   }
+  ],
+  "confidence": "high"
+ },
+ {
+  "id": "gro-repurchase",
+  "assets": [
+   {
+    "chainId": 8453,
+    "address": "0x3dcce9e05fc9c30a6a4e9fc1c0ec1ff15c16e0b5",
+    "symbol": "GRO"
+   }
+  ],
+  "convertible": true,
+  "route": [
+   "GRO",
+   "USD"
+  ],
+  "finalAsset": "USD",
+  "access": "restricted",
+  "blockingStep": "Holding and redeeming both require a wallet approved after identity checks",
+  "delayDays": null,
+  "observedDelay": null,
+  "feeShare": null,
+  "minimum": null,
+  "limit": "The issuer limits total redemptions per period; search extracts from RWA.xyz give 5% of the trust's net asset value per quarter, then up to 2.5% pro rata",
+  "worksNow": null,
+  "finalAssetLiquid": null,
+  "checkedAt": "2026-12-31",
+  "summary": "GRO is a share in a U.S. real estate trust, and the issuer buys it back at the current coin value within a limit per period. Only approved wallets can receive the token, so an ordinary liquidator cannot even take the collateral. KyberSwap found no route, and recent redemptions could not be confirmed.",
+  "sources": [
+   {
+    "title": "GromaCoin whitepaper",
+    "url": "https://whitepaper.groma.com/",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "RWA.xyz: GRO eligibility and redemption limits",
+    "url": "https://app.rwa.xyz/assets/GRO",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "GRO contract and identity registry",
+    "url": "https://basescan.org/address/0x3dcce9e05fc9c30a6a4e9fc1c0ec1ff15c16e0b5",
+    "date": "2026-12-31"
+   }
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "fxrp-flare-redemption",
+  "assets": [
+   {
+    "chainId": 1,
+    "address": "0xce6170ea245dc8d1f275a710a062b70f125f0110",
+    "symbol": "FXRP"
+   }
+  ],
+  "convertible": true,
+  "route": [
+   "FXRP (Ethereum)",
+   "FXRP (Flare)",
+   "XRP",
+   "USD"
+  ],
+  "finalAsset": "XRP",
+  "access": "open",
+  "blockingStep": null,
+  "delayDays": 0,
+  "observedDelay": "30 sampled redemptions were paid on the XRP Ledger in 9 to 66 seconds, median 14; in 14 days, 1,104 of 1,105 requests were paid and one of 28 XRP defaulted and was compensated",
+  "feeShare": 0.002,
+  "minimum": "5 XRP (redeemAmount), or one lot of 10 XRP (redeem)",
+  "limit": "About 1.47 million XRP, or $1.1 million, is redeemable at once now; after that, agents must bring XRP back from the Core Vault. The largest single redemption in 14 days was 452,000 XRP",
+  "worksNow": true,
+  "finalAssetLiquid": true,
+  "checkedAt": "2026-12-31",
+  "summary": "Any holder can bridge FXRP to Flare and redeem it for XRP; 380 different addresses did so in the last 14 days, usually paid within seconds. The immediate capacity is about $1.1 million, well below the $11.9 million on Morpho, and refills from the Core Vault took 8 minutes at the median and 4 hours at most, with no guaranteed time. Selling the XRP costs about 0.04% for $100,000 and 0.15% to 0.25% for $1 million on Kraken or Coinbase, before trading fees.",
+  "sources": [
+   {
+    "title": "Flare docs: FAssets redemption",
+    "url": "https://dev.flare.network/fassets/redemption.md",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "Flare docs: parameters",
+    "url": "https://dev.flare.network/fassets/operational-parameters.md",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "Flare docs: Core Vault",
+    "url": "https://dev.flare.network/fassets/core-vault.md",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "FXRP Asset Manager on Flare, queue and redemption events",
+    "url": "https://flare-explorer.flare.network/address/0x2a3Fe068cD92178554cabcf7c95ADf49B4B0B6A8",
+    "date": "2026-12-31"
+   },
+   {
+    "title": "Kraken XRP/USD order book",
+    "url": "https://api.kraken.com/0/public/Depth?pair=XRPUSD&count=500",
+    "date": "2026-12-31"
+   }
+  ],
+  "confidence": "high"
+ }
+]
